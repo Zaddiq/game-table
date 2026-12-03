@@ -35,6 +35,12 @@ with sync_playwright() as pw:
         s=state(); assert s["game"]["phase"]=="over"
         if hand==0:
             for pl in s["game"]["players"]: assert s["bank"]["chips"][pl["id"]]==1000+sum(h["pay"] for h in pl["hands"])
+    # the house has what the players lost
+    def balanced():
+        s=state(); bk=s["bank"]; onfelt=sum(b["amt"]+b["odds"] for b in s["games"].get("craps",{}).get("bets",[]))
+        players=sum(c-1000-1000*bk["rebuys"].get(k,0) for k,c in bk["chips"].items())+onfelt
+        assert abs(sum(bk["house"].values())+players)<0.001,(bk["house"],players)
+    balanced(); assert "House:" in t.inner_text("#house")
     t.screenshot(path=SHOTS+"bj-table.png")
     # automatic dealing
     t.select_option("#wait","5"); n=state()["game"]["n"]; t.check("#auto"); t.wait_for_timeout(6200); assert state()["game"]["n"]>n; t.uncheck("#auto")
@@ -80,6 +86,7 @@ with sync_playwright() as pw:
             for z in ("#z-place6","#z-field"):
                 a.wait_for_selector(z+":enabled"); a.click(z); a.wait_for_timeout(120)
             a.screenshot(path=SHOTS+"craps-phone.png",full_page=True); t.screenshot(path=SHOTS+"craps-table.png")
+    balanced()
     assert t.locator("#seats .seat").count()==5
     assert not errors,errors
     print("table_test passed"); b.close()

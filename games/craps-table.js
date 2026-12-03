@@ -7,7 +7,9 @@ function shooter(t,people){ const s=seats(people); if(!s.length) return null; if
 const die=()=>1+root.Cards.randInt(6);
 function throwDice(t,people){
   const id=shooter(t,people); if(!id) return false;
-  if(G.roll(t.game,t.bank,die(),die()).sevenOut){ const s=seats(people); t.game.shooter=s[(s.findIndex(p=>p.id===id)+1)%s.length].id; }
+  const res=G.roll(t.game,t.bank,die(),die());
+  B.houseTook(t.bank,"craps",Object.values(t.game.net).reduce((a,x)=>a+x,0));
+  if(res.sevenOut){ const s=seats(people); t.game.shooter=s[(s.findIndex(p=>p.id===id)+1)%s.length].id; }
   return true;
 }
 function command(t,id,c,people){

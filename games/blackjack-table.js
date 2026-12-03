@@ -6,7 +6,7 @@ const G=root.Games.blackjack, B=root.Bank, $m=B.money;
 const seats=people=>people.slice(0,G.maxPlayers);
 const ready=(t,people)=>seats(people).filter(p=>{ const b=t.bank.bet[p.id]||0; return b>=t.bank.min&&b<=B.get(t.bank,p.id); }).map(p=>({id:p.id,name:p.name,bet:t.bank.bet[p.id]}));
 function settle(t){ const g=t.game; if(g.phase!=="over"||g.paid) return; g.paid=true;
-  for(const p of g.players){ const net=p.hands.reduce((s,h)=>s+h.pay,0); B.add(t.bank,p.id,net); p.net=net; if((t.bank.bet[p.id]||0)>B.get(t.bank,p.id)) t.bank.bet[p.id]=0; } }
+  for(const p of g.players){ const net=p.hands.reduce((s,h)=>s+h.pay,0); B.add(t.bank,p.id,net); B.houseTook(t.bank,"blackjack",net); p.net=net; if((t.bank.bet[p.id]||0)>B.get(t.bank,p.id)) t.bank.bet[p.id]=0; } }
 function allowed(t,id){ const g=t.game, a=G.actions(g,id); if(!a.length) return a;
   const p=g.players[g.turn], free=B.get(t.bank,id)-p.hands.reduce((s,h)=>s+h.bet,0);
   return a.filter(x=>(x!=="double"&&x!=="split")||free>=p.hands[p.at].bet); }

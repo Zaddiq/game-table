@@ -26,6 +26,7 @@ function render(v){
   v=v||shared(); const all=seated(), M=G.table.main, K=G.table.skip;
   $("who").textContent=all.length?"At the table: "+all.map(s=>s.name+(s.on?"":" (away)")).join(", "):"Waiting for phones. Choose Join with phone and type the table name.";
   $("board").innerHTML=G.table.tableHtml(v);
+  $("house").textContent=B.houseLine(t.bank);
   $("msg").textContent=G.table.status(t,v)+(timer?" Next "+(G.id==="craps"?"roll":"deal")+" in "+left+"…":"")+(people().length>G.maxPlayers?" The table seats "+G.maxPlayers+"; others wait for an open seat.":"");
   $("main").textContent=M.label(t); $("main").disabled=!M.can(t,people());
   $("skip").hidden=!K||!K.can(t); if(K) $("skip").textContent=K.label;
