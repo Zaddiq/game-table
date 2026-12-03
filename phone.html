@@ -6,9 +6,9 @@
 <label for="code">Table name</label><input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
 <button id="join">Sit down</button></section>
 <section id="game" hidden><h1 id="status" role="status">Waiting for the deal</h1>
-<div class="seat" id="mine"><b id="me"></b> <span id="total"></span><div class="cards" id="hand"></div></div>
-<div class="row big"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button></div>
 <div class="seat"><b>Dealer</b> <span id="dt"></span><div class="cards" id="dc"></div></div>
+<div class="seat" id="mine"><b id="me"></b><div id="hands"></div></div>
+<div class="moves"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="double" disabled>Double</button><button id="split" disabled>Split</button></div>
 <p class="dim" id="tally"></p>
 <button id="leave" class="plain">Leave table</button></section>
 <p id="err" role="alert"></p></main>

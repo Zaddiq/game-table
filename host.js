@@ -19,7 +19,7 @@ function render(){
   $("who").textContent=all.length?"At the table: "+all.map(s=>s.name+(s.on?"":" (away)")).join(", "):"Waiting for phones. Choose Join with phone and type the table name.";
   $("dc").innerHTML=v.dealer.cards.filter(c=>c!==undefined&&v.phase!=="waiting").map(Cards.html).join("");
   $("dt").textContent=v.phase==="waiting"?"":v.dealer.total;
-  $("seats").innerHTML=v.players.map(p=>'<div class="seat'+(v.turn===p.id?" turn":"")+'"><b>'+esc(p.name)+'</b> '+p.total+'<div class="cards">'+p.cards.map(Cards.html).join("")+'</div><div>'+(p.result?"<b>"+G.words[p.result]+"</b>":v.turn===p.id?"Your turn":"&nbsp;")+'</div><small class="dim">Won '+p.tally.w+' · Lost '+p.tally.l+' · Push '+p.tally.p+'</small></div>').join("");
+  $("seats").innerHTML=v.players.map(p=>'<div class="seat'+(v.turn===p.id?" turn":"")+'"><b>'+esc(p.name)+'</b>'+G.handsHtml(p,G.words)+'<div>'+(v.turn===p.id?"Your turn":"&nbsp;")+'</div><small class="dim">Won '+p.tally.w+' · Lost '+p.tally.l+' · Push '+p.tally.p+'</small></div>').join("");
   const t=v.players.find(p=>p.id===v.turn);
   $("msg").textContent=v.phase==="playing"?t.name+" to play.":v.phase==="over"?"Hand over.":"";
   $("deal").disabled=v.phase==="playing"||!here.length;
@@ -33,7 +33,7 @@ async function open(){
     await Net.start(); code=await Net.openRoom($("code").value);
     store.set("gt-host-code",code);
     game=null; try{ game=JSON.parse(store.get("gt-game-"+code)); }catch(e){}
-    if(!game) game=G.newGame();
+    if(!game||game.v!==2) game=Object.assign(G.newGame(),game?{tally:game.tally,n:game.n+1}:{});
     $("tn").textContent=code; $("setup").hidden=true; $("game").hidden=false;
     await Net.publish(code,G.view(game));
     offs=[Net.watchJoins(code,j=>{ joins=j||{}; sync(); }),

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackjack Practice</title><link rel="stylesheet" href="style.css">
+<main><h1 id="status" role="status">Place your bet</h1>
+<div class="seat"><b>Dealer</b> <span id="dt"></span><div class="cards" id="dc"></div></div>
+<div class="seat" id="mine"><b>You</b> <span class="dim" id="bank"></span><div id="hands"></div></div>
+<p id="coach" role="status"></p>
+<div id="betting"><div class="row"><label for="bet">Bet</label><select id="bet"><option>5</option><option selected>15</option><option>25</option><option>50</option><option>100</option></select><button id="deal">Deal</button></div></div>
+<div class="moves"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="double" disabled>Double</button><button id="split" disabled>Split</button></div>
+<div class="row"><button id="hint" class="plain">Hint</button><span class="dim" id="score"></span></div>
+<details><summary>Table rules</summary>
+<p><label>Dealer on soft 17 <select id="s17"><option value="1">hits</option><option value="0">stands</option></select></label></p>
+<p><label>Blackjack pays <select id="pays"><option value="1.5">3 to 2</option><option value="1.2">6 to 5</option></select></label></p>
+<p class="dim">6 decks. Double any two cards, also after a split. Split up to 4 hands; split aces get one card each. No surrender or insurance.</p>
+<button id="reset" class="plain">Start over with 1,000 chips</button></details>
+<p><a href="index.html">Menu</a></p></main>
+<script src="cards.js"></script><script src="games/blackjack.js"></script><script src="practice.js"></script>
+</html>

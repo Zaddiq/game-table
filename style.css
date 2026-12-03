@@ -21,4 +21,14 @@ button:disabled{opacity:.4}
 .dim{color:var(--dim)}
 .big button{flex:1;font-size:1.5rem;padding:22px}
 #err{color:#ffd0c4}
+.hand{border-left:4px solid transparent;padding-left:6px;margin-top:6px}
+.hand.now{border-color:var(--gold)}
+.hand .cards{min-height:70px;margin:4px 0}
+.card{flex:none}
+.moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;position:sticky;bottom:0;padding:8px 0;background:var(--felt)}
+.moves button{font-size:1.35rem;padding:16px}
+select{font:inherit;padding:10px;border-radius:10px}
+#coach{min-height:1.4em;margin:8px 0}
+main .seat{margin-bottom:10px}
+@media (max-width:480px){body{padding:10px 16px}h1{font-size:1.25rem;margin-bottom:8px}.card{width:46px;height:66px;font-size:19px}.card i{font-size:22px}.hand .cards{min-height:58px}.seat{padding:8px 12px}}
 [hidden]{display:none!important}
