@@ -27,6 +27,7 @@ button:disabled{opacity:.4}
 .card{flex:none}
 .moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;position:sticky;bottom:0;padding:8px 0;background:var(--felt)}
 .moves button{font-size:1.35rem;padding:16px}
+input[type=checkbox]{width:22px;height:22px;margin:0 6px 0 0;vertical-align:middle}
 select{font:inherit;padding:10px;border-radius:10px}
 #coach{min-height:1.4em;margin:8px 0}
 main .seat{margin-bottom:10px}

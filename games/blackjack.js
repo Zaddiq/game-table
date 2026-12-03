@@ -13,7 +13,7 @@ const hand=(cards,bet,split)=>({cards,bet,split:!!split,doubled:false,done:false
 function deal(g,seats){
   if(g.phase==="playing"||!seats.length) return false;
   if(g.shoe.length<g.opts.decks*13) g.shoe=root.Cards.shoe(g.opts.decks);   /* reshuffle under a quarter left */
-  g.players=seats.slice(0,7).map(s=>({id:s.id,name:s.name,hands:[hand([],s.bet||1)],at:0}));
+  g.players=seats.slice(0,api.maxPlayers).map(s=>({id:s.id,name:s.name,hands:[hand([],s.bet||1)],at:0}));
   g.dealer=[];
   for(let k=0;k<2;k++){ for(const p of g.players) p.hands[0].cards.push(draw(g)); g.dealer.push(draw(g)); }
   g.phase="playing"; g.turn=0; g.n++;
@@ -95,6 +95,6 @@ const words={win:"Wins",lose:"Loses",push:"Push",blackjack:"Blackjack!"};
 const mine={win:"You win",lose:"You lose",push:"Push",blackjack:"Blackjack!"};
 /* a player's hands as HTML (used by tablet, phone and practice) */
 function handsHtml(p,words_){ return p.hands.map((h,i)=>'<div class="hand'+(p.at===i?" now":"")+'"><div>'+(p.hands.length>1?"Hand "+(i+1)+": ":"")+'<b>'+(h.soft&&h.total<21?"soft ":"")+h.total+'</b>'+(h.doubled?" · doubled":"")+(h.result?' · <b>'+words_[h.result]+'</b>':"")+'</div><div class="cards">'+h.cards.map(root.Cards.html).join("")+'</div></div>').join(""); }
-const api={id:"blackjack",name:"Blackjack",maxPlayers:7,newGame,deal,actions,act,advice,view,privateView,total,words,mine,handsHtml};
+const api={id:"blackjack",name:"Blackjack",maxPlayers:4,newGame,deal,actions,act,advice,view,privateView,total,words,mine,handsHtml};
 (root.Games=root.Games||{}).blackjack=api;
 })(typeof window!=="undefined"?window:globalThis);

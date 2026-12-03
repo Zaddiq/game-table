@@ -14,7 +14,7 @@ function render(){
   $("dc").innerHTML=dealt?pub.dealer.cards.map(Cards.html).join(""):""; $("dt").textContent=dealt?pub.dealer.total:"";
   $("tally").textContent=me?"Won "+me.tally.w+" · Lost "+me.tally.l+" · Push "+me.tally.p:"";
   const res=me&&pub.phase==="over"?(me.hands.length>1?"Hand over":G.mine[me.hands[0].result]):null;
-  $("status").textContent=!dealt?"Waiting for the deal":!me?"You're in on the next hand":res||(turn===me?"Your turn":turn?"Waiting for "+turn.name:"Hand over");
+  $("status").textContent=!dealt?(pub.seats&&pub.seats.length>=G.maxPlayers&&!pub.seats.includes(Net.uid)?"Table full: waiting for a seat":"Waiting for the deal"):!me?(pub.seats&&!pub.seats.includes(Net.uid)?"Table full: waiting for a seat":"You're in on the next hand"):res||(turn===me?"Your turn":turn?"Waiting for "+turn.name:"Hand over");
   $("mine").classList.toggle("turn",!!me&&turn===me);
   /* buttons work only when the private note matches the public move number and that move has not been sent yet */
   const ok=a=>priv&&priv.n===pub.n&&sent!==pub.n&&priv.actions.includes(a);

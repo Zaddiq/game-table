@@ -12,7 +12,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 Uses the same Firebase project and database rules as the melee project; rooms here are prefixed `GT_`.
 
 ## Status
-Done: join by table name, deal, hit, stand, double, split, automatic dealer, win/loss tally; practice page with play chips, 3:2 or 6:5, soft 17 switch and basic strategy coach.
+Done: up to 4 players, optional automatic dealing (5, 8 or 15 seconds between hands), join by table name, deal, hit, stand, double, split, automatic dealer, win/loss tally; practice page with play chips, 3:2 or 6:5, soft 17 switch and basic strategy coach.
 
 Next: betting with chips at the table, surrender and insurance, card counting drill (if wanted). Then dominoes 42.
 

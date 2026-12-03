@@ -62,8 +62,30 @@ with sync_playwright() as pw:
     assert q.locator("#hands .hand").count()==3
     box=q.locator("#split").bounding_box(); assert box["y"]+box["height"]<=740,"buttons must be on screen"
     q.screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-practice.png")
+    # four seats, a fifth waits; automatic dealing carries on by itself
+    t2=page("table.html",1000,800); t2.fill("#code","four"); t2.click("#open"); t2.wait_for_selector("#game:visible")
+    five=[]
+    for n in ("A","B","C","D","E"):
+        p=page("phone.html",390,740); p.fill("#name",n); p.fill("#code","four"); p.click("#join"); p.wait_for_selector("#game:visible"); five.append(p); p.wait_for_timeout(50)
+    t2.wait_for_function("document.querySelector('#who').textContent.includes('E')")
+    t2.select_option("#wait","5"); t2.check("#auto"); t2.wait_for_timeout(300)
+    assert t2.locator("#seats .seat").count()==0,"first hand waits for the button"
+    t2.click("#deal")
+    def finish():
+        for _ in range(40):
+            if t2.is_enabled("#deal"): return
+            t2.click("#skip"); t2.wait_for_timeout(80)
+        raise AssertionError("stuck")
+    finish(); assert t2.locator("#seats .seat").count()==4
+    five[4].wait_for_function("document.querySelector('#status').textContent.includes('Table full')")
+    assert "Next deal in" in t2.inner_text("#msg")
+    first=t2.inner_text("#seats"); n=lambda: t2.evaluate("JSON.parse(localStorage.getItem('gt-game-FOUR')).n")
+    before=n(); t2.wait_for_timeout(6000); assert n()>before,"did not deal by itself"
+    finish(); t2.uncheck("#auto"); before=n(); t2.wait_for_timeout(6000); assert n()==before,"kept dealing after being turned off"
+    t2.screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-four.png")
+    five[0].click("#leave"); five[4].wait_for_function("!document.querySelector('#status').textContent.includes('Table full')")
     # tablet reload keeps the scores
-    t.reload(); t.click("#open"); t.wait_for_selector("#seats .seat"); assert "Won" in t.inner_text("#seats")
+    t.reload(); t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#seats .seat"); assert "Won" in t.inner_text("#seats")
     phones[1].click("#leave"); t.wait_for_function("!document.querySelector('#who').textContent.includes('Bob')")
     assert not errors,errors
     print("table_test passed: 25 hands")

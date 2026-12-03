@@ -94,7 +94,8 @@ const Net={
   async joinRoom(c,name){
     if(!await this.b.get(room(c)+"/host")) throw new Error("There is no table called "+c+".");
     const pub=await this.b.get(room(c)+"/pub"); if(!pub||!pub.open) throw new Error("That table is not open yet.");
-    await this.b.set(room(c)+"/join/"+this.uid,{name:String(name).slice(0,20),on:true,t:Date.now()});
+    const old=await this.b.get(room(c)+"/join/"+this.uid);   /* sitting back down keeps your place in line */
+    await this.b.set(room(c)+"/join/"+this.uid,{name:String(name).slice(0,20),on:true,t:old&&old.t||Date.now()});
     this.b.onDisc(room(c)+"/join/"+this.uid+"/on",false);
   },
   async leaveRoom(c){ try{ await this.b.cancelDisc(room(c)+"/join/"+this.uid+"/on"); }catch(e){} return this.b.remove(room(c)+"/join/"+this.uid); },
