@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Table: Host</title><link rel="stylesheet" href="style.css">
+<main>
+<section id="setup"><h1>Host a table</h1>
+<label for="code">Table name (your passcode)</label><input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
+<button id="open">Open the table</button></section>
+<section id="game" hidden><h1>Blackjack · table <span id="tn"></span></h1>
+<p class="dim" id="who"></p>
+<div class="seat"><b>Dealer</b> <span id="dt"></span><div class="cards" id="dc"></div></div>
+<p id="msg" role="status"></p>
+<div id="seats"></div>
+<div class="row"><button id="deal">Deal</button><button id="skip" class="plain">Stand for this player</button><button id="close" class="plain">Close table</button></div>
+</section>
+<p id="err" role="alert"></p></main>
+<script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="games/blackjack.js"></script><script src="host.js"></script>
+</html>
