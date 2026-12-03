@@ -5,12 +5,8 @@
 <label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname">
 <label for="code">Table name</label><input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
 <button id="join">Sit down</button></section>
-<section id="game" hidden><h1 id="status" role="status">Waiting for the deal</h1>
-<div class="seat"><b>Dealer</b> <span id="dt"></span><div class="cards" id="dc"></div></div>
-<div class="seat" id="mine"><b id="me"></b><div id="hands"></div></div>
-<div class="moves"><button id="hit" disabled>Hit</button><button id="stand" disabled>Stand</button><button id="double" disabled>Double</button><button id="split" disabled>Split</button></div>
-<p class="dim" id="tally"></p>
-<button id="leave" class="plain">Leave table</button></section>
+<section id="game" hidden><div id="screen"></div>
+<div class="row"><button id="rebuy" hidden>Buy back in ($1,000)</button><button id="leave" class="plain">Leave table</button></div></section>
 <p id="err" role="alert"></p></main>
-<script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="games/blackjack.js"></script><script src="phone.js"></script>
+<script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="bank.js"></script><script src="games/blackjack.js"></script><script src="games/blackjack-table.js"></script><script src="games/craps.js"></script><script src="games/craps-table.js"></script><script src="phone.js"></script>
 </html>

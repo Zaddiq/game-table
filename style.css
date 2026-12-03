@@ -33,3 +33,17 @@ select{font:inherit;padding:10px;border-radius:10px}
 main .seat{margin-bottom:10px}
 @media (max-width:480px){body{padding:10px 16px}h1{font-size:1.25rem;margin-bottom:8px}.card{width:46px;height:66px;font-size:19px}.card i{font-size:22px}.hand .cards{min-height:58px}.seat{padding:8px 12px}}
 [hidden]{display:none!important}
+.chip{width:52px;height:52px;border-radius:50%;padding:0;border:4px dashed #fff;background:#b3141c;color:#fff}
+.chip.c1{background:#eee;color:#111;border-color:#357}
+.chip.c25{background:#17803a}
+.chip.c100{background:#111}
+.chip.on{outline:4px solid var(--gold)}
+.dice{font-size:64px;line-height:1.1;min-height:70px;display:flex;gap:12px}
+.puck{float:right;border-radius:999px;padding:8px 14px;background:#111;font-weight:700}
+.puck.on{background:#fff;color:#111}
+.wide,.zone{width:100%}
+.moves.flat{position:static;background:none}
+.moves.flat button,.zone{font-size:1.05rem;padding:14px 6px}
+.places{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.bet{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bet button{padding:8px 10px;font-size:.95rem}

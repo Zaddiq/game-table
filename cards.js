@@ -8,5 +8,5 @@ function shoe(decks){ const out=[]; for(let d=0;d<decks;d++) for(const s of SUIT
 /* one card as HTML; null is a face-down card */
 function html(c){ if(!c) return '<span class="card back" aria-label="face-down card"></span>';
   return '<span class="card'+(c.s==="♥"||c.s==="♦"?" red":"")+'"><b>'+c.r+'</b><i>'+c.s+'</i></span>'; }
-root.Cards={shoe,shuffle,html};
+root.Cards={shoe,shuffle,html,randInt};
 })(typeof window!=="undefined"?window:globalThis);

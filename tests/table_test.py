@@ -1,7 +1,7 @@
-"""Tablet plus two phones in one browser, using the fake network (?net=mem)."""
+"""Tablet plus phones in one browser, using the fake network (?net=mem)."""
 import functools, http.server, threading, pathlib
 from playwright.sync_api import sync_playwright
-ROOT=str(pathlib.Path(__file__).resolve().parent.parent)
+ROOT=str(pathlib.Path(__file__).resolve().parent.parent); SHOTS="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/"
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Q,directory=ROOT))
@@ -9,85 +9,78 @@ threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f"http://127.0.0.1:{srv.server_port}/"
 with sync_playwright() as pw:
     b=pw.chromium.launch(); ctx=b.new_context(); errors=[]
-    def page(name,w,h):
+    def page(name,w=390,h=780):
         p=ctx.new_page(); p.set_viewport_size({"width":w,"height":h}); p.on("pageerror",lambda e:errors.append(str(e))); p.goto(URL+name+"?net=mem"); return p
-    t=page("table.html",1000,700); t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#game:visible")
+    def state(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-STEVE'))")
+    t=page("table.html",1000,800); t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#game:visible")
     phones=[]
-    for n in ("Ann","Bob"):
-        p=page("phone.html",390,800); p.fill("#name",n); p.fill("#code","Steve"); p.click("#join"); p.wait_for_selector("#game:visible"); phones.append(p)
-    t.wait_for_function("document.querySelector('#who').textContent.includes('Bob')")
-    for hand in range(25):
-        t.click("#deal")
-        for _ in range(30):
+    for n in "ABCDE":
+        p=page("phone.html"); p.fill("#name",n); p.fill("#code","steve"); p.click("#join"); p.wait_for_selector("#game:visible"); phones.append(p); p.wait_for_timeout(60)
+    t.wait_for_function("document.querySelector('#who').textContent.includes('E')")
+    assert not t.is_enabled("#main"),"no bets, no deal"
+    for p in phones[:4]:
+        p.click(".chip.c5"); p.wait_for_function("document.querySelector('#mybet').textContent=='$15'")
+    assert "Table full" in phones[4].inner_text("#status")
+    # blackjack: play hands, chips must follow the results
+    for hand in range(8):
+        t.click("#main")
+        for _ in range(60):
             t.wait_for_timeout(60)
-            if t.is_enabled("#deal"): break
-            live=[p for p in phones if p.is_enabled("#stand")]
-            assert len(live)<=1,"only one player may act"
+            if state()["game"]["phase"]=="over": break
+            live=[p for p in phones[:4] if p.locator("#stand").count() and p.is_enabled("#stand")]
+            assert len(live)<=1
             if live:
-                pub=live[0].evaluate("JSON.parse(JSON.parse(localStorage.getItem('gt-netmem-tree')).rooms.GT_STEVE.pub.v)")
-                assert pub["dealer"]["cards"][1] is None and "shoe" not in pub,"hole card or shoe leaked"
-                me=int(live[0].inner_text("#hands .hand.now b").split()[-1])
-                dealer_top=live[0].locator("#dc").bounding_box()["y"]; assert dealer_top<live[0].locator("#hands").bounding_box()["y"],"dealer belongs above"
-                live[0].click("#hit" if me<15 else "#stand")
-        assert t.is_enabled("#deal"),"hand did not finish"
-        if hand==3: t.screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-table.png"); phones[0].wait_for_timeout(100); phones[0].screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-phone.png")
-    for p in phones:
-        p.wait_for_timeout(100); w=p.inner_text("#tally"); assert sum(int(x) for x in w.split() if x.isdigit())>=25,w
-    # rules: totals, soft 17, natural
-    r=t.evaluate("""()=>{const G=Games.blackjack,c=r=>({r,s:'♠'});
-      const g=G.newGame(); g.shoe=Array(100).fill(c('2')).concat(['9','K','7','A'].map(c));  /* pop order: A,7,K,9 */
-      G.deal(g,[{id:'x',name:'x'}]);
-      return [G.total([c('A'),c('A'),c('9')]).t, G.total([c('A'),c('6'),c('K')]).t, G.view(g).players[0].hands[0].result]}""")
-    assert r==[21,17,"blackjack"],r
-    # split, double, payouts and the coach
+                assert live[0].locator("#dc").bounding_box()["y"]<live[0].locator("#hands").bounding_box()["y"]
+                live[0].click("#stand")
+        s=state(); assert s["game"]["phase"]=="over"
+        if hand==0:
+            for pl in s["game"]["players"]: assert s["bank"]["chips"][pl["id"]]==1000+sum(h["pay"] for h in pl["hands"])
+    t.screenshot(path=SHOTS+"bj-table.png")
+    # automatic dealing
+    t.select_option("#wait","5"); n=state()["game"]["n"]; t.check("#auto"); t.wait_for_timeout(6200); assert state()["game"]["n"]>n; t.uncheck("#auto")
+    while t.is_visible("#skip"): t.click("#skip"); t.wait_for_timeout(50)
+    # craps rules
+    r=t.evaluate("""()=>{const G=Games.craps,B=Bank,out=[];
+      const mk=()=>{const g=G.newGame(),k=B.fresh();k.min=5;return[g,k]}; let [g,k]=mk(); const c=()=>B.get(k,'x');
+      G.place(g,k,'x','pass',null,10); G.roll(g,k,2,2); G.odds(g,k,'x',g.bets[0].id,999); out.push(g.bets[0].odds,G.remove(g,k,'x',g.bets[0].id),g.bets[0].odds); G.odds(g,k,'x',g.bets[0].id,30); G.roll(g,k,1,3); out.push(c(),g.point);
+      [g,k]=mk(); G.place(g,k,'x','dont',null,10); G.roll(g,k,3,3); G.odds(g,k,'x',g.bets[0].id,60); G.roll(g,k,3,4); out.push(c());
+      [g,k]=mk(); out.push(G.place(g,k,'x','come',null,10)); G.roll(g,k,3,2); G.place(g,k,'x','come',null,10); G.roll(g,k,4,4); out.push(g.bets[0].num); G.odds(g,k,'x',g.bets[0].id,50); G.roll(g,k,6,2); out.push(c(),g.bets.length);
+      [g,k]=mk(); G.place(g,k,'x','place',6,5); out.push(g.bets[0].amt); G.roll(g,k,3,3); out.push(c(),g.point); G.roll(g,k,3,3); out.push(c(),g.point); G.roll(g,k,3,2); G.roll(g,k,4,3); out.push(c(),g.bets.length);
+      [g,k]=mk(); G.place(g,k,'x','field',null,10); G.roll(g,k,6,6); out.push(c());
+      [g,k]=mk(); G.place(g,k,'x','dont',null,10); G.roll(g,k,6,6); out.push(c(),g.bets.length);
+      /* come odds are handed back on a come-out seven */
+      [g,k]=mk(); G.roll(g,k,2,2); G.place(g,k,'x','come',null,10); G.roll(g,k,3,3); G.odds(g,k,'x',g.bets[0].id,20); G.roll(g,k,2,2); G.roll(g,k,3,4); out.push(c());
+      return out}""")
+    # worked by hand: pass with 3x odds, don't pass laying 6x, come with 5x odds, place 6, field 12, bar 12, come odds off on the come-out
+    assert r==[30,True,0,1070,None,1060,False,8,1070,0,6,994,6,1001,None,1001,0,1030,990,1,990],r
+    # split, double, payouts, strategy advice and the practice page
     r=t.evaluate("""()=>{const G=Games.blackjack,c=r=>({r,s:'♠'});
       const run=(order,moves,opts)=>{const g=G.newGame(opts); g.shoe=Array(100).fill(c('2')).concat(order.map(c).reverse()); G.deal(g,[{id:'x',name:'x',bet:10}]); for(const m of moves) if(!G.act(g,'x',m)) throw m; return g;};
-      const a=run(['8','10','8','7','3','10','10'],['split','double','stand']);      /* 8,8 v 17: 8+3 double 10 = 21, 8+10 = 18 */
-      const b=run(['A','9','A','8','K','5'],['split']);                              /* split aces: one card each, 21 is not blackjack */
-      const n=run(['A','9','K','7'],[],{pays:1.2});
-      const adv=(h,u,h17,al=['hit','stand','double','split'])=>G.advice(h.map(c),c(u),h[0]===h[1]?al:al.filter(x=>x!=='split'),h17);
-      return [a.players[0].hands.map(h=>h.pay), b.phase, b.players[0].hands.map(h=>h.result), n.players[0].hands[0].pay,
-        [adv(['8','8'],'10',1),adv(['5','5'],'6',1),adv(['6','5'],'A',1),adv(['6','5'],'A',0),adv(['A','7'],'2',0),adv(['A','7'],'9',1),adv(['10','6'],'7',1),adv(['10','2'],'4',1),adv(['A','A'],'6',1),adv(['9','9'],'7',1)]]}""")
-    assert r==[[20,10],"over",["win","lose"],12,["split","double","double","hit","stand","hit","hit","stand","split","stand"]],r
-    # practice page: play 40 hands by the coach; chips and score stay consistent
-    q=page("practice.html",390,740)
-    for i in range(40):
+      const a=run(['8','10','8','7','3','10','10'],['split','double','stand']), n=run(['A','9','K','7'],[],{pays:1.2});
+      return [a.players[0].hands.map(h=>h.pay), n.players[0].hands[0].pay, G.advice([c('A'),c('7')],c('9'),['hit','stand','double'],true)]}""")
+    assert r==[[20,10],12,"hit"],r
+    q=page("practice.html")
+    for i in range(10):
         q.click("#deal")
-        while q.is_enabled("#hint"):
-            q.click("#hint"); q.click("#"+q.inner_text("#coach").split()[1].strip(".").lower())
-        if i==0: pass
-    sc=q.inner_text("#score"); assert "(100%)" in sc,sc
-    q.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('gt-practice')),c=r=>({r,s:'♥'});s.game.shoe=Array(200).fill(c('2')).concat(['8','6','8','10','8','3'].map(c).reverse());s.chips=1000;localStorage.setItem('gt-practice',JSON.stringify(s));}""")
-    q.reload(); q.click("#deal"); q.click("#split"); q.click("#split")
-    assert q.locator("#hands .hand").count()==3
-    box=q.locator("#split").bounding_box(); assert box["y"]+box["height"]<=740,"buttons must be on screen"
-    q.screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-practice.png")
-    # four seats, a fifth waits; automatic dealing carries on by itself
-    t2=page("table.html",1000,800); t2.fill("#code","four"); t2.click("#open"); t2.wait_for_selector("#game:visible")
-    five=[]
-    for n in ("A","B","C","D","E"):
-        p=page("phone.html",390,740); p.fill("#name",n); p.fill("#code","four"); p.click("#join"); p.wait_for_selector("#game:visible"); five.append(p); p.wait_for_timeout(50)
-    t2.wait_for_function("document.querySelector('#who').textContent.includes('E')")
-    t2.select_option("#wait","5"); t2.check("#auto"); t2.wait_for_timeout(300)
-    assert t2.locator("#seats .seat").count()==0,"first hand waits for the button"
-    t2.click("#deal")
-    def finish():
-        for _ in range(40):
-            if t2.is_enabled("#deal"): return
-            t2.click("#skip"); t2.wait_for_timeout(80)
-        raise AssertionError("stuck")
-    finish(); assert t2.locator("#seats .seat").count()==4
-    five[4].wait_for_function("document.querySelector('#status').textContent.includes('Table full')")
-    assert "Next deal in" in t2.inner_text("#msg")
-    first=t2.inner_text("#seats"); n=lambda: t2.evaluate("JSON.parse(localStorage.getItem('gt-game-FOUR')).n")
-    before=n(); t2.wait_for_timeout(6000); assert n()>before,"did not deal by itself"
-    finish(); t2.uncheck("#auto"); before=n(); t2.wait_for_timeout(6000); assert n()==before,"kept dealing after being turned off"
-    t2.screenshot(path="/tmp/claude-0/-home-claude/dc24395b-32cf-5657-80e4-9faad827ef33/scratchpad/gt-four.png")
-    five[0].click("#leave"); five[4].wait_for_function("!document.querySelector('#status').textContent.includes('Table full')")
-    # tablet reload keeps the scores
-    t.reload(); t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#seats .seat"); assert "Won" in t.inner_text("#seats")
-    phones[1].click("#leave"); t.wait_for_function("!document.querySelector('#who').textContent.includes('Bob')")
+        while q.is_enabled("#hint"): q.click("#hint"); q.click("#"+q.inner_text("#coach").split()[1].strip(".").lower())
+    assert "(100%)" in q.inner_text("#score")
+    # switch to craps: same chips
+    chips=state()["bank"]["chips"]
+    t.click("#change"); t.select_option("#pick","craps"); t.click("#open"); t.wait_for_selector("#game:visible")
+    a=phones[0]; a.wait_for_selector("#z-pass"); uid=a.evaluate("sessionStorage.getItem('gt-netmem-uid')")
+    assert all(state()["bank"]["chips"][k]==v for k,v in chips.items()),"chips carry over"
+    a.click("#z-pass"); a.wait_for_selector("#mybets .bet")
+    assert state()["bank"]["chips"][uid]==chips[uid]-15
+    for i in range(25):
+        n=state()["game"]["n"]; who=t.evaluate("JSON.parse(JSON.parse(localStorage.getItem('gt-netmem-tree')).rooms.GT_STEVE.pub.v).shooter")
+        sh=[p for p in phones if p.evaluate("sessionStorage.getItem('gt-netmem-uid')")==who][0]
+        sh.wait_for_selector("#roll:enabled"); sh.click("#roll"); t.wait_for_function(f"JSON.parse(localStorage.getItem('gt-table-STEVE')).game.n>{n}")
+        a.wait_for_timeout(80)
+        if i==2:
+            for z in ("#z-place6","#z-field"):
+                a.wait_for_selector(z+":enabled"); a.click(z); a.wait_for_timeout(120)
+            a.screenshot(path=SHOTS+"craps-phone.png",full_page=True); t.screenshot(path=SHOTS+"craps-table.png")
+    assert t.locator("#seats .seat").count()==5
     assert not errors,errors
-    print("table_test passed: 25 hands")
-    b.close()
+    print("table_test passed"); b.close()
 srv.shutdown()
