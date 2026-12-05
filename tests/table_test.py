@@ -154,6 +154,38 @@ with sync_playwright() as pw:
     h.screenshot(path=SHOTS+"solo-craps.png")
     h.click("#screen #roll"); h.wait_for_function("JSON.parse(localStorage.getItem('gt-table-SOLO')).game.n==1")
     g.wait_for_selector(".felt")
+    # Sea Battle: one phone hosts and plays, a second joins, a third only watches
+    h=page("table.html",375,667); h.goto(URL+"table.html?me=1&net=mem"); h.fill("#name","Ann"); h.fill("#code","sea"); h.select_option("#pick","seabattle"); h.click("#open"); h.wait_for_selector("#screen .sea")
+    k=page("phone.html",375,667); k.fill("#name","Ben"); k.fill("#code","sea"); k.click("#join"); k.wait_for_selector(".sea")
+    h.wait_for_function("document.querySelector('#who').textContent.includes('Ben')")
+    assert h.is_hidden("#main") and h.is_hidden("#autorow")
+    h.click("#screen [data-put='0']"); h.click("#screen #turn"); h.click("#screen [data-put='20']"); h.click("#screen [data-lift='20']")
+    assert "Cruiser" in h.inner_text("#screen #status")
+    h.click("#screen #auto-place"); h.screenshot(path=SHOTS+"sea-place.png"); h.click("#screen #ready")
+    k.click("#auto-place"); k.click("#ready")
+    def sea(): return h.evaluate("JSON.parse(localStorage.getItem('gt-table-SEA'))")["game"]
+    h.wait_for_function("JSON.parse(localStorage.getItem('gt-table-SEA')).game.phase=='playing'")
+    pub=h.evaluate("JSON.parse(localStorage.getItem('gt-netmem-tree')).rooms.GT_SEA.pub.v")
+    assert '"fleet":null' in pub and '"fleets"' not in pub,"ships leaked"
+    z=page("phone.html",375,667); z.fill("#name","Cy"); z.fill("#code","sea"); z.click("#join"); z.wait_for_function("document.body.textContent.includes('already playing')")
+    s=sea(); ids=s["sides"]; hid=h.evaluate("sessionStorage.getItem('gt-netmem-uid')"); kid=[i for i in ids if i!=hid][0]
+    plan=[c for f in s["fleets"][kid] for c in f]   # the host aims true, the other phone fires from the top
+    for turn in range(200):
+        s=sea()
+        if s["phase"]=="over": break
+        who=s["turn"]; p,root=(h,"#screen ") if who==hid else (k,"")
+        c=plan[len(s["shots"][hid])] if who==hid else len(s["shots"][kid])
+        p.wait_for_selector(root+f"[data-aim='{c}']:enabled"); p.click(root+f"[data-aim='{c}']"); p.click(root+"#fire:enabled"); n=s["n"]
+        h.wait_for_function(f"JSON.parse(localStorage.getItem('gt-table-SEA')).game.n>{n}")
+        if turn==12:
+            h.wait_for_timeout(100); h.evaluate("scrollTo(0,0)")
+            h.screenshot(path=SHOTS+"sea-play.png"); h.screenshot(path=SHOTS+"sea-full.png",full_page=True)
+    s=sea(); assert s["phase"]=="over" and s["winner"]==hid and s["wins"][hid]==1,s["phase"]
+    k.wait_for_function("document.querySelector('#status').textContent.includes('Ann wins')")
+    k.click("#again"); k.wait_for_selector("#auto-place"); h.wait_for_selector("#screen #auto-place")
+    assert sea()["first"]==kid
+    r=h.evaluate("async()=>{const G=Games.seabattle;let bad=0;for(let i=0;i<500;i++)if(!G.legal(G.scatter(n=>Cards.randInt(n))))bad++;const f=G.scatter(n=>Cards.randInt(n));f[1]=f[0].slice(0,4);return [bad,G.legal(f),G.span(8,3,false),G.span(85,3,true),G.cellName(32)]}")
+    assert r==[0,False,None,None,"D3"],r
     assert not errors,errors
     print("table_test passed"); b.close()
 srv.shutdown()

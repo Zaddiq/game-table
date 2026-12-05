@@ -13,7 +13,7 @@ function render(){
   if(!Packs.ready(pub.game)){ say("Loading the game…"); Packs.load(pub.game).then(()=>{ if(!$("game").hidden) render(); }).catch(fail); return; }
   const G=Games[pub.game].table;
   if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(G.answered) G.answered(asked,priv.ok,ui); }
-  $("screen").innerHTML=G.phoneHtml(pub,Net.uid,ui);
+  $("screen").innerHTML=G.phoneHtml(pub,Net.uid,ui,priv&&priv.mine);
   $("extra").innerHTML=Packs.api[Packs.of(pub.game).id].phoneExtra(pub,Net.uid);
   if(wait) for(const b of $("game").querySelectorAll("[data-cmd]")) b.disabled=true;
 }

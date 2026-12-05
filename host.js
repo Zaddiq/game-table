@@ -18,11 +18,12 @@ function autoPlay(){
   if(timer) return;
   left=+$("wait").value; timer=setInterval(()=>{ if(--left<=0) runMain(); else render(); },1000);
 }
+const secret=id=>G.table.privateView?G.table.privateView(t,id):null;   /* what only that player may see */
 function sync(){
   autoPlay();
   const v=shared(); store.set("gt-table-"+code,t); render(v);
   Net.publish(code,v).catch(fail);
-  for(const s of people()) if(!(MINE&&s.id===Net.uid)) Net.sendPriv(code,s.id,{ack:t.seen[s.id]||null,ok:t.ok[s.id]}).catch(fail);
+  for(const s of people()) if(!(MINE&&s.id===Net.uid)) Net.sendPriv(code,s.id,{ack:t.seen[s.id]||null,ok:t.ok[s.id],mine:secret(s.id)}).catch(fail);
 }
 /* only redraw what changed, so a countdown tick cannot swallow a tap */
 function put(id,html){ if(shown[id]!==html){ shown[id]=html; $(id).innerHTML=html; } }
@@ -30,17 +31,17 @@ function render(v){
   v=v||shared(); const all=seated(), M=G.table.main, K=G.table.skip;
   $("who").textContent=all.length?"At the table: "+all.map(s=>s.name+(s.on?"":" (away)")).join(", "):"Waiting for phones. Choose Join with phone and type the table name.";
   put("board",G.table.tableHtml(v));
-  if(MINE){ put("screen",G.table.phoneHtml(v,Net.uid,ui)); put("extra",P.phoneExtra(v,Net.uid)); }
+  if(MINE){ put("screen",G.table.phoneHtml(v,Net.uid,ui,secret(Net.uid))); put("extra",P.phoneExtra(v,Net.uid)); }
   $("footer").textContent=P.footer(t);
   $("msg").textContent=G.table.status(t,v)+(timer?" Next "+G.table.next+" in "+left+"…":"")+(people().length>G.maxPlayers?" The table seats "+G.maxPlayers+"; others wait for an open seat.":"");
   $("main").textContent=M.label(t); $("main").disabled=!M.can(t,people());
   $("skip").hidden=!K||!K.can(t)||(MINE&&v.turn===Net.uid); if(K) $("skip").textContent=K.label;
-  $("main").hidden=MINE&&v.shooter===Net.uid;   /* your own screen already has that button */
+  $("main").hidden=(MINE&&v.shooter===Net.uid)||(!!M.quiet&&$("main").disabled);   /* your own screen already has that button */
 }
 const select=(attr,key,label,choices,now)=>'<label>'+label+' <select '+attr+'="'+key+'">'+choices.map(c=>'<option value="'+c[0]+'"'+(String(now)===c[0]?" selected":"")+'>'+c[1]+'</option>').join("")+'</select></label>';
 function start(id){
   G=Games[id]; P=Packs.api[Packs.of(id).id]; P.init(t); t.id=id; t.game=G.table.newGame(t.games[id]); store.set("gt-pick",id);
-  $("gname").textContent=G.name; $("autolabel").textContent=G.table.autoLabel;
+  $("gname").textContent=G.name; $("autolabel").textContent=G.table.autoLabel; $("autorow").hidden=!G.table.autoLabel;
   $("opts").innerHTML=P.options.map(o=>select("data-pack",o.key,o.label,o.choices,o.get(t))).join("")+G.table.options.map(o=>select("data-opt",o.key,o.label,o.choices,t.game.opts[o.key])).join("");
 }
 const keep=()=>{ t.games[t.id]=t.game; };
@@ -97,7 +98,7 @@ if(MINE){   /* your own hand or felt on top, the shared view and the host's cont
   document.addEventListener("visibilitychange",stayAwake);
 }
 $("main").onclick=runMain;
-$("skip").onclick=()=>{ if(G.table.skip.run(t)){ keep(); sync(); } };
+$("skip").onclick=()=>{ const K=G.table.skip; if(K.confirm&&!confirm(K.confirm)) return; if(K.run(t)){ keep(); sync(); } };
 $("auto").onchange=$("wait").onchange=()=>{ store.set("gt-auto",$("auto").checked); store.set("gt-wait",$("wait").value); stopTimer(); sync(); };
 $("opts").onchange=e=>{ const d=e.target.dataset;
   if(d.pack){ P.options.find(o=>o.key===d.pack).set(t,e.target.value); stopTimer(); sync(); }

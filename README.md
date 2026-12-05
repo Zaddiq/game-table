@@ -9,10 +9,12 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 - Try it without Firebase: add `?net=mem` and use several tabs of one browser
 - Test: `python3 tests/table_test.py`
 
+- Sea Battle (`packs/roadtrip`): two players, 10x10, ships of 5, 4, 3, 3 and 2, one shot a turn. Needs an internet connection; an offline version is on hold.
+
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
-A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next`, and optionally `tap, answered`.
+A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next` (autoLabel null for no auto play), and optionally `tap, answered, privateView` (secrets sent to one phone only).
 
 Uses the same Firebase project and database rules as the melee project; rooms here are prefixed `GT_`.
 
