@@ -5,7 +5,8 @@
 const $=id=>document.getElementById(id);
 const store={get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }};
 let code=null, pub=null, priv=null, offs=[], wait=null, timer=null;
-const ui={bet:0}; let spending=false;
+const ui={bet:0,view:null}; let spending=false;
+ui.view=store.get("gt-view");
 const fail=e=>{ $("err").textContent=e&&e.message||String(e); };
 function render(){
   if(!pub){ $("screen").innerHTML='<h1 id="status">The table is closed</h1>'; $("rebuy").hidden=true; return; }
@@ -39,7 +40,7 @@ async function join(){
 }
 $("name").value=store.get("gt-name")||""; $("code").value=store.get("gt-code")||"";
 $("join").onclick=join;
-$("screen").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.chip){ ui.bet+=+b.dataset.chip; render(); } else if(b.dataset.clear){ ui.bet=0; render(); } else if(b.dataset.cmd) send(JSON.parse(b.dataset.cmd)); };
+$("screen").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.chip){ ui.bet+=+b.dataset.chip; render(); } else if(b.dataset.clear){ ui.bet=0; render(); } else if(b.dataset.view){ ui.view=b.dataset.view; store.set("gt-view",ui.view); render(); } else if(b.dataset.cmd) send(JSON.parse(b.dataset.cmd)); };
 $("rebuy").onclick=()=>send({a:"rebuy"});
 $("leave").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){ fail(e); } };
 /* a phone that slept or lost signal sits back down when it wakes */

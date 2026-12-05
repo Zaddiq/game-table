@@ -42,6 +42,34 @@ function tableHtml(v){
       v.bets.filter(b=>b.p===s.id).map(b=>'<div>'+label(b)+' '+$m(b.amt)+(b.odds?" + odds "+$m(b.odds):"")+'</div>').join("")+'</div>').join("")+'</div>';
 }
 const status=(t,v)=>{ const s=v.seats.find(x=>x.id===v.shooter); return s?s.name+" is shooting.":""; };
+/* a chip stack drawn on the felt, colored like the biggest chip in it */
+const stack=(x,tag)=>'<span class="stk s'+(x>=100?100:x>=25?25:x>=5?5:1)+'">'+(tag?"<i>"+tag+"</i>":"")+Math.round(x*100)/100+'</span>';
+/* one end of a craps table, drawn for a phone held upright */
+function feltHtml(v,id,hand,me){
+  const mine=v.bets.filter(b=>b.p===id), game={point:v.point,bets:v.bets};
+  const sum=(list,k)=>list.reduce((t,b)=>t+b[k],0);
+  const chips=(list,tag)=>list.length?stack(sum(list,"amt"),tag)+(sum(list,"odds")?stack(sum(list,"odds"),"odds"):""):"";
+  function spot(type,num,cls,text,extra){
+    const line=type==="pass"||type==="dont", bet=line&&v.point&&mine.find(b=>b.type===type);
+    let ok=false, c=null, note="";
+    if(bet){   /* point is on: tapping your line bet adds odds to it */
+      const room=Math.min(bet.max-bet.odds,Math.floor(me.chips)); ok=hand>0&&room>0; c={a:"odds",id:bet.id,amt:hand,n:v.n};
+      note=ok?"tap: add "+$m(Math.min(hand,room))+" odds":room>0?"odds up to "+$m(bet.max):"full odds";
+    } else {
+      const open=type==="place"||type==="field"||(line?!v.point:!!v.point), s=G.sizing(game,v.min,me.chips,id,type,num,hand);
+      ok=open&&hand>0&&!!(s.bet||hand>=v.min)&&s.amt>0; c={a:"place",type,num,amt:hand,n:v.n};
+      if(ok&&s.amt!==hand) note="bets "+$m(s.amt);
+    }
+    const here=mine.filter(b=>b.type===type&&(type!=="place"||b.num===num)&&((type!=="come"&&type!=="dontcome")||b.num===null));
+    return '<button id="z-'+type+(num||"")+'" class="spot '+cls+(ok?" open":"")+'" '+B.cmd(c)+(ok?"":" disabled")+'><span class="name">'+text+'</span>'+(note?"<small>"+note+"</small>":"")+'<span class="pile">'+chips(here)+(extra||"")+'</span></button>';
+  }
+  const box=n=>'<div class="box">'+(v.point===n?'<span class="puck on">ON</span>':"")+
+    '<div class="moved">'+chips(mine.filter(b=>b.type==="dontcome"&&b.num===n),"DC")+chips(mine.filter(b=>b.type==="come"&&b.num===n),"C")+'</div>'+
+    spot("place",n,"num",n===6?"SIX":n===9?"NINE":String(n))+'</div>';
+  return '<div class="felt">'+(v.point?"":'<span class="puck">OFF</span>')+'<div class="boxes">'+G.NUMS.map(box).join("")+'</div>'+
+    spot("dontcome",null,"bar","Don\u2019t come bar")+spot("come",null,"come","COME")+spot("field",null,"field","FIELD<em>2 \u00b7 3 \u00b7 4 \u00b7 9 \u00b7 10 \u00b7 11 \u00b7 12</em>")+
+    spot("dont",null,"bar","Don\u2019t pass bar")+spot("pass",null,"pass","PASS LINE")+'</div>';
+}
 /* chips add up into the bet in hand (ui.bet); tapping a spot puts that much on it */
 function phoneHtml(v,id,ui){
   const me=v.seats.find(x=>x.id===id); if(!me) return '<h1 id="status">Table full: waiting for a seat</h1>';
@@ -54,18 +82,22 @@ function phoneHtml(v,id,ui){
     const note=ok&&s.amt!==hand?"bets "+$m(s.amt):down?$m(down)+" on":"";
     return '<button id="z-'+type+(num||"")+'" class="zone'+(down?" has":"")+'" '+B.cmd({a:"place",type,num,amt:hand,n:v.n})+(ok?"":" disabled")+'>'+text+(note?'<small>'+note+'</small>':"")+'</button>'; };
   const total=mine.reduce((t,b)=>t+b.amt+b.odds,0);
-  return '<h1 id="status" role="status">'+(shoot?"You're the shooter":"Craps")+(me.net?" · "+netText(me.net):"")+'</h1><div class="seat">'+puck(v)+dice(v)+'</div>'+
-    '<div class="betbar"><div class="row"><span>Chips <b id="bank">'+$m(me.chips)+'</b></span><span>On the table <b id="total">'+$m(total)+'</b></span></div>'+
+  const felt=ui.view!=="buttons";
+  const rollBtn=cls=>shoot?'<button id="roll" class="'+cls+'" '+B.cmd({a:"roll",n:v.n})+'>Roll the dice</button>':"";
+  const head='<h1 id="status" role="status"'+(felt?' class="tight"':"")+'>'+(shoot?"You're the shooter":"Craps")+(me.net?" · "+netText(me.net):"")+'</h1><div class="seat roll'+(felt?" short":"")+'">'+(felt?"":puck(v))+dice(v)+(felt?rollBtn("go"):"")+'</div>';
+  const bar='<div class="betbar'+(felt?" low":"")+'"><div class="row"><span>Chips <b id="bank">'+$m(me.chips)+'</b></span><span>On the table <b id="total">'+$m(total)+'</b></span></div>'+
     '<div class="row">'+[1,5,25,100].map(c=>B.chip(c,'data-chip="'+c+'"'+(hand+c>Math.min(B.MAX,me.chips)?" disabled":""))).join("")+'</div>'+
-    '<div class="row"><span class="inhand">Your bet: <b id="hand">'+$m(hand)+'</b></span><button class="plain" id="clear" data-clear="1"'+(hand?"":" disabled")+'>Clear</button></div>'+
-    '<small class="dim">'+(!hand?"Tap chips to build a bet.":hand<v.min?"A new bet needs "+$m(v.min)+" or more.":"Now tap where to put it.")+'</small></div>'+
-    (shoot?'<button id="roll" class="wide" '+B.cmd({a:"roll",n:v.n})+'>Roll the dice</button>':"")+
-    '<div class="moves flat">'+zone("pass",null,"Pass line")+zone("dont",null,"Don't pass")+zone("come",null,"Come")+zone("dontcome",null,"Don't come")+'</div>'+
-    zone("field",null,"Field: 2, 3, 4, 9, 10, 11, 12")+'<p class="dim">Place a number</p><div class="places">'+G.NUMS.map(n=>zone("place",n,String(n))).join("")+'</div>'+
-    '<div id="mybets">'+mine.map(b=>'<div class="seat bet"><span><b>'+label(b)+'</b> '+$m(b.amt)+(b.odds?" + odds "+$m(b.odds):"")+'</span><span>'+
+    '<div class="row"><span class="inhand">Your bet: <b id="hand">'+$m(hand)+'</b>'+(felt&&hand&&hand<v.min?' <small class="dim">new bets need '+$m(v.min)+'</small>':"")+'</span><button class="plain" id="clear" data-clear="1"'+(hand?"":" disabled")+'>Clear</button></div>'+
+    (felt?"":'<small class="dim">'+(!hand?"Tap chips to build a bet.":hand<v.min?"A new bet needs "+$m(v.min)+" or more.":"Now tap where to put it.")+'</small>')+
+    (felt?"":rollBtn("wide"))+'</div>';
+  const buttons='<div class="moves flat">'+zone("pass",null,"Pass line")+zone("dont",null,"Don't pass")+zone("come",null,"Come")+zone("dontcome",null,"Don't come")+'</div>'+
+    zone("field",null,"Field: 2, 3, 4, 9, 10, 11, 12")+'<p class="dim">Place a number</p><div class="places">'+G.NUMS.map(n=>zone("place",n,String(n))).join("")+'</div>';
+  const list='<div id="mybets">'+mine.map(b=>'<div class="seat bet"><span><b>'+label(b)+'</b> '+$m(b.amt)+(b.odds?" + odds "+$m(b.odds):"")+'</span><span>'+
       (b.max>b.odds?'<button class="odds" '+B.cmd({a:"odds",id:b.id,amt:hand,n:v.n})+(hand?"":" disabled")+'>'+(hand?"Add "+$m(Math.min(hand,b.max-b.odds))+" odds":"Odds (to "+$m(b.max)+")")+'</button> ':"")+
-      (b.removable||b.odds?'<button class="plain" '+B.cmd({a:"down",id:b.id,n:v.n})+'>'+(b.removable?"Take down":"Take odds down")+'</button>':"")+'</span></div>').join("")+'</div>'+
-    '<p class="dim">Table minimum '+$m(v.min)+'. Place 6 and 8 go in multiples of $6.</p>';
+      (b.removable||b.odds?'<button class="plain" '+B.cmd({a:"down",id:b.id,n:v.n})+'>'+(b.removable?"Take down":"Take odds down")+'</button>':"")+'</span></div>').join("")+'</div>';
+  const foot='<p class="dim">Table minimum '+$m(v.min)+'. Place 6 and 8 go in multiples of $6.'+(felt?" Tap a number box to place it. C and DC mark your come bets.":"")+'</p>'+
+    '<button class="plain" id="view" data-view="'+(felt?"buttons":"felt")+'">'+(felt?"Switch to plain buttons":"Switch to table layout")+'</button>';
+  return head+(felt?feltHtml(v,id,hand,me)+bar+list:bar+buttons+list)+foot;
 }
 G.table={newGame:old=>old&&old.v===1&&old.bets?old:G.newGame(),command,main,skip:null,view,tableHtml,status,phoneHtml,options:[],
   leave:t=>{ for(const b of t.game.bets) B.add(t.bank,b.p,b.amt+b.odds); t.game.bets=[]; t.game.point=null; return true; }};

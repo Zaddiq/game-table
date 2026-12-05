@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     a.click("#clear"); assert a.inner_text("#hand")=="$0"
     for _ in range(3): a.click(".chip.c5")
     a.click("#z-pass"); a.wait_for_selector("#mybets .bet")
-    a.wait_for_function("document.querySelector('#hand').textContent=='$0'"); assert a.inner_text("#total")=="$15" and "$15 on" in a.inner_text("#z-pass")
+    a.wait_for_function("document.querySelector('#hand').textContent=='$0'"); assert a.inner_text("#total")=="$15" and a.inner_text("#z-pass .stk")=="15"
     assert state()["bank"]["chips"][uid]==chips[uid]-15
     for i in range(25):
         n=state()["game"]["n"]; who=t.evaluate("JSON.parse(JSON.parse(localStorage.getItem('gt-netmem-tree')).rooms.GT_STEVE.pub.v).shooter")
@@ -94,7 +94,30 @@ with sync_playwright() as pw:
                 for _ in range(3): a.click(".chip.c5")
                 a.wait_for_selector(z+":enabled"); a.click(z); a.wait_for_timeout(150)
             for _ in range(2): a.click(".chip.c5")
+            a.screenshot(path=SHOTS+"craps-view.png")
             a.screenshot(path=SHOTS+"craps-phone.png",full_page=True); t.screenshot(path=SHOTS+"craps-table.png")
+    # a come bet's chip moves to its number, and tapping the pass line with a point on adds odds
+    G="'gt-table-STEVE'"
+    def force(d1,d2): t.evaluate(f"()=>{{Cards.randInt=(()=>{{const q=[{d1-1},{d2-1}];let i=0;return ()=>q[i++%2]}})()}}")
+    def roll(d1,d2):
+        force(d1,d2); n=state()["game"]["n"]; t.click("#main"); t.wait_for_function(f"JSON.parse(localStorage.getItem({G})).game.n>{n}"); a.wait_for_timeout(120)
+    def put(spot):
+        a.click("#clear") if a.is_enabled("#clear") else None
+        for _ in range(3): a.click(".chip.c5")
+        a.click(spot); a.wait_for_function("document.querySelector('#hand').textContent=='$0'")
+    if state()["game"]["point"]: roll(3,4)
+    if not any(x["type"]=="pass" and x["p"]==uid for x in state()["game"]["bets"]): put("#z-pass")
+    roll(2,2); put("#z-pass")
+    assert [x["odds"] for x in state()["game"]["bets"] if x["type"]=="pass" and x["p"]==uid]==[15]
+    put("#z-come"); roll(4,4); assert "C" in a.inner_text(".box:nth-child(4) .moved")
+    put("#z-place6"); a.screenshot(path=SHOTS+"craps-view.png"); a.screenshot(path=SHOTS+"craps-phone.png",full_page=True)
+    assert a.evaluate("document.documentElement.scrollWidth")<=390
+    # on a short phone screen the pass line is not hidden under the chip bar
+    a.set_viewport_size({"width":375,"height":667}); a.evaluate("scrollTo(0,0)")
+    p=a.locator("#z-pass").bounding_box(); bar=a.locator(".betbar").bounding_box(); print("pass line bottom",p["y"]+p["height"],"bar top",bar["y"])
+    assert p["y"]+p["height"]<=bar["y"]+1
+    a.screenshot(path=SHOTS+"craps-view.png")
+    a.click("#view"); a.wait_for_selector(".places"); a.reload(); a.click("#join"); a.wait_for_selector(".places"); a.click("#view"); a.wait_for_selector(".felt")
     balanced()
     assert t.locator("#seats .seat").count()==5
     assert not errors,errors
