@@ -9,7 +9,9 @@ const list=[
   {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js","yacht.js","yacht-table.js"],
    games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"}]},
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js"],
-   games:[{id:"forty2",name:"Dominoes 42"}]}
+   games:[{id:"forty2",name:"Dominoes 42"}]},
+  {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","grid.js","grid-table.js"],
+   games:[{id:"grid",name:"Grid Command"}]}
 ];
 const loading={}, done={};
 const of=game=>list.find(p=>p.games.some(g=>g.id===game));

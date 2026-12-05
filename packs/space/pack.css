@@ -1,0 +1,34 @@
+/* Space games */
+.gridcmd{max-width:280px;margin:0 auto;background:#14171c;border-radius:16px;padding:8px 12px;border:2px solid #555d69}
+.leds{display:grid;grid-template-columns:16px repeat(4,1fr);grid-template-rows:14px repeat(4,40px);align-items:center;justify-items:center}
+.leds b{font-size:.75rem;color:#98a2ae}
+.led{width:26px;height:26px;border-radius:50%;background:#3a1517}
+.led.on,.led.me{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+.led.me{animation:ledblink .7s steps(1) infinite}
+.led.scan{outline:3px dashed #ffd166;outline-offset:3px}
+@keyframes ledblink{50%{background:#3a1517;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.led.me{animation:none;border:4px solid #fff}}
+.dash{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.lamp{font-size:.7rem;font-weight:800;color:#6d7682;border:1px solid #3b424c;border-radius:6px;padding:3px 6px}
+.lamp.hot{color:#fff;background:#c4261d;border-color:#ff3b30}
+.lamp.warn{color:#ff6b62;animation:lampblink .8s steps(1) infinite}
+@keyframes lampblink{50%{color:#6d7682}}
+.num{font:700 1.7rem ui-monospace,monospace;color:#ff3b30;background:#220b0c;border-radius:6px;padding:0 10px}
+.where{text-align:center;margin:4px 0;font-size:.85rem;color:var(--dim)}
+.controls{display:flex;gap:12px;justify-content:center;align-items:center;max-width:420px;margin:0 auto}
+.dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,48px);gap:4px;grid-template-areas:". up ." "left hub right" ". down ."}
+.dpad button.pad{padding:0;font-size:1.2rem}
+.dpad button.firing{background:#c4261d;color:#fff}
+.pad.up{grid-area:up}.pad.down{grid-area:down}.pad.left{grid-area:left}.pad.right{grid-area:right}
+.hub{grid-area:hub;place-self:center;font-size:.75rem;font-weight:800}
+.side{display:flex;flex-direction:column;gap:6px;flex:1;max-width:170px}
+.side button{padding:10px 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:0 auto}
+.shiplog{margin:6px 0;padding-left:18px;font-size:.85rem}
+.roster{display:flex;flex-wrap:wrap;gap:6px}
+.roster span{background:var(--felt2);border-radius:8px;padding:5px 10px;border:2px solid transparent}
+.roster span.turn{border-color:var(--gold)}
+.roster span.out{text-decoration:line-through;opacity:.6}
+.wide{width:100%;max-width:420px}
+h1.tight{font-size:1.15rem;margin:0 0 4px}
+#news{margin:2px 0;font-size:.9rem;font-weight:700;text-align:center}
