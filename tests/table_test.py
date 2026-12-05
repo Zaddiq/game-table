@@ -75,7 +75,14 @@ with sync_playwright() as pw:
     t.click("#change"); t.select_option("#pick","craps"); t.click("#open"); t.wait_for_selector("#game:visible")
     a=phones[0]; a.wait_for_selector("#z-pass"); uid=a.evaluate("sessionStorage.getItem('gt-netmem-uid')")
     assert all(state()["bank"]["chips"][k]==v for k,v in chips.items()),"chips carry over"
+    assert not a.is_enabled("#z-pass"),"nothing in hand yet"
+    a.click(".chip.c5"); a.click(".chip.c5"); assert a.inner_text("#hand")=="$10"
+    assert not a.is_enabled("#z-pass"),"below the minimum"
+    a.click(".chip.c5"); assert a.inner_text("#hand")=="$15"
+    a.click("#clear"); assert a.inner_text("#hand")=="$0"
+    for _ in range(3): a.click(".chip.c5")
     a.click("#z-pass"); a.wait_for_selector("#mybets .bet")
+    a.wait_for_function("document.querySelector('#hand').textContent=='$0'"); assert a.inner_text("#total")=="$15" and "$15 on" in a.inner_text("#z-pass")
     assert state()["bank"]["chips"][uid]==chips[uid]-15
     for i in range(25):
         n=state()["game"]["n"]; who=t.evaluate("JSON.parse(JSON.parse(localStorage.getItem('gt-netmem-tree')).rooms.GT_STEVE.pub.v).shooter")
@@ -84,7 +91,9 @@ with sync_playwright() as pw:
         a.wait_for_timeout(80)
         if i==2:
             for z in ("#z-place6","#z-field"):
-                a.wait_for_selector(z+":enabled"); a.click(z); a.wait_for_timeout(120)
+                for _ in range(3): a.click(".chip.c5")
+                a.wait_for_selector(z+":enabled"); a.click(z); a.wait_for_timeout(150)
+            for _ in range(2): a.click(".chip.c5")
             a.screenshot(path=SHOTS+"craps-phone.png",full_page=True); t.screenshot(path=SHOTS+"craps-table.png")
     balanced()
     assert t.locator("#seats .seat").count()==5

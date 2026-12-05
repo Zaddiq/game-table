@@ -5,17 +5,18 @@
 const $=id=>document.getElementById(id);
 const store={get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }};
 let code=null, pub=null, priv=null, offs=[], wait=null, timer=null;
-const ui={chip:5};
+const ui={bet:0}; let spending=false;
 const fail=e=>{ $("err").textContent=e&&e.message||String(e); };
 function render(){
   if(!pub){ $("screen").innerHTML='<h1 id="status">The table is closed</h1>'; $("rebuy").hidden=true; return; }
-  if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); }
+  if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(spending&&priv.ok) ui.bet=0; spending=false; }
   $("screen").innerHTML=Games[pub.game].table.phoneHtml(pub,Net.uid,ui);
   if(wait) for(const b of $("screen").querySelectorAll("[data-cmd]")) b.disabled=true;
   const me=pub.seats.find(s=>s.id===Net.uid);
   $("rebuy").hidden=!me||me.chips>=pub.min||!!(pub.bets&&pub.bets.some(b=>b.p===Net.uid))||pub.phase==="playing";
 }
 function send(c){
+  spending=c.a==="place"||c.a==="odds";   /* the bet in hand is used up once the tablet accepts it */
   wait=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   clearTimeout(timer); timer=setTimeout(()=>{ wait=null; fail(new Error("The tablet did not answer. Try again.")); render(); },6000);
   $("err").textContent=""; render();
@@ -38,7 +39,7 @@ async function join(){
 }
 $("name").value=store.get("gt-name")||""; $("code").value=store.get("gt-code")||"";
 $("join").onclick=join;
-$("screen").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.chip){ ui.chip=+b.dataset.chip; render(); } else if(b.dataset.cmd) send(JSON.parse(b.dataset.cmd)); };
+$("screen").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.chip){ ui.bet+=+b.dataset.chip; render(); } else if(b.dataset.clear){ ui.bet=0; render(); } else if(b.dataset.cmd) send(JSON.parse(b.dataset.cmd)); };
 $("rebuy").onclick=()=>send({a:"rebuy"});
 $("leave").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){ fail(e); } };
 /* a phone that slept or lost signal sits back down when it wakes */

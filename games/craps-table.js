@@ -42,20 +42,30 @@ function tableHtml(v){
       v.bets.filter(b=>b.p===s.id).map(b=>'<div>'+label(b)+' '+$m(b.amt)+(b.odds?" + odds "+$m(b.odds):"")+'</div>').join("")+'</div>').join("")+'</div>';
 }
 const status=(t,v)=>{ const s=v.seats.find(x=>x.id===v.shooter); return s?s.name+" is shooting.":""; };
+/* chips add up into the bet in hand (ui.bet); tapping a spot puts that much on it */
 function phoneHtml(v,id,ui){
   const me=v.seats.find(x=>x.id===id); if(!me) return '<h1 id="status">Table full: waiting for a seat</h1>';
-  const sel=ui.chip||5, mine=v.bets.filter(b=>b.p===id), shoot=v.shooter===id;
-  const zone=(type,num,text)=>{ const open=type==="place"||type==="field"||((type==="pass"||type==="dont")?!v.point:!!v.point);
-    return '<button id="z-'+type+(num||"")+'" class="zone" '+B.cmd({a:"place",type,num,amt:sel,n:v.n})+(open&&me.chips>0?"":" disabled")+'>'+text+'</button>'; };
+  const mine=v.bets.filter(b=>b.p===id), shoot=v.shooter===id, hand=ui.bet=Math.min(ui.bet||0,B.MAX,Math.floor(me.chips));
+  const game={point:v.point,bets:v.bets};
+  const zone=(type,num,text)=>{
+    const open=type==="place"||type==="field"||((type==="pass"||type==="dont")?!v.point:!!v.point);
+    const down=mine.filter(b=>b.type===type&&(type!=="place"||b.num===num)).reduce((t,b)=>t+b.amt+b.odds,0);
+    const s=G.sizing(game,v.min,me.chips,id,type,num,hand), ok=open&&hand>0&&(s.bet||hand>=v.min)&&s.amt>0;
+    const note=ok&&s.amt!==hand?"bets "+$m(s.amt):down?$m(down)+" on":"";
+    return '<button id="z-'+type+(num||"")+'" class="zone'+(down?" has":"")+'" '+B.cmd({a:"place",type,num,amt:hand,n:v.n})+(ok?"":" disabled")+'>'+text+(note?'<small>'+note+'</small>':"")+'</button>'; };
+  const total=mine.reduce((t,b)=>t+b.amt+b.odds,0);
   return '<h1 id="status" role="status">'+(shoot?"You're the shooter":"Craps")+(me.net?" · "+netText(me.net):"")+'</h1><div class="seat">'+puck(v)+dice(v)+'</div>'+
-    '<div class="row"><b id="bank">'+$m(me.chips)+'</b>'+[1,5,25,100].map(c=>B.chip(c,'data-chip="'+c+'"',c===sel)).join("")+'</div>'+
+    '<div class="betbar"><div class="row"><span>Chips <b id="bank">'+$m(me.chips)+'</b></span><span>On the table <b id="total">'+$m(total)+'</b></span></div>'+
+    '<div class="row">'+[1,5,25,100].map(c=>B.chip(c,'data-chip="'+c+'"'+(hand+c>Math.min(B.MAX,me.chips)?" disabled":""))).join("")+'</div>'+
+    '<div class="row"><span class="inhand">Your bet: <b id="hand">'+$m(hand)+'</b></span><button class="plain" id="clear" data-clear="1"'+(hand?"":" disabled")+'>Clear</button></div>'+
+    '<small class="dim">'+(!hand?"Tap chips to build a bet.":hand<v.min?"A new bet needs "+$m(v.min)+" or more.":"Now tap where to put it.")+'</small></div>'+
     (shoot?'<button id="roll" class="wide" '+B.cmd({a:"roll",n:v.n})+'>Roll the dice</button>':"")+
     '<div class="moves flat">'+zone("pass",null,"Pass line")+zone("dont",null,"Don't pass")+zone("come",null,"Come")+zone("dontcome",null,"Don't come")+'</div>'+
     zone("field",null,"Field: 2, 3, 4, 9, 10, 11, 12")+'<p class="dim">Place a number</p><div class="places">'+G.NUMS.map(n=>zone("place",n,String(n))).join("")+'</div>'+
     '<div id="mybets">'+mine.map(b=>'<div class="seat bet"><span><b>'+label(b)+'</b> '+$m(b.amt)+(b.odds?" + odds "+$m(b.odds):"")+'</span><span>'+
-      (b.max>b.odds?'<button class="odds" '+B.cmd({a:"odds",id:b.id,amt:sel,n:v.n})+'>Odds (to '+$m(b.max)+')</button> ':"")+
+      (b.max>b.odds?'<button class="odds" '+B.cmd({a:"odds",id:b.id,amt:hand,n:v.n})+(hand?"":" disabled")+'>'+(hand?"Add "+$m(Math.min(hand,b.max-b.odds))+" odds":"Odds (to "+$m(b.max)+")")+'</button> ':"")+
       (b.removable||b.odds?'<button class="plain" '+B.cmd({a:"down",id:b.id,n:v.n})+'>'+(b.removable?"Take down":"Take odds down")+'</button>':"")+'</span></div>').join("")+'</div>'+
-    '<p class="dim">Table minimum '+$m(v.min)+'. Tap a chip, then a bet. Place 6 and 8 go in multiples of $6.</p>';
+    '<p class="dim">Table minimum '+$m(v.min)+'. Place 6 and 8 go in multiples of $6.</p>';
 }
 G.table={newGame:old=>old&&old.v===1&&old.bets?old:G.newGame(),command,main,skip:null,view,tableHtml,status,phoneHtml,options:[],
   leave:t=>{ for(const b of t.game.bets) B.add(t.bank,b.p,b.amt+b.odds); t.game.bets=[]; t.game.point=null; return true; }};
