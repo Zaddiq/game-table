@@ -2,12 +2,16 @@
 
 A tablet hosts, players join on their phones. Plain HTML and JavaScript, no build step. Play chips only.
 
-- `index.html` menu, `table.html` + `host.js` tablet, `phone.html` + `phone.js` phones (neither knows any game rules)
-- `net.js` Firebase transport (add `?net=mem` to try it in several tabs of one browser)
-- `cards.js` decks and dice randomness, `bank.js` chips
-- `games/NAME.js` rules, `games/NAME-table.js` betting and screens
-- `practice.html` one-phone blackjack practice
+- Core, knows no game: `index.html`, `table.html` + `host.js` (tablet), `phone.html` + `phone.js` (phones), `net.js`, `cards.js`, `style.css`
+- `packs.js` lists the packs and loads one when its game is picked
+- `packs/vegas/`: `pack.js` (what its games share), `bank.js` chips, `GAME.js` rules, `GAME-table.js` betting and screens, `pack.css`, `practice.html`
+- Try it without Firebase: add `?net=mem` and use several tabs of one browser
 - Test: `python3 tests/table_test.py`
+
+## Adding a game
+In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
+A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
+A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next`, and optionally `tap, answered`.
 
 Uses the same Firebase project and database rules as the melee project; rooms here are prefixed `GT_`.
 

@@ -48,7 +48,7 @@ function phoneHtml(v,id){
     '<button class="plain" id="clear" '+B.cmd({a:"bet",amt:0})+'>Sit out</button></div><small class="dim">Table '+$m(v.min)+' to '+$m(B.MAX)+'. Your bet stays until you change it.</small></div>';
   return h;
 }
-G.table={newGame:old=>old&&old.v===2?old:G.newGame({hitSoft17:true}),command,main,skip,view,tableHtml,status,phoneHtml,
+G.table={autoLabel:"Deal automatically",next:"deal",newGame:old=>old&&old.v===2?old:G.newGame({hitSoft17:true}),command,main,skip,view,tableHtml,status,phoneHtml,
   leave:t=>t.game.phase!=="playing",
   options:[{key:"hitSoft17",label:"Dealer on soft 17",choices:[["true","hits"],["false","stands"]]},{key:"pays",label:"Blackjack pays",choices:[["1.5","3 to 2"],["1.2","6 to 5"]]}]};
 })(typeof window!=="undefined"?window:globalThis);

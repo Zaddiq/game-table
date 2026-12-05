@@ -12,7 +12,9 @@ with sync_playwright() as pw:
     def page(name,w=390,h=780):
         p=ctx.new_page(); p.set_viewport_size({"width":w,"height":h}); p.on("pageerror",lambda e:errors.append(str(e))); p.goto(URL+name+"?net=mem"); return p
     def state(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-STEVE'))")
-    t=page("table.html",1000,800); t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#game:visible")
+    t=page("table.html",1000,800)
+    assert t.evaluate("typeof Bank")=="undefined" and t.locator("script[src^='packs/']").count()==0,"nothing from a pack loads before a game is picked"
+    t.fill("#code","steve"); t.click("#open"); t.wait_for_selector("#game:visible")
     phones=[]
     for n in "ABCDE":
         p=page("phone.html"); p.fill("#name",n); p.fill("#code","steve"); p.click("#join"); p.wait_for_selector("#game:visible"); phones.append(p); p.wait_for_timeout(60)
@@ -40,7 +42,7 @@ with sync_playwright() as pw:
         s=state(); bk=s["bank"]; onfelt=sum(b["amt"]+b["odds"] for b in s["games"].get("craps",{}).get("bets",[]))
         players=sum(c-1000-1000*bk["rebuys"].get(k,0) for k,c in bk["chips"].items())+onfelt
         assert abs(sum(bk["house"].values())+players)<0.001,(bk["house"],players)
-    balanced(); assert "House:" in t.inner_text("#house")
+    balanced(); assert "House:" in t.inner_text("#footer")
     t.screenshot(path=SHOTS+"bj-table.png")
     # automatic dealing
     t.select_option("#wait","5"); n=state()["game"]["n"]; t.check("#auto"); t.wait_for_timeout(6200); assert state()["game"]["n"]>n; t.uncheck("#auto")
@@ -65,7 +67,7 @@ with sync_playwright() as pw:
       const a=run(['8','10','8','7','3','10','10'],['split','double','stand']), n=run(['A','9','K','7'],[],{pays:1.2});
       return [a.players[0].hands.map(h=>h.pay), n.players[0].hands[0].pay, G.advice([c('A'),c('7')],c('9'),['hit','stand','double'],true)]}""")
     assert r==[[20,10],12,"hit"],r
-    q=page("practice.html")
+    q=page("packs/vegas/practice.html")
     for i in range(10):
         q.click("#deal")
         while q.is_enabled("#hint"): q.click("#hint"); q.click("#"+q.inner_text("#coach").split()[1].strip(".").lower())
@@ -119,6 +121,8 @@ with sync_playwright() as pw:
     a.screenshot(path=SHOTS+"craps-view.png")
     a.click("#view"); a.wait_for_selector(".places"); a.reload(); a.click("#join"); a.wait_for_selector(".places"); a.click("#view"); a.wait_for_selector(".felt")
     balanced()
+    # buying back in and the table minimum still work through the pack
+    t.evaluate(f"()=>0"); t.select_option("select[data-pack=min]","25"); a.wait_for_function("document.body.textContent.includes('Table minimum $25')")
     assert t.locator("#seats .seat").count()==5
     assert not errors,errors
     print("table_test passed"); b.close()

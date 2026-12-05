@@ -1,24 +1,24 @@
 "use strict";
-/* phone.js: one player's screen, for any game. Shows what the game draws and sends the player's taps to the tablet.
+/* phone.js: one player's screen, for any game. Loads the pack for the game the tablet is running, shows what it draws and sends the player's taps back.
    One command is in flight at a time: buttons wait until the tablet says it got the last one. */
 (function(){
 const $=id=>document.getElementById(id);
 const store={get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }};
 let code=null, pub=null, priv=null, offs=[], wait=null, timer=null;
-const ui={bet:0,view:null}; let spending=false;
-ui.view=store.get("gt-view");
+const ui={}; let asked=null;   /* ui: whatever a game wants to remember on this phone */
 const fail=e=>{ $("err").textContent=e&&e.message||String(e); };
+const say=text=>{ $("screen").innerHTML='<h1 id="status">'+text+'</h1>'; $("extra").innerHTML=""; };
 function render(){
-  if(!pub){ $("screen").innerHTML='<h1 id="status">The table is closed</h1>'; $("rebuy").hidden=true; return; }
-  if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(spending&&priv.ok) ui.bet=0; spending=false; }
-  $("screen").innerHTML=Games[pub.game].table.phoneHtml(pub,Net.uid,ui);
-  if(wait) for(const b of $("screen").querySelectorAll("[data-cmd]")) b.disabled=true;
-  const me=pub.seats.find(s=>s.id===Net.uid);
-  $("rebuy").hidden=!me||me.chips>=pub.min||!!(pub.bets&&pub.bets.some(b=>b.p===Net.uid))||pub.phase==="playing";
+  if(!pub) return say("The table is closed");
+  if(!Packs.ready(pub.game)){ say("Loading the game…"); Packs.load(pub.game).then(()=>{ if(!$("game").hidden) render(); }).catch(fail); return; }
+  const G=Games[pub.game].table;
+  if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(G.answered) G.answered(asked,priv.ok,ui); }
+  $("screen").innerHTML=G.phoneHtml(pub,Net.uid,ui);
+  $("extra").innerHTML=Packs.api[Packs.of(pub.game).id].phoneExtra(pub,Net.uid);
+  if(wait) for(const b of $("game").querySelectorAll("[data-cmd]")) b.disabled=true;
 }
 function send(c){
-  spending=c.a==="place"||c.a==="odds";   /* the bet in hand is used up once the tablet accepts it */
-  wait=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  wait=Date.now().toString(36)+Math.random().toString(36).slice(2,6); asked=c;
   clearTimeout(timer); timer=setTimeout(()=>{ wait=null; fail(new Error("The tablet did not answer. Try again.")); render(); },6000);
   $("err").textContent=""; render();
   Net.sendCmd(code,Object.assign({},c,{k:wait})).catch(e=>{ wait=null; render(); fail(e); });
@@ -40,8 +40,9 @@ async function join(){
 }
 $("name").value=store.get("gt-name")||""; $("code").value=store.get("gt-code")||"";
 $("join").onclick=join;
-$("screen").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.chip){ ui.bet+=+b.dataset.chip; render(); } else if(b.dataset.clear){ ui.bet=0; render(); } else if(b.dataset.view){ ui.view=b.dataset.view; store.set("gt-view",ui.view); render(); } else if(b.dataset.cmd) send(JSON.parse(b.dataset.cmd)); };
-$("rebuy").onclick=()=>send({a:"rebuy"});
+/* a button either asks the tablet for something (data-cmd) or only changes this screen (the game's tap) */
+const press=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.cmd) return send(JSON.parse(b.dataset.cmd)); const G=pub&&Games[pub.game]; if(G&&G.table.tap){ G.table.tap(b.dataset,ui); render(); } };
+$("screen").onclick=$("extra").onclick=press;
 $("leave").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){ fail(e); } };
 /* a phone that slept or lost signal sits back down when it wakes */
 const back=()=>{ if(!document.hidden&&!$("game").hidden) Net.joinRoom(code,$("name").value.trim()).catch(fail); };

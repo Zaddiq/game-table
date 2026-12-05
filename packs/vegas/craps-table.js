@@ -82,6 +82,7 @@ function phoneHtml(v,id,ui){
     const note=ok&&s.amt!==hand?"bets "+$m(s.amt):down?$m(down)+" on":"";
     return '<button id="z-'+type+(num||"")+'" class="zone'+(down?" has":"")+'" '+B.cmd({a:"place",type,num,amt:hand,n:v.n})+(ok?"":" disabled")+'>'+text+(note?'<small>'+note+'</small>':"")+'</button>'; };
   const total=mine.reduce((t,b)=>t+b.amt+b.odds,0);
+  if(ui.view===undefined){ try{ ui.view=localStorage.getItem("gt-view"); }catch(e){ ui.view=null; } }
   const felt=ui.view!=="buttons";
   const rollBtn=cls=>shoot?'<button id="roll" class="'+cls+'" '+B.cmd({a:"roll",n:v.n})+'>Roll the dice</button>':"";
   const head='<h1 id="status" role="status"'+(felt?' class="tight"':"")+'>'+(shoot?"You're the shooter":"Craps")+(me.net?" · "+netText(me.net):"")+'</h1><div class="seat roll'+(felt?" short":"")+'">'+(felt?"":puck(v))+dice(v)+(felt?rollBtn("go"):"")+'</div>';
@@ -99,6 +100,10 @@ function phoneHtml(v,id,ui){
     '<button class="plain" id="view" data-view="'+(felt?"buttons":"felt")+'">'+(felt?"Switch to plain buttons":"Switch to table layout")+'</button>';
   return head+(felt?feltHtml(v,id,hand,me)+bar+list:bar+buttons+list)+foot;
 }
-G.table={newGame:old=>old&&old.v===1&&old.bets?old:G.newGame(),command,main,skip:null,view,tableHtml,status,phoneHtml,options:[],
+/* taps that only change this phone's screen */
+function tap(d,ui){ if(d.chip) ui.bet=(ui.bet||0)+ +d.chip; else if(d.clear) ui.bet=0; else if(d.view){ ui.view=d.view; try{ localStorage.setItem("gt-view",d.view); }catch(e){} } }
+/* the bet in hand is used up once the tablet accepts it */
+function answered(c,ok,ui){ if(ok&&(c.a==="place"||c.a==="odds")) ui.bet=0; }
+G.table={autoLabel:"Roll automatically",next:"roll",tap,answered,newGame:old=>old&&old.v===1&&old.bets?old:G.newGame(),command,main,skip:null,view,tableHtml,status,phoneHtml,options:[],
   leave:t=>{ for(const b of t.game.bets) B.add(t.bank,b.p,b.amt+b.odds); t.game.bets=[]; t.game.point=null; return true; }};
 })(typeof window!=="undefined"?window:globalThis);

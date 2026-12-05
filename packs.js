@@ -1,0 +1,23 @@
+"use strict";
+/* packs.js: the list of game packs, and loading one when it is wanted. To add a pack, make packs/NAME/ and add it here.
+   A pack's scripts load in the order listed. They put each game in Games.ID (with its screens in Games.ID.table)
+   and the pack's shared hooks in Packs.api.NAME (see packs/vegas/pack.js). */
+(function(root){
+const list=[
+  {id:"vegas",name:"Vegas games",css:["pack.css"],js:["bank.js","pack.js","blackjack.js","blackjack-table.js","craps.js","craps-table.js"],
+   games:[{id:"blackjack",name:"Blackjack"},{id:"craps",name:"Craps"}]}
+];
+const loading={}, done={};
+const of=game=>list.find(p=>p.games.some(g=>g.id===game));
+const add=(tag,props)=>new Promise((ok,bad)=>{ const el=Object.assign(document.createElement(tag),props); el.onload=ok; el.onerror=()=>{ el.remove(); bad(new Error("Could not load "+(props.src||props.href)+". Check the connection and try again.")); }; document.head.appendChild(el); });
+/* load the pack that holds this game; asking again is free */
+function load(game){
+  const p=of(game); if(!p) return Promise.reject(new Error("This page does not know the game "+game+". Reload it."));
+  return loading[p.id]||(loading[p.id]=(async()=>{ const dir="packs/"+p.id+"/";
+    for(const f of p.css) await add("link",{rel:"stylesheet",href:dir+f});
+    for(const f of p.js) await add("script",{src:dir+f});
+    done[p.id]=true; })().catch(e=>{ delete loading[p.id]; throw e; }));
+}
+root.Packs={list,of,load,api:{},ready:game=>!!(of(game)&&done[of(game).id])};
+root.Games={};
+})(window);
