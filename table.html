@@ -1,19 +1,24 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game Table: Host</title><link rel="stylesheet" href="style.css">
 <main>
-<section id="setup"><h1>Host a table</h1>
+<section id="setup"><h1 id="setuptitle">Host a table</h1>
+<div id="mine" hidden><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname"></div>
 <label for="code">Table name (your passcode)</label><input id="code" maxlength="12" autocapitalize="characters" autocomplete="off">
 <p><label>Game <select id="pick"></select></label></p>
 <button id="open">Open the table</button></section>
-<section id="game" hidden><h1><span id="gname"></span> · table <span id="tn"></span></h1>
+<section id="game" hidden><h1 id="title"><span id="gname"></span> · table <span id="tn"></span></h1>
 <p class="dim" id="who"></p>
+<div id="player" hidden><div id="screen"></div><div id="extra"></div></div>
 <div id="board"></div>
 <p id="msg" role="status"></p>
-<p><b id="footer"></b></p>
-<div class="row"><button id="main"></button><button id="skip" class="plain"></button></div>
+<div class="row" id="actions"><button id="main"></button><button id="skip" class="plain"></button></div>
+<details id="others" hidden><summary>Everyone at the table</summary></details>
+<details id="settings" open><summary id="settingsname">Table settings</summary>
 <div class="row"><label><input type="checkbox" id="auto"> <span id="autolabel"></span></label><label>Pause <select id="wait"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option></select></label></div>
 <div class="row" id="opts"></div>
+<p><b id="footer"></b></p>
 <div class="row"><button id="change" class="plain">Change game</button><button id="close" class="plain">Close table</button></div>
+</details>
 </section>
 <p id="err" role="alert"></p></main>
 <script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="packs.js"></script><script src="host.js"></script>

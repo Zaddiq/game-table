@@ -124,6 +124,36 @@ with sync_playwright() as pw:
     # buying back in and the table minimum still work through the pack
     t.evaluate(f"()=>0"); t.select_option("select[data-pack=min]","25"); a.wait_for_function("document.body.textContent.includes('Table minimum $25')")
     assert t.locator("#seats .seat").count()==5
+    # one phone hosts and plays, a second joins; no tablet
+    h=page("table.html",375,667); h.goto(URL+"table.html?me=1&net=mem"); h.fill("#name","Dad"); h.fill("#code","solo"); h.select_option("#pick","blackjack"); h.click("#open"); h.wait_for_selector("#screen .chip")
+    g=page("phone.html"); g.fill("#name","Kim"); g.fill("#code","solo"); g.click("#join"); g.wait_for_selector(".chip.c5")
+    assert h.is_hidden("#board") and h.is_hidden("#auto")
+    h.click("#screen .chip.c5"); h.wait_for_function("document.querySelector('#mybet').textContent=='$15'")
+    g.click(".chip.c25"); g.wait_for_function("document.querySelector('#mybet').textContent=='$25'")
+    def solo(): return h.evaluate("JSON.parse(localStorage.getItem('gt-table-SOLO'))")
+    for hand in range(4):
+        h.click("#main")
+        for _ in range(40):
+            h.wait_for_timeout(80)
+            if solo()["game"]["phase"]=="over": break
+            if h.locator("#screen #stand:enabled").count(): assert h.is_hidden("#skip"); h.click("#screen #stand")
+            elif g.locator("#stand:enabled").count(): g.click("#stand")
+        s=solo(); assert s["game"]["phase"]=="over" and len(s["game"]["players"])==2 and s["game"]["players"][0]["name"]=="Dad"
+    h.screenshot(path=SHOTS+"solo-bj.png",full_page=True)
+    h.click("#others summary"); assert "Kim" in h.inner_text("#board")
+    # countdown leaves the player's buttons in place
+    h.click("#settings summary"); h.select_option("#wait","8"); h.check("#auto")
+    h.evaluate("window.mark=document.querySelector('#screen button')"); h.wait_for_timeout(2300); assert h.evaluate("window.mark.isConnected"); h.uncheck("#auto")
+    # reload keeps the host's chips; then craps with the felt
+    before=solo()["bank"]["chips"]; h.reload(); h.click("#open"); h.wait_for_selector("#screen .chip"); assert solo()["bank"]["chips"]==before
+    h.click("#settings summary"); h.click("#change"); h.select_option("#pick","craps"); h.click("#open"); h.wait_for_selector("#screen .felt")
+    for _ in range(3): h.click("#screen .chip.c5")
+    h.click("#screen #z-pass"); h.wait_for_function("document.querySelector('#hand').textContent=='$0'")
+    assert h.is_hidden("#main"),"host is shooter: only one roll button"
+    h.evaluate("scrollTo(0,0)"); pl=h.locator("#z-pass").bounding_box(); bar=h.locator(".betbar").bounding_box(); assert pl["y"]+pl["height"]<=bar["y"]+1,(pl,bar)
+    h.screenshot(path=SHOTS+"solo-craps.png")
+    h.click("#screen #roll"); h.wait_for_function("JSON.parse(localStorage.getItem('gt-table-SOLO')).game.n==1")
+    g.wait_for_selector(".felt")
     assert not errors,errors
     print("table_test passed"); b.close()
 srv.shutdown()
