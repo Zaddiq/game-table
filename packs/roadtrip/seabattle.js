@@ -48,6 +48,20 @@ function again(g,keepSides){
   Object.assign(g,{round:g.round+1,n:g.n+1,phase:"setup",fleets:{},shots:{},turn:null,winner:null,last:null});
   if(!keepSides){ g.sides=[]; g.first=null; }
 }
+/* the computer's aim. It uses only what a player would know: its own hits, misses and which ships have gone down. */
+function aim(g,id,rnd){
+  const foe=other(g,id), shot=new Set(g.shots[id]);
+  const open=g.fleets[foe].map((s,i)=>i).filter(i=>!sunk(g,id,i));
+  const wounded=g.shots[id].filter(c=>{ const i=hitShip(g,foe,c); return i>=0&&open.includes(i); });
+  const step=(c,d)=>{ const r=Math.floor(c/SIZE)+(d===SIZE?1:d===-SIZE?-1:0), k=c%SIZE+(d===1?1:d===-1?-1:0); return r>=0&&r<SIZE&&k>=0&&k<SIZE?r*SIZE+k:null; };
+  const pick=list=>list[rnd(list.length)];
+  const inLine=[], near=[];
+  for(const c of wounded) for(const d of [1,-1,SIZE,-SIZE]){ const n=step(c,d); if(n===null||shot.has(n)) continue; near.push(n); const back=step(c,-d); if(back!==null&&wounded.includes(back)) inLine.push(n); }
+  if(inLine.length) return pick(inLine);
+  if(near.length) return pick(near);
+  const all=Array.from({length:SIZE*SIZE},(_,c)=>c).filter(c=>!shot.has(c)), checker=all.filter(c=>(Math.floor(c/SIZE)+c%SIZE)%2===0);
+  return pick(checker.length?checker:all);
+}
 /* what everyone may see: shots and what they struck, never where the unhit ships are (until the game is over) */
 function view(g){
   return {phase:g.phase,n:g.n,round:g.round,turn:g.turn,winner:g.winner,last:g.last,
@@ -57,5 +71,5 @@ function view(g){
         sunk:live?SHIPS.map((s,i)=>i).filter(i=>sunk(g,id,i)).map(i=>({name:SHIPS[i][0],cells:g.fleets[foe][i]})):[],
         fleet:g.phase==="over"&&g.fleets[id]?g.fleets[id]:null}; })};
 }
-(root.Games=root.Games||{}).seabattle={id:"seabattle",name:"Sea Battle",maxPlayers:2,SIZE,SHIPS,cellName:name,span,legal,scatter,newGame,ready,fire,again,view};
+(root.Games=root.Games||{}).seabattle={id:"seabattle",name:"Sea Battle",maxPlayers:2,SIZE,SHIPS,cellName:name,span,legal,scatter,newGame,ready,fire,aim,again,view};
 })(typeof window!=="undefined"?window:globalThis);

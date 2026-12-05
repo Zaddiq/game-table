@@ -6,6 +6,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 - `packs.js` lists the packs and loads one when its game is picked
 - `packs/vegas/`: `pack.js` (what its games share), `bank.js` chips, `GAME.js` rules, `GAME-table.js` betting and screens, `pack.css`, `practice.html`
 - No tablet: `table.html?me=1` makes one phone the table and a player at once. It must stay awake and in front.
+- Alone: `table.html?solo=1` uses no network after the page and pack have loaded; Sea Battle gets a computer opponent (`table.bot`).
 - Try it without Firebase: add `?net=mem` and use several tabs of one browser
 - Test: `python3 tests/table_test.py`
 

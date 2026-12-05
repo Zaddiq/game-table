@@ -2,10 +2,11 @@
 /* host.js: the table keeper, for any game: a shared tablet, or (with ?me=1) a phone that hosts and plays. It knows no game: a pack (see packs.js) is loaded when its game is picked. */
 (function(){
 const $=id=>document.getElementById(id);
-const MINE=/[?&]me=1\b/.test(location.search);   /* this device is also a player */
+const SOLO=/[?&]solo=1\b/.test(location.search);   /* one player, no network at all */
+const MINE=SOLO||/[?&]me=1\b/.test(location.search);   /* this device is also a player */
 const ui={}; let myName="", shown={}, lock=null;
 const store={get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
-let code=null, t=null, G=null, P=null, joins={}, offs=[], timer=null, left=0;
+let code=null, t=null, G=null, P=null, joins={}, offs=[], timer=null, left=0, thinking=null;
 const fail=e=>{ $("err").textContent=e&&e.message||String(e); };
 const seated=()=>Object.entries(Object.assign({},joins,MINE&&Net.uid?{[Net.uid]:{name:myName,on:true,t:0}}:null)).filter(([,j])=>j&&j.name).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).map(([id,j])=>({id,name:j.name,on:j.on!==false}));
 const people=()=>seated().filter(s=>s.on);   /* first come, first seated */
@@ -18,10 +19,13 @@ function autoPlay(){
   if(timer) return;
   left=+$("wait").value; timer=setInterval(()=>{ if(--left<=0) runMain(); else render(); },1000);
 }
+/* alone, a game with an opponent lets the computer move after a short pause */
+function computer(){ if(!G.table.bot||thinking) return; thinking=setTimeout(()=>{ thinking=null; if(G.table.bot(t)){ keep(); sync(); } },1200); }
 const secret=id=>G.table.privateView?G.table.privateView(t,id):null;   /* what only that player may see */
 function sync(){
   autoPlay();
   const v=shared(); store.set("gt-table-"+code,t); render(v);
+  if(SOLO) return computer();
   Net.publish(code,v).catch(fail);
   for(const s of people()) if(!(MINE&&s.id===Net.uid)) Net.sendPriv(code,s.id,{ack:t.seen[s.id]||null,ok:t.ok[s.id],mine:secret(s.id)}).catch(fail);
 }
@@ -69,21 +73,25 @@ async function stayAwake(){ if(!MINE||document.hidden||$("game").hidden) return;
 async function open(){
   $("err").textContent=""; $("open").disabled=true;
   try{
-    if(MINE){ myName=$("name").value.trim(); if(!myName) throw new Error("Type your name first."); store.set("gt-myname",myName); }
+    if(SOLO) myName="You";
+    else if(MINE){ myName=$("name").value.trim(); if(!myName) throw new Error("Type your name first."); store.set("gt-myname",myName); }
     const id=$("pick").value; await Packs.load(id);
-    await Net.start(); code=await Net.openRoom($("code").value);
-    store.set("gt-host-code",code);
+    if(SOLO){ Net.uid="solo"; code="_SOLO"; }
+    else { await Net.start(); code=await Net.openRoom($("code").value); store.set("gt-host-code",code); }
     t=Object.assign({games:{},seen:{},ok:{}},store.get("gt-table-"+code));
     start(id); keep();
     $("tn").textContent=code; $("setup").hidden=true; $("game").hidden=false; shown={};
-    if(MINE){ $("settingsname").textContent="Host settings · table "+code; stayAwake(); }
-    await Net.publish(code,shared());
-    offs.forEach(f=>f());
-    offs=[Net.watchJoins(code,j=>{ joins=j||{}; sync(); }), Net.watchCmds(code,onCmds)];
+    if(SOLO){ $("settingsname").textContent="Settings"; keep(); sync(); }
+    else if(MINE){ $("settingsname").textContent="Host settings · table "+code; stayAwake(); }
+    if(!SOLO){
+      await Net.publish(code,shared());
+      offs.forEach(f=>f());
+      offs=[Net.watchJoins(code,j=>{ joins=j||{}; sync(); }), Net.watchCmds(code,onCmds)];
+    }
   }catch(e){ fail(e); }
   $("open").disabled=false;
 }
-function toSetup(){ if(lock){ lock.release().catch(()=>{}); lock=null; } stopTimer(); offs.forEach(f=>f()); offs=[]; $("game").hidden=true; $("setup").hidden=false; }
+function toSetup(){ if(lock){ lock.release().catch(()=>{}); lock=null; } stopTimer(); clearTimeout(thinking); thinking=null; offs.forEach(f=>f()); offs=[]; $("game").hidden=true; $("setup").hidden=false; }
 $("code").value=store.get("gt-host-code")||"";
 $("pick").innerHTML=Packs.list.map(p=>'<optgroup label="'+p.name+'">'+p.games.map(g=>'<option value="'+g.id+'">'+g.name+'</option>').join("")+'</optgroup>').join("");
 if(Packs.of(store.get("gt-pick"))) $("pick").value=store.get("gt-pick");
@@ -97,6 +105,11 @@ if(MINE){   /* your own hand or felt on top, the shared view and the host's cont
   $("screen").onclick=$("extra").onclick=press;
   document.addEventListener("visibilitychange",stayAwake);
 }
+if(SOLO){   /* no table name, nobody else to list */
+  document.title="Game Table: Play by myself"; $("setuptitle").textContent="Play by myself";
+  $("mine").hidden=$("codebox").hidden=$("others").hidden=$("who").hidden=true; $("open").textContent="Play";
+  $("close").textContent="Reset everything";
+}
 $("main").onclick=runMain;
 $("skip").onclick=()=>{ const K=G.table.skip; if(K.confirm&&!confirm(K.confirm)) return; if(K.run(t)){ keep(); sync(); } };
 $("auto").onchange=$("wait").onchange=()=>{ store.set("gt-auto",$("auto").checked); store.set("gt-wait",$("wait").value); stopTimer(); sync(); };
@@ -104,5 +117,5 @@ $("opts").onchange=e=>{ const d=e.target.dataset;
   if(d.pack){ P.options.find(o=>o.key===d.pack).set(t,e.target.value); stopTimer(); sync(); }
   else if(d.opt){ t.game.opts[d.opt]=JSON.parse(e.target.value); keep(); sync(); } };
 $("change").onclick=()=>{ if(!G.table.leave(t)) return fail(new Error("Finish this hand first.")); $("err").textContent=""; keep(); sync(); toSetup(); };
-$("close").onclick=async()=>{ if(!confirm("Close the table? "+P.closeWarning)) return; toSetup(); try{ await Net.closeRoom(code); }catch(e){ fail(e); } store.set("gt-table-"+code,null); };
+$("close").onclick=async()=>{ if(!confirm("Close the table? "+P.closeWarning)) return; toSetup(); try{ if(!SOLO) await Net.closeRoom(code); }catch(e){ fail(e); } store.set("gt-table-"+code,null); };
 })();

@@ -86,6 +86,12 @@ function tap(d,ui){
   else if(d.aim!==undefined) ui.aim=+d.aim;
 }
 function answered(c,ok,ui){ if(c.a==="fire") ui.aim=null; }
-G.table={autoLabel:null,next:"",newGame:old=>old&&old.v===1&&old.fleets?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,answered,options:[],
+/* playing alone: the computer takes the other side. Returns true if it did something. */
+function bot(t){
+  const g=t.game, CPU="cpu";
+  if(g.phase==="setup"&&g.sides.some(s=>s!==CPU&&g.fleets[s])&&!g.fleets[CPU]) return G.ready(g,CPU,"Computer",G.scatter(rnd),rnd);
+  return g.phase==="playing"&&g.turn===CPU&&G.fire(g,CPU,G.aim(g,CPU,rnd));
+}
+G.table={bot,autoLabel:null,next:"",newGame:old=>old&&old.v===1&&old.fleets?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,answered,options:[],
   leave:()=>true};
 })(typeof window!=="undefined"?window:globalThis);
