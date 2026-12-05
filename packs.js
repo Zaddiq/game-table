@@ -6,8 +6,8 @@
 const list=[
   {id:"vegas",name:"Vegas games",css:["pack.css"],js:["bank.js","pack.js","blackjack.js","blackjack-table.js","craps.js","craps-table.js"],
    games:[{id:"blackjack",name:"Blackjack"},{id:"craps",name:"Craps"}]},
-  {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js"],
-   games:[{id:"seabattle",name:"Sea Battle"}]}
+  {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js","yacht.js","yacht-table.js"],
+   games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"}]}
 ];
 const loading={}, done={};
 const of=game=>list.find(p=>p.games.some(g=>g.id===game));

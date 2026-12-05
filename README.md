@@ -11,6 +11,8 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Sea Battle (`packs/roadtrip`): two players, 10x10, ships of 5, 4, 3, 3 and 2, one shot a turn. Needs an internet connection; an offline version is on hold.
 
+- Yacht Sea Dice: 1 to 6 players, 13 boxes, 35 bonus at 63 on top, 100 for each extra Yacht (joker rules). Its name is set in `packs.js`. Test: `python3 tests/yacht_test.py`
+
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
