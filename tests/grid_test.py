@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         if g["phase"]!="playing": break
         who=g["players"][g["turn"]]["id"]
         if who not in ids: t.wait_for_timeout(200); continue
-        p=ids[who]; n=g["n"]; p.wait_for_selector("#go-up, #stations")
+        p=ids[who]; n=g["n"]; p.wait_for_selector("[data-cmd*='\"n\":%d}']"%n)
         if p.locator("#stations").count(): p.click("#stations")
         else:
             if not pic:
