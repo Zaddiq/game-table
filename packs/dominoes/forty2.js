@@ -27,7 +27,7 @@ function chooseRegular(k){
   const t=k.t, rest=unseen(k), mine=(k.seat&1)===(k.bidder&1);
   if(!k.trick.length){
     const sure=k.hand.filter(d=>isMaster(k,d,rest)), top=sure.filter(d=>SUIT[t][d]===7);
-    if(top.length) return least(top,d=>RANK[t][d]);
+    if(top.length) return most(top,d=>RANK[t][d]);   /* the double of the trump goes first */
     if(sure.length) return most(sure,d=>PTS[d]);
     const trumps=k.hand.filter(d=>SUIT[t][d]===7);
     if(mine&&trumps.length&&rest.some(d=>SUIT[t][d]===7)) return most(trumps,d=>RANK[t][d]);

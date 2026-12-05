@@ -18,6 +18,10 @@ with sync_playwright() as pw:
       /* sixes trump: 6-4 is not a four */
       out.push(G.legalOf(6,[id(6,4),id(4,1),id(3,0)],[{seat:0,d:id(4,4)}]).map(G.tile).join());
       out.push(G.winnerOf(6,[{seat:0,d:id(5,5)},{seat:1,d:id(6,0)},{seat:2,d:id(5,4)}]).seat);
+      /* the double of the trump beats trump-6, and a computer holding both leads the double */
+      const lead=G.newGame();G.start(lead,[{id:'a',name:'a'}],rnd);Object.assign(lead,{phase:'playing',t:4,high:{seat:1,bid:30},turn:1,trick:[],played:[]});lead.seats=['cpu0','cpu1','cpu2','cpu3'];
+      lead.hands[1]=[id(6,4),id(4,4),id(1,0),id(2,0),id(3,1),id(5,1),id(6,1)];G.think(lead,rnd);
+      if(G.winnerOf(4,[{seat:0,d:id(6,4)},{seat:1,d:id(4,4)}]).seat!==1||G.tile(lead.trick[0].d)!=='4-4')return 'double of trump: '+G.tile(lead.trick[0].d);
       /* 84 outbids 42 */
       const g=G.newGame();G.start(g,[{id:'a',name:'a'}],rnd);let s=g.turn;G.bid(g,s,42,rnd);s=g.turn;out.push(G.bidsFor(g).join());G.bid(g,s,84,rnd);G.bid(g,g.turn,0,rnd);G.bid(g,g.turn,0,rnd);out.push(g.phase,g.turn===s,G.mayLow(g));
       /* shaker must bid */
