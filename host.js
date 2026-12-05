@@ -36,7 +36,8 @@ function render(v){
   v=v||shared(); const all=seated(), M=G.table.main, K=G.table.skip;
   $("who").textContent=all.length?"At the table: "+all.map(s=>s.name+(s.on?"":" (away)")).join(", "):"Waiting for phones. Choose Join with phone and type the table name.";
   put("board",G.table.tableHtml(v));
-  if(MINE){ put("screen",G.table.phoneHtml(v,Net.uid,ui,secret(Net.uid))); put("extra",P.phoneExtra(v,Net.uid)); }
+  if(MINE){ const own=secret(Net.uid); put("screen",G.table.phoneHtml(v,Net.uid,ui,own)); put("extra",P.phoneExtra(v,Net.uid)); if(G.table.drawn) G.table.drawn(v,Net.uid,ui,own,$("screen")); }
+  else if(G.table.drawn) G.table.drawn(v,null,ui,null,null);   /* the shared screen may make noises too */
   $("footer").textContent=P.footer(t);
   $("msg").textContent=G.table.status(t,v)+(timer?" Next "+G.table.next+" in "+left+"…":"")+(people().length>G.maxPlayers?" The table seats "+G.maxPlayers+"; others wait for an open seat.":"");
   $("main").textContent=M.label(t); $("main").disabled=!M.can(t,people());

@@ -16,12 +16,12 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Dominoes 42 (`packs/dominoes`): 1 to 4 players, computers fill empty seats. Bids 30 to 42 and 84 (2 marks); trump a number, doubles or follow me; low boy (partner sits out, no trump, bidder leads and must take no trick, 1 mark); game to 7 marks. Switches: shaker must bid, low boy off, shorter game. Test: `python3 tests/forty2_test.py`
 
-- Grid Command (`packs/space`): a 4x4 grid of red lights, 1 to 4 players each on their own phone, computer ships if wanted. Hunt and shoot with a limited energy supply; basic, intermediate and advanced levels, with a black hole, wormholes and a power-up that follows a learnable circuit when only one human plays (random with two or more, or always, by table setting). Rules follow US patent 4270755 (1979, expired); name, art and code are our own. Test: `python3 tests/grid_test.py`
+- Grid Command (`packs/space`): a handheld on the phone screen (lights, two digits, seventeen keys, one-bit beeps of our own), a 4x4 grid of red lights, 1 to 4 players each on their own phone, computer ships if wanted. Hunt and shoot with a limited energy supply; basic, intermediate and advanced levels, with a black hole, wormholes and a power-up that follows a learnable circuit when only one human plays (random with two or more, or always, by table setting). Rules follow US patent 4270755 (1979, expired); name, art and code are our own. Test: `python3 tests/grid_test.py`
 
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
-A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next` (autoLabel null for no auto play), and optionally `tap, answered, privateView` (secrets sent to one phone only), `bot, botsAlways, botDelay` (computer players).
+A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next` (autoLabel null for no auto play), and optionally `tap, answered, privateView` (secrets sent to one phone only), `bot, botsAlways, botDelay` (computer players), `drawn` (after a screen is drawn: sounds and animation).
 
 Uses the same Firebase project and database rules as the melee project; rooms here are prefixed `GT_`.
 

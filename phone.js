@@ -15,6 +15,7 @@ function render(){
   if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(G.answered) G.answered(asked,priv.ok,ui); }
   $("screen").innerHTML=G.phoneHtml(pub,Net.uid,ui,priv&&priv.mine);
   $("extra").innerHTML=Packs.api[Packs.of(pub.game).id].phoneExtra(pub,Net.uid);
+  if(G.drawn) G.drawn(pub,Net.uid,ui,priv&&priv.mine,$("screen"));
   if(wait) for(const b of $("game").querySelectorAll("[data-cmd]")) b.disabled=true;
 }
 function send(c){

@@ -9,6 +9,7 @@ function command(t,id,c,people){
   const g=t.game;
   if(c.n!==g.n||!people.some(p=>p.id===id)) return false;
   if(c.a==="start") return G.start(g,people,rnd);
+  if(c.a==="level"||c.a==="players") return G.setup(g,c,Math.min(4,people.length));
   return G.act(g,id,c,rnd);
 }
 const main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,
@@ -17,61 +18,105 @@ const main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:t
 const skip={label:"Let the computer take this ship",confirm:"Hand this player's ship to the computer?",
   can:t=>t.game.phase==="playing"&&!G.isCpu(t.game.players[t.game.turn].id),run:t=>G.takeOver(t.game)};
 function view(t,people){
-  const g=t.game, p=g.phase==="playing"?g.players[g.turn]:null;
-  return {game:"grid",n:g.n,phase:g.phase,level:g.level,next:G.levelOf(g.opts.level),ships:g.players.map(q=>({id:q.id,name:q.name,out:q.energy<=0,energy:g.phase==="done"?Math.max(0,q.energy):null})),
-    turn:p?p.id:null,who:p?p.name:"",log:g.log,winner:g.winner,seats:people.map(q=>({id:q.id,name:q.name}))};
+  const g=t.game, p=g.phase==="playing"?g.players[g.turn]:null, w=g.players.findIndex(q=>q.id===g.winner);
+  return {game:"grid",n:g.n,phase:g.phase,level:g.opts.level,count:G.shipCount(g,Math.min(4,people.length)),
+    ships:g.players.map(q=>({id:q.id,name:q.name,out:q.energy<=0})),
+    turn:p?p.id:null,num:p?g.turn+1:0,won:g.phase==="done"?w+1:0,winner:g.winner,fx:g.fx,seats:people.map(q=>({id:q.id,name:q.name}))};
 }
 function privateView(t,id){
-  const g=t.game, p=g.players.find(q=>q.id===id); if(!p) return {n:g.n,in:false};
-  const mine=g.phase==="playing"&&g.players[g.turn]===p, alive=p.energy>0;
-  /* off turn you keep what you saw when you finished; once you are hit, only your own ship */
-  const seen=mine?G.lights(g,p):p.after||(G.fighting(g,p)||g.level==="basic"?{combat:true,me:p.cell,lit:[],sector:p.sector}:{combat:false,me:p.sector,lit:[],sector:p.sector});
-  return {n:g.n,in:true,energy:Math.max(0,p.energy),alive,mine,lights:alive?seen:null,note:p.note,scan:mine?p.scan:null,screen:p.screen,
+  const g=t.game, i=g.players.findIndex(q=>q.id===id), p=g.players[i]; if(!p) return {n:g.n,in:false};
+  const mine=g.phase==="playing"&&g.turn===i, alive=p.energy>0;
+  /* after your turn you keep what you saw when you finished; once you are hit, only your own ship */
+  const alone={combat:G.levelOf(t.game.opts.level)==="basic"||p.stations,me:null,lit:[],sector:p.sector}; alone.me=alone.combat?p.cell:p.sector;
+  return {n:g.n,in:true,num:i+1,energy:Math.max(0,p.energy),alive,mine,turns:p.turns,moves:p.moves,fx:p.fx,
+    after:alive?p.after||alone:null,now:alive&&mine?G.lights(g,p):null,scan:mine&&p.scan?{sector:p.scan.sector,s:g.seq}:null,
     red:alive&&mine&&G.redAlert(g,p),near:alive&&mine&&G.nearAlert(g,p),can:mine?G.can(g,p):null};
 }
-function board(m){
-  const L=m.lights; let h='<div class="gridcmd"><div class="leds"><i class="corner"></i>'+[1,2,3,4].map(n=>"<b>"+n+"</b>").join("");
-  for(let i=0;i<16;i++){ if(i%4===0) h+="<b>"+"ABCD"[i>>2]+"</b>";
-    const me=L&&L.me===i, on=L&&L.lit.includes(i), mark=m.scan&&m.scan.sector===i;
-    h+='<span id="led'+i+'" class="led'+(me?" me":on?" on":"")+(mark?" scan":"")+'" role="img" aria-label="'+G.cellName(i)+(me?" your ship":on?" lit":mark?" scan mark":"")+'"></span>'; }
-  return h+'</div><div class="dash"><span class="lamp'+(m.red?" hot":m.near?" warn":"")+'">'+(m.red?"RED ALERT":"ALERT")+'</span><span class="num" id="energy" aria-label="energy">'+String(m.energy).padStart(2,"0")+'</span><span class="lamp'+(L&&L.combat?" hot":"")+'">COMBAT</span></div></div>';
+/* ---- the handheld itself: lights, two digits and seventeen keys ---- */
+function unit(d){
+  const L=d.lights; let h='<div class="gridcmd'+(d.victory?" victory":"")+'" data-state="'+d.state+'"><div class="leds">';
+  for(let i=0;i<16;i++){ const me=L&&L.me===i, on=L&&L.lit.includes(i);
+    h+='<span id="led'+i+'" class="led'+(me?" me":on?" on":"")+'" style="--i:'+((i>>2)+i%4)+'" role="img" aria-label="'+G.cellName(i)+(me?" your ship":on?" lit":"")+'"></span>'; }
+  h+='</div><div class="dash"><span id="alert" class="lamp'+(d.red?" hot":d.near?" warn":"")+'">ALERT</span><span class="num'+(d.flash?" flash":"")+'" id="energy" aria-label="readout">'+(d.digits===null?"&nbsp;&nbsp;":String(d.digits).padStart(2,"0"))+'</span><span id="combat" class="lamp'+(L&&L.combat?" hot":"")+'">COMBAT</span></div><div class="keys">';
+  const k=(id,label,colour,place,x,aria)=>'<button id="'+id+'" class="key '+colour+(x&&x.sel?" sel":"")+'" style="grid-area:'+place+'"'+(aria?' aria-label="'+aria+'"':"")+" "+(x&&x.cmd?cmd(x.cmd):x&&x.ui?'data-key="'+x.ui+'"':"disabled")+'>'+label+'</button>';
+  const K=d.keys;
+  h+=k("scanstar","POWER","yellow","1/1",K.scanstar)+k("scanship","ENEMY","yellow","1/2",K.scanship)+
+    k("evade","EM","green","1/4",K.evade)+k("stations","BS","green","1/5",K.stations)+k("screenup","SCR","green","1/6",K.screenup)+
+    k("basic","BASIC","blue","2/1",K.basic)+k("inter","INTER","blue","2/2",K.inter)+
+    k("startturn","START<br>TURN","red","2/3",K.start)+k("endturn","END<br>TURN","red","2/4",K.end)+
+    k("mode-move","MOVE","red","2/5",K.move)+k("mode-fire","FIRE","red","2/6",K.fire)+
+    k("adv","ADV","blue","3/1",K.adv)+k("players","P#","blue","3/2",K.players)+
+    ["left","up","right","down"].map((dir,i)=>k("go-"+dir,"◀▲▶▼"[i],"red","3/"+(3+i),K[dir],dir)).join("");
+  return h+'</div></div>';
 }
-const head=text=>'<h1 id="status" role="status" class="tight">'+text+'</h1>';
-const news=v=>'<ul class="shiplog">'+v.log.slice(-3).map(l=>"<li>"+esc(l)+"</li>").join("")+'</ul>';
-const roster=v=>'<p class="roster">'+v.ships.map(s=>'<span class="'+(s.out?"out":s.id===v.turn?"turn":"")+'">'+esc(s.name)+(s.energy!==null?" · "+s.energy:"")+'</span>').join("")+'</p>';
-function tableHtml(v){
-  if(v.phase==="waiting") return '<p>Join on your phones. Every ship\'s lights show only on its own phone.</p><p class="dim">Level: '+G.LEVELS[v.next].name+' (change it in the table settings).</p>';
-  return roster(v)+news(v)+'<p class="dim">'+G.LEVELS[v.level].name+' level. No peeking at the other phones.</p>';
-}
-function status(t,v){ if(v.phase==="waiting") return ""; if(v.phase==="done") return v.log[v.log.length-1]; return v.who==="You"?"Your turn.":v.who+"'s turn."; }
 function phoneHtml(v,id,ui,mine){
-  const here=v.seats.some(s=>s.id===id), startBtn=here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>'+(v.phase==="done"?"Play again":"Start the game")+'</button>':"";
-  if(v.phase==="waiting") return head("Grid Command")+'<p>'+v.seats.map(s=>esc(s.name)).join(", ")+' ready. Up to 4 ships; the computer flies against a lone player.</p><p class="dim">'+G.LEVELS[v.next].name+' level.</p>'+startBtn;
-  const ship=v.ships.find(s=>s.id===id);
-  if(v.phase==="done") return head(v.winner===id?"You win!":esc(v.ships.find(s=>s.id===v.winner).name)+" wins")+roster(v)+news(v)+startBtn;
-  if(!ship) return head("Watching")+roster(v)+news(v);
-  if(!mine||mine.n!==v.n||!mine.in) return head("…");
-  if(ui.ng!==v.n){ ui.ng=v.n; ui.fire=false; }
-  const c=mine.can, turn=mine.mine;
-  let h=head(!mine.alive?"Your ship is gone":turn?"Your turn":esc(v.who)+"'s turn")+board(mine);
-  const where=mine.lights?(mine.lights.combat?"Sector "+G.cellName(mine.lights.sector)+", close up":"Galaxy: you are in "+G.cellName(mine.lights.me)):"";
-  const lines=mine.note.concat(mine.scan?[(mine.scan.what==="star"?"Power-up":"Nearest ship")+" scanned in sector "+G.cellName(mine.scan.sector)+"."]:[]);
-  h+='<p class="where">'+where+'</p>'+(lines.length?'<p id="news">'+lines.map(esc).join(" ")+'</p>':"");
-  if(!turn) return h+news(v);
-  if(c.stations) return h+'<div class="two"><button id="stations" '+cmd({a:"stations",n:v.n})+'>Battle stations</button><button id="evade" '+(c.evade?cmd({a:"evade",n:v.n}):"disabled")+'>Evade (2)</button></div>'+news(v);
-  const firing=ui.fire&&c.fire.length, dirs=firing?c.fire:c.move;
-  const arrow=(d,s)=>'<button id="go-'+d+'" class="pad '+d+(firing?" firing":"")+'" aria-label="'+(firing?"Fire ":"Move ")+d+'" '+(dirs.includes(d)?cmd({a:firing?"fire":"move",dir:d,n:v.n}):"disabled")+'>'+s+'</button>';
-  const fight=mine.lights.combat;
-  h+='<div class="controls"><div class="dpad">'+arrow("up","▲")+arrow("left","◀")+'<span class="hub">'+(firing?"FIRE":"MOVE")+'</span>'+arrow("right","▶")+arrow("down","▼")+'</div><div class="side">';
-  if(fight) h+='<button id="mode-move" class="'+(firing?"plain":"")+'" data-fire="0">Move</button><button id="mode-fire" class="'+(firing?"":"plain")+'" '+(c.fire.length?'data-fire="1"':"disabled")+'>Fire (1)</button>';
-  else h+='<p class="dim">A move costs 1.</p>';
-  if(v.level==="adv") h+=fight?'<button id="screenup" class="plain" '+(c.screen?cmd({a:"screen",n:v.n}):"disabled")+'>Screen up (1)</button>':
-    '<button id="scanship" class="plain" '+(c.scan?cmd({a:"scan",what:"ship",n:v.n}):"disabled")+'>Scan ships (1)</button><button id="scanstar" class="plain" '+(c.scan?cmd({a:"scan",what:"star",n:v.n}):"disabled")+'>Scan power-up (1)</button>';
-  return h+'</div></div>'+news(v)+'<p class="dim">Blinking is you. Steady lights are planets or ships.</p>';
+  const here=v.seats.some(s=>s.id===id), d={lights:null,digits:null,flash:false,keys:{},state:"dark"}, K=d.keys, n=v.n;
+  const setupKeys=()=>{ if(!here) return;
+    ["basic","inter","adv"].forEach((key,i)=>K[key]={cmd:{a:"level",v:i+1,n},sel:v.level===i+1});
+    K.players={cmd:{a:"players",n}}; K.start={cmd:{a:"start",n}}; };
+  if(v.phase==="waiting"){ d.state="setup"; d.digits=v.count; d.flash=true; setupKeys(); return unit(d); }
+  const me=mine&&mine.in?mine:null, fresh=me&&me.n===v.n;
+  const result=me&&me.moves>0&&ui.ended!==me.moves;
+  if(v.phase==="done"&&!result){ d.state="victory"; d.victory=true; d.digits=v.won; d.flash=true; setupKeys(); return unit(d); }
+  if(!me) return unit(d);
+  if(result){ d.state="result"; d.lights=me.after; d.digits=me.energy; d.flash=true; K.end={ui:"end"}; return unit(d); }
+  if(!me.alive){ d.digits=0; return unit(d); }
+  if(!me.mine||v.phase!=="playing") return unit(d);
+  if(ui.turns!==me.turns){ d.state="call"; d.digits=me.num; d.flash=true; K.start={ui:"start"}; return unit(d); }
+  if(ui.modeTurn!==me.turns){ ui.modeTurn=me.turns; ui.mode=null; }
+  const c=me.can; d.state="turn"; d.lights=me.now; d.digits=me.energy; d.red=me.red; d.near=me.near;
+  if(!fresh) return unit(d);
+  if(c.stations){ K.stations={cmd:{a:"stations",n}}; if(c.evade) K.evade={cmd:{a:"evade",n}}; return unit(d); }
+  if(c.scan){ K.scanship={cmd:{a:"scan",what:"ship",n}}; K.scanstar={cmd:{a:"scan",what:"star",n}}; }
+  if(c.screen) K.screenup={cmd:{a:"screen",n}};
+  const mode=ui.mode==="fire"&&!c.fire.length?null:ui.mode;
+  if(c.move.length) K.move={ui:"move",sel:mode==="move"};
+  if(c.fire.length) K.fire={ui:"fire",sel:mode==="fire"};
+  if(mode) for(const dir of c[mode]) K[dir]={cmd:{a:mode,dir,n}};
+  return unit(d);
 }
-function tap(d,ui){ if(d.fire!==undefined) ui.fire=d.fire==="1"; }
-G.table={newGame:old=>old&&old.v===1&&old.players&&old.planets?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,
-  autoLabel:null,next:"game",bot:t=>G.think(t.game,rnd),botsAlways:true,botDelay:()=>1500,
-  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"cpus",label:"Computer ships",choices:[["1","1"],["2","2"],["3","3"],["0","none"]]},{key:"orbit",label:"Power-up",choices:[["1","learnable habit (one player only)"],["2","always random"]]}],
+function tap(d,ui){
+  root.Sfx.play("key");
+  if(d.key==="start") ui.turns=ui.mine&&ui.mine.turns;
+  else if(d.key==="end"){ ui.ended=ui.mine&&ui.mine.moves; root.Sfx.play("end"); }
+  else if(d.key) ui.mode=d.key;
+}
+/* crosshairs wander, then settle on what was scanned for a few seconds */
+let sweep=null;
+function crosshairs(el,target){
+  clearInterval(sweep); let tick=0;
+  sweep=setInterval(()=>{ tick++;
+    const spot=tick<12?(tick*7)%16:target, done=tick>=60;
+    el.querySelectorAll(".led").forEach((led,i)=>{ led.classList.toggle("cross",!done&&((i>>2)===(spot>>2)||i%4===spot%4)); led.classList.toggle("target",!done&&tick>=12&&i===target); });
+    if(done) clearInterval(sweep); },110);
+}
+function drawn(v,id,ui,mine,el){
+  const play=root.Sfx.play;
+  if(!el){ if(v.fx&&ui.loud!==undefined&&v.fx.s!==ui.loud) v.fx.k.forEach(play); ui.loud=v.fx?v.fx.s:0; return; }
+  const me=mine&&mine.in?mine:null; ui.mine=me;
+  const box=el.querySelector(".gridcmd"); if(!box) return;
+  const state=box.dataset.state, seq=me&&me.fx?me.fx.s:0;
+  if(ui.heard===undefined) ui.heard=seq;
+  if(seq!==ui.heard){ ui.heard=seq;
+    if(seq){ me.fx.k.forEach(play);
+      if(me.fx.k.includes("boom")){ ui.blast=Date.now()+900; setTimeout(()=>{ const b=el.querySelector(".gridcmd"); if(b) b.classList.remove("blast"); },950); }
+      if(me.fx.k.includes("scan")&&me.scan) crosshairs(el,me.scan.sector); } }
+  if(ui.blast>Date.now()) box.classList.add("blast");
+  const call=state+":"+(me?me.turns:0);
+  if(call!==ui.call){ ui.call=call;
+    if(state==="call") play("turn");
+    if(state==="turn"&&me.red) play("alert"); else if(state==="turn"&&me.near) play("near"); }
+  /* ten seconds after your move the lights put themselves out */
+  if(state==="result"&&ui.timing!==me.moves){ ui.timing=me.moves; const moves=me.moves;
+    setTimeout(()=>{ const b=el.querySelector("#endturn"); if(b&&!b.disabled&&ui.mine&&ui.mine.moves===moves) b.click(); },10000); }
+}
+function tableHtml(v){
+  const list=v.phase==="waiting"?v.seats.map((s,i)=>({name:s.name,id:s.id})):v.ships;
+  return '<p class="roster">'+list.map((s,i)=>'<span class="'+(s.out?"out":s.id===v.turn?"turn":v.winner===s.id&&v.phase==="done"?"turn":"")+'"><b>'+(i+1)+'</b> '+esc(s.name)+'</span>').join("")+'</p>';
+}
+const status=()=>"";
+G.table={newGame:old=>old&&old.v===1&&old.players&&old.planets&&old.opts.ships!==undefined?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,drawn,
+  autoLabel:null,next:"game",bot:t=>G.think(t.game,rnd),botsAlways:true,botDelay:()=>2600,
+  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"orbit",label:"Power-up",choices:[["1","learnable habit (one player only)"],["2","always random"]]}],
   leave:()=>true};
 })(typeof window!=="undefined"?window:globalThis);

@@ -10,7 +10,7 @@ const list=[
    games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"}]},
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js"],
    games:[{id:"forty2",name:"Dominoes 42"}]},
-  {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","grid.js","grid-table.js"],
+  {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","sfx.js","grid.js","grid-table.js"],
    games:[{id:"grid",name:"Grid Command"}]}
 ];
 const loading={}, done={};
