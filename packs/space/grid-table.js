@@ -72,6 +72,6 @@ function phoneHtml(v,id,ui,mine){
 function tap(d,ui){ if(d.fire!==undefined) ui.fire=d.fire==="1"; }
 G.table={newGame:old=>old&&old.v===1&&old.players&&old.planets?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,
   autoLabel:null,next:"game",bot:t=>G.think(t.game,rnd),botsAlways:true,botDelay:()=>1500,
-  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"cpus",label:"Computer ships",choices:[["1","1"],["2","2"],["3","3"],["0","none"]]},{key:"orbit",label:"Power-up",choices:[["1","has a habit you can learn"],["2","jumps at random"]]}],
+  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"cpus",label:"Computer ships",choices:[["1","1"],["2","2"],["3","3"],["0","none"]]},{key:"orbit",label:"Power-up",choices:[["1","learnable habit (one player only)"],["2","always random"]]}],
   leave:()=>true};
 })(typeof window!=="undefined"?window:globalThis);

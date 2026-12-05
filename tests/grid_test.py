@@ -13,6 +13,8 @@ with sync_playwright() as pw:
         p=ctx.new_page(); p.set_viewport_size({"width":w,"height":h}); p.on("pageerror",lambda e:errors.append(str(e))); p.goto(URL+name+"?net=mem"); return p
     t=page("table.html",1024,700); t.goto(URL+"table.html?net=mem"); t.fill("#code","stars"); t.select_option("#pick","grid"); t.click("#open"); t.wait_for_function("window.Games&&Games.grid&&Games.grid.table")
     r=t.evaluate("""()=>{const G=Games.grid,rnd=n=>Cards.randInt(n),two=[{id:'a',name:'a'},{id:'b',name:'b'}],out=[];
+      const habit=(who,orbit)=>{const g=G.newGame();g.opts={level:2,cpus:1,orbit};G.start(g,who,rnd);return g.habit};
+      if(!habit([two[0]],1)||habit(two,1)||habit([two[0]],2))return 'habit';
       const set=(level)=>{const g=G.newGame();g.opts={level:{basic:1,inter:2,adv:3}[level],cpus:0};G.start(g,two,rnd);g.turn=0;g.planets=g.planets.map(()=>[]);return g};
       let g=set('basic'),[a,b]=g.players;
       /* a shot runs down a line, a planet stops it, a ship on the planet can still be hit */
@@ -25,7 +27,7 @@ with sync_playwright() as pw:
       g.turn=0;a.sector=0;G.act(g,'a',{a:'move',dir:'down'},rnd);out.push(a.energy,g.star!==4);
       g.turn=0;a.sector=15;g.star=0;out.push(G.act(g,'a',{a:'move',dir:'up'},rnd),G.act(g,'a',{a:'evade'},rnd),a.energy,G.dist(a.sector,15));
       /* the power-up follows its circuit, skipping the black hole */
-      g=set('inter');[a,b]=g.players;g.hole=G.ORBIT[1];g.star=G.ORBIT[0];b.sector=15;a.sector=G.dist(g.star,1)===1?1:4;G.act(g,'a',{a:'move',dir:a.sector===1?'left':'up'},rnd);if(g.star!==G.ORBIT[2]||new Set(G.ORBIT).size!==16)return 'orbit '+g.star;
+      g=set('inter');g.habit=true;[a,b]=g.players;g.warps=[];g.hole=G.ORBIT[1];g.star=G.ORBIT[0];b.sector=15;a.sector=G.dist(g.star,1)===1?1:4;G.act(g,'a',{a:'move',dir:a.sector===1?'left':'up'},rnd);if(g.star!==G.ORBIT[2]||new Set(G.ORBIT).size!==16)return 'orbit '+g.star;
       /* the last ship with energy wins */
       g=set('basic');[a,b]=g.players;a.cell=0;b.cell=12;b.energy=3;G.act(g,'a',{a:'fire',dir:'down'},rnd);out.push(g.phase,g.winner);
       /* whole games between computers */

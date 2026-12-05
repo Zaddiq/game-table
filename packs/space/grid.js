@@ -9,11 +9,12 @@ const cellName=i=>"ABCD"[i>>2]+(i%4+1);
 const step=(i,d)=>{ const r=(i>>2)+DIRS[d][0], c=i%4+DIRS[d][1]; return r<0||r>3||c<0||c>3?-1:r*4+c; };
 const dist=(a,b)=>Math.abs((a>>2)-(b>>2))+Math.abs(a%4-b%4);
 const all16=[...Array(16).keys()];
-/* the power-up's habit: unless set to random, it always travels this circuit, so a sharp player can learn it */
+/* the power-up's habit: with one human playing (and unless set to random) it travels this circuit, so it can be learned;
+   with two or more humans it is always random, so nobody has an edge */
 const ORBIT=[0,6,13,11,2,4,15,9,3,5,14,8,1,7,12,10];
 function nextStar(g,rnd){
   const free=i=>i!==g.star&&i!==g.hole&&!g.warps.includes(i);
-  if(g.opts.orbit===2) return pick(all16.filter(free),rnd);
+  if(!g.habit) return pick(all16.filter(free),rnd);
   let k=ORBIT.indexOf(g.star); do{ k=(k+1)%16; }while(!free(ORBIT[k])); return ORBIT[k];
 }
 const pick=(list,rnd)=>list[rnd(list.length)];
@@ -37,6 +38,7 @@ function start(g,people,rnd){
   const humans=people.slice(0,4), want=Math.min(4-humans.length,Math.max(g.opts.cpus,humans.length<2?1:0));
   const who=humans.map(p=>({id:p.id,name:p.name})).concat(Array.from({length:want},(_,i)=>({id:"cpu"+(i+1),name:want>1?"Computer "+(i+1):"Computer"})));
   g.level=levelOf(g.opts.level);
+  g.habit=humans.length===1&&g.opts.orbit!==2;
   g.planets=all16.map(()=>{ const spots=all16.slice(), out=[], k=1+rnd(4); while(out.length<k) out.push(spots.splice(rnd(spots.length),1)[0]); return out; });
   const sectors=all16.slice(), draw=()=>sectors.splice(rnd(sectors.length),1)[0];
   const home=g.level==="basic"?rnd(16):-1;
