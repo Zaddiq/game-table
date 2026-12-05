@@ -16,7 +16,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Dominoes 42 (`packs/dominoes`): 1 to 4 players, computers fill empty seats. Bids 30 to 42 and 84 (2 marks); trump a number, doubles or follow me; low boy (partner sits out, no trump, bidder leads and must take no trick, 1 mark); game to 7 marks. Switches: shaker must bid, low boy off, shorter game. Test: `python3 tests/forty2_test.py`
 
-- Grid Command (`packs/space`): a 4x4 grid of red lights, 1 to 4 players each on their own phone, computer ships if wanted. Hunt and shoot with a limited energy supply; basic, intermediate and advanced levels. Rules follow US patent 4270755 (1979, expired); name, art and code are our own. Test: `python3 tests/grid_test.py`
+- Grid Command (`packs/space`): a 4x4 grid of red lights, 1 to 4 players each on their own phone, computer ships if wanted. Hunt and shoot with a limited energy supply; basic, intermediate and advanced levels, with a black hole, wormholes and a power-up that follows a learnable circuit (or jumps at random, a table setting). Rules follow US patent 4270755 (1979, expired); name, art and code are our own. Test: `python3 tests/grid_test.py`
 
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.

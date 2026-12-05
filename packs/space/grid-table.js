@@ -55,7 +55,7 @@ function phoneHtml(v,id,ui,mine){
   const c=mine.can, turn=mine.mine;
   let h=head(!mine.alive?"Your ship is gone":turn?"Your turn":esc(v.who)+"'s turn")+board(mine);
   const where=mine.lights?(mine.lights.combat?"Sector "+G.cellName(mine.lights.sector)+", close up":"Galaxy: you are in "+G.cellName(mine.lights.me)):"";
-  const lines=mine.note.concat(mine.scan?[(mine.scan.what==="star"?"Power star":"Nearest ship")+" scanned in sector "+G.cellName(mine.scan.sector)+"."]:[]);
+  const lines=mine.note.concat(mine.scan?[(mine.scan.what==="star"?"Power-up":"Nearest ship")+" scanned in sector "+G.cellName(mine.scan.sector)+"."]:[]);
   h+='<p class="where">'+where+'</p>'+(lines.length?'<p id="news">'+lines.map(esc).join(" ")+'</p>':"");
   if(!turn) return h+news(v);
   if(c.stations) return h+'<div class="two"><button id="stations" '+cmd({a:"stations",n:v.n})+'>Battle stations</button><button id="evade" '+(c.evade?cmd({a:"evade",n:v.n}):"disabled")+'>Evade (2)</button></div>'+news(v);
@@ -66,12 +66,12 @@ function phoneHtml(v,id,ui,mine){
   if(fight) h+='<button id="mode-move" class="'+(firing?"plain":"")+'" data-fire="0">Move</button><button id="mode-fire" class="'+(firing?"":"plain")+'" '+(c.fire.length?'data-fire="1"':"disabled")+'>Fire (1)</button>';
   else h+='<p class="dim">A move costs 1.</p>';
   if(v.level==="adv") h+=fight?'<button id="screenup" class="plain" '+(c.screen?cmd({a:"screen",n:v.n}):"disabled")+'>Screen up (1)</button>':
-    '<button id="scanship" class="plain" '+(c.scan?cmd({a:"scan",what:"ship",n:v.n}):"disabled")+'>Scan ships (1)</button><button id="scanstar" class="plain" '+(c.scan?cmd({a:"scan",what:"star",n:v.n}):"disabled")+'>Scan star (1)</button>';
+    '<button id="scanship" class="plain" '+(c.scan?cmd({a:"scan",what:"ship",n:v.n}):"disabled")+'>Scan ships (1)</button><button id="scanstar" class="plain" '+(c.scan?cmd({a:"scan",what:"star",n:v.n}):"disabled")+'>Scan power-up (1)</button>';
   return h+'</div></div>'+news(v)+'<p class="dim">Blinking is you. Steady lights are planets or ships.</p>';
 }
 function tap(d,ui){ if(d.fire!==undefined) ui.fire=d.fire==="1"; }
 G.table={newGame:old=>old&&old.v===1&&old.players&&old.planets?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,
   autoLabel:null,next:"game",bot:t=>G.think(t.game,rnd),botsAlways:true,botDelay:()=>1500,
-  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"cpus",label:"Computer ships",choices:[["1","1"],["2","2"],["3","3"],["0","none"]]}],
+  options:[{key:"level",label:"Level",choices:[["1","basic (10 energy)"],["2","intermediate (20)"],["3","advanced (40)"]]},{key:"cpus",label:"Computer ships",choices:[["1","1"],["2","2"],["3","3"],["0","none"]]},{key:"orbit",label:"Power-up",choices:[["1","has a habit you can learn"],["2","jumps at random"]]}],
   leave:()=>true};
 })(typeof window!=="undefined"?window:globalThis);

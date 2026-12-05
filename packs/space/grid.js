@@ -9,10 +9,17 @@ const cellName=i=>"ABCD"[i>>2]+(i%4+1);
 const step=(i,d)=>{ const r=(i>>2)+DIRS[d][0], c=i%4+DIRS[d][1]; return r<0||r>3||c<0||c>3?-1:r*4+c; };
 const dist=(a,b)=>Math.abs((a>>2)-(b>>2))+Math.abs(a%4-b%4);
 const all16=[...Array(16).keys()];
+/* the power-up's habit: unless set to random, it always travels this circuit, so a sharp player can learn it */
+const ORBIT=[0,6,13,11,2,4,15,9,3,5,14,8,1,7,12,10];
+function nextStar(g,rnd){
+  const free=i=>i!==g.star&&i!==g.hole&&!g.warps.includes(i);
+  if(g.opts.orbit===2) return pick(all16.filter(free),rnd);
+  let k=ORBIT.indexOf(g.star); do{ k=(k+1)%16; }while(!free(ORBIT[k])); return ORBIT[k];
+}
 const pick=(list,rnd)=>list[rnd(list.length)];
 const levelOf=n=>["basic","inter","adv"][n-1]||"basic";
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu");
-const newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:1,cpus:1},level:"basic",players:[],turn:0,planets:[],star:-1,hole:-1,warps:[],log:[],winner:null});
+const newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:1,cpus:1,orbit:1},level:"basic",players:[],turn:0,planets:[],star:-1,hole:-1,warps:[],log:[],winner:null});
 const living=g=>g.players.filter(p=>p.energy>0);
 const combat=g=>g.level==="basic";
 const sharing=(g,p)=>living(g).filter(q=>q!==p&&q.sector===p.sector);
@@ -59,11 +66,11 @@ function finish(g,p){
 }
 /* arriving in a new sector of the galaxy */
 function arrive(g,p,to,rnd){
-  if(g.warps.includes(to)){ to=pick(all16.filter(i=>i!==to&&i!==p.sector&&!g.warps.includes(i)),rnd); p.note.push("A space warp threw you off course."); }
+  if(g.warps.includes(to)){ to=pick(all16.filter(i=>i!==to&&i!==p.sector&&!g.warps.includes(i)),rnd); p.note.push("A wormhole threw you off course."); }
   p.sector=to;
   if(g.planets[to].includes(p.cell)||sharing(g,p).some(q=>q.cell===p.cell)) p.cell=freeSpot(g,p,rnd);
   if(to===g.hole){ p.energy-=3; p.note.push("Black hole! You lose 3."); }
-  if(to===g.star){ p.energy+=5; p.note.push("You found the power star: +5. It has moved on."); g.star=pick(all16.filter(i=>i!==to&&i!==g.hole&&!g.warps.includes(i)),rnd); }
+  if(to===g.star){ p.energy+=5; p.note.push("You found the power-up: +5. It has moved on."); g.star=nextStar(g,rnd); }
 }
 /* the actions the ship on turn may take */
 function can(g,p){
@@ -129,5 +136,5 @@ function think(g,rnd){
   const aim=ok.move.filter(d=>{ const to=step(p.cell,d); return !view.lit.includes(to)&&Object.keys(DIRS).some(e=>ships.includes(first(to,e))); });
   return go({a:"move",dir:pick(aim.length&&rnd(4)>0?aim:ok.move,rnd)});
 }
-(root.Games=root.Games||{}).grid={id:"grid",name:"Grid Command",maxPlayers:4,LEVELS,levelOf,DIRS,cellName,step,dist,isCpu,newGame,start,act,can,lights,fighting,redAlert,nearAlert,takeOver,think};
+(root.Games=root.Games||{}).grid={id:"grid",name:"Grid Command",maxPlayers:4,ORBIT,LEVELS,levelOf,DIRS,cellName,step,dist,isCpu,newGame,start,act,can,lights,fighting,redAlert,nearAlert,takeOver,think};
 })(typeof window!=="undefined"?window:globalThis);

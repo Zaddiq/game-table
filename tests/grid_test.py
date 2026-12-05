@@ -24,6 +24,8 @@ with sync_playwright() as pw:
       g=set('inter');[a,b]=g.players;g.hole=1;g.star=4;a.sector=0;b.sector=15;G.act(g,'a',{a:'move',dir:'right'},rnd);out.push(a.energy);
       g.turn=0;a.sector=0;G.act(g,'a',{a:'move',dir:'down'},rnd);out.push(a.energy,g.star!==4);
       g.turn=0;a.sector=15;g.star=0;out.push(G.act(g,'a',{a:'move',dir:'up'},rnd),G.act(g,'a',{a:'evade'},rnd),a.energy,G.dist(a.sector,15));
+      /* the power-up follows its circuit, skipping the black hole */
+      g=set('inter');[a,b]=g.players;g.hole=G.ORBIT[1];g.star=G.ORBIT[0];b.sector=15;a.sector=G.dist(g.star,1)===1?1:4;G.act(g,'a',{a:'move',dir:a.sector===1?'left':'up'},rnd);if(g.star!==G.ORBIT[2]||new Set(G.ORBIT).size!==16)return 'orbit '+g.star;
       /* the last ship with energy wins */
       g=set('basic');[a,b]=g.players;a.cell=0;b.cell=12;b.energy=3;G.act(g,'a',{a:'fire',dir:'down'},rnd);out.push(g.phase,g.winner);
       /* whole games between computers */
