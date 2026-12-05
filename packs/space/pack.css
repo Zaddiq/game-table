@@ -33,3 +33,40 @@
 .roster span b{font:700 1.5rem ui-monospace,monospace;color:#ff6b62}
 .roster span.turn{border-color:var(--gold)}
 .roster span.out{text-decoration:line-through;opacity:.6}
+/* Star Patrol */
+.patrol{max-width:420px;font-size:.9rem}
+.patrol h1{font-size:1.2rem;margin:4px 0}
+.patrol .wide{width:100%}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.stats span{background:#07120c;border-radius:7px;padding:2px 4px;text-align:center}
+.stats small{display:block;font-size:.65rem;color:#7fa892}
+.stats b{font:700 1rem ui-monospace,monospace;color:#5dff9a}
+.patrol .where{margin:3px 0;font-size:.8rem}
+.patrol .where b{color:#ff8a80}
+.sector,.chart{display:grid;gap:1px;background:#07120c;padding:3px;border-radius:8px}
+.sector{grid-template-columns:repeat(10,1fr)}
+.chart{grid-template-columns:repeat(8,1fr)}
+.patrol .sector button,.patrol .sector button:disabled,.patrol .chart button,.patrol .chart button:disabled{min-width:0;padding:0;margin:0;border:0;border-radius:3px;background:#07120c;color:#2f5c43;opacity:1;font:700 .95rem ui-monospace,monospace}
+.patrol .sector button{height:31px}
+.patrol .chart button,.patrol .chart button:disabled{height:39px;font-size:.78rem;color:#5dff9a}
+.patrol .sector button.tE{color:#fff;background:#1d5c8c}
+.patrol .sector button.tK,.patrol .sector button.tC,.patrol .sector button.tR{color:#fff;background:#a52a22}
+.patrol .sector button.tC{background:#d1520f}
+.patrol .sector button.tR{background:#7a2fa0}
+.patrol .sector button.tB{color:#04180a;background:#5dff9a}
+.patrol .sector button.tP{color:#04180a;background:#e0b84a}
+.patrol .sector button.tstar{color:#ffe9a8}
+.patrol .sector button.thole{color:#000;background:#5a4a6e}
+.patrol .chart button.bad,.patrol .chart button.bad:disabled{background:#4a1512;color:#ffd0cc}
+.patrol .chart button.base{box-shadow:inset 0 -3px 0 #5dff9a}
+.patrol .chart button.here{outline:2px solid #4aa8ff;outline-offset:-2px}
+.patrol .chart button.siege{box-shadow:inset 0 0 0 2px #ffd166}
+.patrol .sector button.sel,.patrol .chart button.sel{outline:3px solid #fff;outline-offset:-2px}
+.log{font:.75rem/1.3 ui-monospace,monospace;color:#5dff9a;background:#07120c;border-radius:7px;padding:3px 8px;margin:4px 0;min-height:2.6em}
+.cmds{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
+.cmds.two{grid-template-columns:1fr 1fr}.cmds.three{grid-template-columns:repeat(3,1fr)}.cmds.one{grid-template-columns:1fr}
+.patrol .cmds button{min-width:0;padding:9px 2px;font-size:.88rem}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.help{margin-top:8px}
+.patrol.big{max-width:900px}
+.patrol .both{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:6px;align-items:start}
