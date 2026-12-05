@@ -1,0 +1,45 @@
+/* Domino games */
+.bone,.hand7 button.bone,.hand7 button.bone:disabled{display:inline-flex;flex-direction:column;align-items:stretch;width:34px;height:66px;padding:2px;border-radius:7px;background:#fbfbf6;border:1px solid #aeb7be;opacity:1}
+.half{flex:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:2px}
+.half i{place-self:center;width:6px;height:6px;border-radius:50%}
+.half i.p{background:#15181b}
+.bar{height:1px;background:#aeb7be;margin:0 3px}
+.hand7{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:420px;margin:8px 0}
+.hand7 button.bone{width:100%;height:86px}
+.hand7 .half i{width:7px;height:7px}
+.hand7 button.bone.on{outline:3px solid var(--gold);transform:translateY(-5px)}
+.hand7 button.bone.no{filter:brightness(.55)}
+.ring{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:". n ." "w mid e" ". s .";gap:4px;max-width:420px;margin:4px 0}
+.chair{display:flex;flex-direction:column;align-items:center;background:var(--felt2);border-radius:10px;padding:3px;border:2px solid transparent;min-width:0;text-align:center}
+.chair b{font-size:.8rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chair small{font-size:.7rem;color:var(--dim);min-height:1em;line-height:1.2}
+.chair.turn{border-color:var(--gold)}
+.chair.n{grid-area:n}.chair.w{grid-area:w}.chair.e{grid-area:e}.chair.s{grid-area:s}
+.chair .gap{height:66px}
+.chair .old .bone{opacity:.6}
+.chair .took .bone{opacity:1;outline:3px solid var(--gold)}
+.mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:.9rem}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:420px;margin:4px 0;font-size:.85rem}
+.score span{background:var(--felt2);border-radius:8px;padding:4px 8px}
+.score small{display:block;color:var(--dim)}
+.score b{font-size:1.2rem}
+.sit{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:8px 0}
+.sit button small{display:block;font-weight:600;opacity:.8}
+.sit button.mine,.sit button.mine:disabled{outline:3px solid var(--gold);opacity:1}
+.bids{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:420px;margin-bottom:6px}
+.bids button{padding:9px 0}
+.calls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:420px}
+.calls button{padding:11px 4px;font-size:.95rem}
+.wide{width:100%;max-width:420px}
+@media (min-width:800px){
+  .big .ring,.big .score{max-width:640px;font-size:1.1rem}
+  .big .chair b{font-size:1.15rem}
+  .big .chair small{font-size:.95rem}
+  .big .bone{width:46px;height:90px}
+  .big .half i{width:9px;height:9px}
+  .big .chair .gap{height:90px}
+}
+.calls+*{margin-top:6px}
+h1.tight{font-size:1.15rem;margin:0 0 4px}
+#news{margin:2px 0;font-size:.9rem;font-weight:700}
+.calls .lowboy{grid-column:1/-1}

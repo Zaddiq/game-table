@@ -19,13 +19,14 @@ function autoPlay(){
   if(timer) return;
   left=+$("wait").value; timer=setInterval(()=>{ if(--left<=0) runMain(); else render(); },1000);
 }
-/* alone, a game with an opponent lets the computer move after a short pause */
-function computer(){ if(!G.table.bot||thinking) return; thinking=setTimeout(()=>{ thinking=null; if(G.table.bot(t)){ keep(); sync(); } },1200); }
+/* a game with computer players lets them move after a short pause: always if it says so, otherwise only when playing alone */
+function computer(){ if(!G.table.bot||thinking) return; thinking=setTimeout(()=>{ thinking=null; if(G.table.bot(t)){ keep(); sync(); } },G.table.botDelay?G.table.botDelay(t):1200); }
 const secret=id=>G.table.privateView?G.table.privateView(t,id):null;   /* what only that player may see */
 function sync(){
   autoPlay();
   const v=shared(); store.set("gt-table-"+code,t); render(v);
-  if(SOLO) return computer();
+  if(SOLO||G.table.botsAlways) computer();
+  if(SOLO) return;
   Net.publish(code,v).catch(fail);
   for(const s of people()) if(!(MINE&&s.id===Net.uid)) Net.sendPriv(code,s.id,{ack:t.seen[s.id]||null,ok:t.ok[s.id],mine:secret(s.id)}).catch(fail);
 }
@@ -40,7 +41,7 @@ function render(v){
   $("msg").textContent=G.table.status(t,v)+(timer?" Next "+G.table.next+" in "+left+"…":"")+(people().length>G.maxPlayers?" The table seats "+G.maxPlayers+"; others wait for an open seat.":"");
   $("main").textContent=M.label(t); $("main").disabled=!M.can(t,people());
   $("skip").hidden=!K||!K.can(t)||(MINE&&v.turn===Net.uid); if(K) $("skip").textContent=K.label;
-  $("main").hidden=(MINE&&v.shooter===Net.uid)||(!!M.quiet&&$("main").disabled);   /* your own screen already has that button */
+  $("main").hidden=(MINE&&(v.shooter===Net.uid||(!!M.onPhone&&M.onPhone(v,Net.uid))))||(!!M.quiet&&$("main").disabled);   /* your own screen already has that button */
 }
 const select=(attr,key,label,choices,now)=>'<label>'+label+' <select '+attr+'="'+key+'">'+choices.map(c=>'<option value="'+c[0]+'"'+(String(now)===c[0]?" selected":"")+'>'+c[1]+'</option>').join("")+'</select></label>';
 function start(id){

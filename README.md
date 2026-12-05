@@ -14,10 +14,12 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Yacht Sea Dice: 1 to 6 players, 13 boxes, 35 bonus at 63 on top, 100 for each extra Yacht (joker rules). Its name is set in `packs.js`. Test: `python3 tests/yacht_test.py`
 
+- Dominoes 42 (`packs/dominoes`): 1 to 4 players, computers fill empty seats. Bids 30 to 42 and 84 (2 marks); trump a number, doubles or follow me; low boy (partner sits out, no trump, bidder leads and must take no trick, 1 mark); game to 7 marks. Switches: shaker must bid, low boy off, shorter game. Test: `python3 tests/forty2_test.py`
+
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
-A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next` (autoLabel null for no auto play), and optionally `tap, answered, privateView` (secrets sent to one phone only).
+A game's `table` object: `newGame, view, command, main, skip, leave, options, tableHtml, status, phoneHtml, autoLabel, next` (autoLabel null for no auto play), and optionally `tap, answered, privateView` (secrets sent to one phone only), `bot, botsAlways, botDelay` (computer players).
 
 Uses the same Firebase project and database rules as the melee project; rooms here are prefixed `GT_`.
 
