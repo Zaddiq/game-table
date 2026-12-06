@@ -43,3 +43,8 @@
 h1.tight{font-size:1.15rem;margin:0 0 4px}
 #news{margin:2px 0;font-size:.9rem;font-weight:700}
 .calls .lowboy{grid-column:1/-1}
+/* moon */
+.score.three{grid-template-columns:repeat(3,1fr)}
+.hand7.moon{grid-template-columns:repeat(8,1fr);gap:4px}
+.hand7.moon button.bone{height:78px}
+.hand7.moon .half i{width:6px;height:6px}

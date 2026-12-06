@@ -164,5 +164,5 @@ function think(g,rnd){
   if(!allowed.includes(b)) b=allowed[0];
   return bid(g,seat,b,rnd);
 }
-(root.Games=root.Games||{}).forty2={id:"forty2",name:"Dominoes 42",maxPlayers:4,HI,LO,PTS,TRUMPS,tile:name,newGame,isCpu,sit,takeOver,start,nextHand,bidsFor,bid,mayLow,call,legal,play,think,sitsOut,sideName,legalOf,winnerOf,appraise};
+(root.Games=root.Games||{}).forty2={id:"forty2",name:"Dominoes 42",maxPlayers:4,HI,LO,PTS,TRUMPS,tile:name,newGame,isCpu,sit,takeOver,start,nextHand,bidsFor,bid,mayLow,call,legal,play,think,sitsOut,sideName,legalOf,winnerOf,appraise,SUIT,RANK,strength,mix};
 })(typeof window!=="undefined"?window:globalThis);
