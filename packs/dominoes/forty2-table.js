@@ -10,7 +10,7 @@ const CELLS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const half=n=>'<span class="half">'+[0,1,2,3,4,5,6,7,8].map(i=>'<i'+(CELLS[n].includes(i)?' class="p"':"")+'></i>').join("")+'</span>';
 const face=d=>half(G.HI[d])+'<span class="bar"></span>'+half(G.LO[d]);
 const bone=d=>'<span class="bone" role="img" aria-label="'+G.tile(d)+'">'+face(d)+'</span>';
-G.face=face; G.bone=bone;
+G.face=face; G.bone=bone; G.half=half;
 function command(t,id,c,people){
   const g=t.game, p=seats(people).find(x=>x.id===id); if(!p) return false;
   const seat=g.seats.indexOf(id);
