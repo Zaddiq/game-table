@@ -20,6 +20,8 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Star Patrol (`packs/space`): hunt raiders across an 8x8 galaxy of 10x10 quadrants, all by tapping: move, torpedoes, beams, shields, warp, scan, dock at starbases, mine planets. Cadet, Captain and Admiral. In the spirit of 1970s mainframe space games, with our own names and code. Test: `python3 tests/patrol_test.py`
 
+- Slot machine (`packs/vegas/slots.js`): three reels, one line, spins from $1, $5 or $25 with the shared chips; pays table and long-run return shown. Test: `python3 tests/slots_test.py`
+
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.
