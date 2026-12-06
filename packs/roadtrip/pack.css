@@ -27,3 +27,17 @@ h1.tight{font-size:1.15rem;margin:0 0 4px}
 .total{float:right;font-size:1.4rem;font-weight:800}
 .dice{font-size:52px;display:flex;gap:10px;line-height:1.1}
 #seats .seat,#screen>.seat{margin-bottom:8px}
+/* Go Fish and Old Maid */
+.kids{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-width:420px;margin:4px 0}
+.kid{background:var(--felt2);border-radius:9px;padding:5px 9px;border:2px solid transparent;font-size:.85rem}
+.kid b{display:block}.kid span,.kid small{color:var(--dim)}.kid small{display:block}
+.kid.turn{border-color:var(--gold)}.kid.loser{border-color:#c4261d}
+.ranks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;max-width:420px}
+.ranks button{padding:10px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:6px 0}
+.shiplog{margin:6px 0;padding-left:18px;font-size:.85rem}
+.cards.backs{gap:4px}
+.cardbtn{padding:0;border:0;background:none;min-width:0}
+.cardbtn.on .card{outline:4px solid var(--gold);transform:translateY(-6px)}
+.cards.backs .card{width:36px;height:54px}
+.kidhand .card{width:40px;height:58px;font-size:15px}
