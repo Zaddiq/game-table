@@ -4,8 +4,8 @@
    and the pack's shared hooks in Packs.api.NAME (see packs/vegas/pack.js). */
 (function(root){
 const list=[
-  {id:"vegas",name:"Vegas games",css:["pack.css"],js:["bank.js","pack.js","blackjack.js","blackjack-table.js","craps.js","craps-table.js","slots.js","slots-table.js","baccarat.js","baccarat-table.js"],
-   games:[{id:"blackjack",name:"Blackjack"},{id:"craps",name:"Craps"},{id:"slots",name:"Slot machine"},{id:"baccarat",name:"Baccarat"}]},
+  {id:"vegas",name:"Vegas games",css:["pack.css"],js:["bank.js","pack.js","blackjack.js","blackjack-table.js","craps.js","craps-table.js","slots.js","slots-table.js","baccarat.js","baccarat-table.js","poker.js","poker-table.js"],
+   games:[{id:"blackjack",name:"Blackjack"},{id:"craps",name:"Craps"},{id:"slots",name:"Slot machine"},{id:"baccarat",name:"Baccarat"},{id:"poker",name:"Poker"}]},
   {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js","yacht.js","yacht-table.js","cardkids.js","war.js"],
    games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"},{id:"gofish",name:"Go Fish"},{id:"oldmaid",name:"Old Maid"},{id:"war",name:"War"}]},
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js"],

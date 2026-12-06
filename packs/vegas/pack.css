@@ -103,3 +103,34 @@ span.late{display:inline-block}
 @keyframes litin{from{border-color:transparent}to{border-color:var(--gold)}}
 @keyframes glow{0%,100%{box-shadow:none;border-color:inherit}50%{box-shadow:0 0 18px var(--gold)}}
 @media (prefers-reduced-motion:reduce){.deal,.late,.seat.lit{animation:none}.seat.lit{border-color:var(--gold)}}
+/* poker */
+.pk-pot{margin:2px 0;font-size:.95rem}
+.pk-board{margin:4px 0;min-height:0;flex-wrap:nowrap;gap:5px}
+.pk-board .card,.pk-mini .card{width:38px;height:54px;font-size:16px}
+.pk-board .card i,.pk-mini .card i{font-size:18px}
+.card.slot{background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.25)}
+.pk-mini{margin:3px 0;min-height:0;gap:3px}
+.pk-roster{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0}
+.pk-p{background:var(--felt2);border:2px solid transparent;border-radius:9px;padding:3px 5px;font-size:.78rem;line-height:1.15;min-width:0}
+.pk-p.turn{border-color:var(--gold)}
+.pk-p.fold{opacity:.5}
+.pk-p .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-p small{display:block;font-size:.68rem;opacity:.85;min-height:1em}
+i.dlr{display:inline-block;font-style:normal;background:var(--gold);color:#222;border-radius:50%;width:1.25em;height:1.25em;line-height:1.25em;text-align:center;font-size:.72rem;font-weight:800;margin-right:3px}
+.pk-mine{margin:4px 0}
+.pk-hand{margin:2px 0;min-height:0}
+.cardbtn{background:none;border:0;padding:0;min-height:0;box-shadow:none;transition:transform .12s}
+.cardbtn.out{transform:translateY(-14px);filter:brightness(.8)}
+.cardbtn.out .card{outline:3px solid var(--gold)}
+.pk-pre{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0 0}
+.pk-pre button{padding:7px 2px;font-size:.85rem;min-height:0}
+.pk-pre button.on{outline:2px solid var(--gold)}
+.pk-raise{display:grid;grid-template-columns:52px 1fr 52px;gap:6px;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.pk-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:3px 0;padding:3px 6px;border-radius:8px}
+.pk-row.win{background:rgba(255,215,0,.16)}
+.pk-row .cards{margin:0;min-height:0}
+.pk-pick button{margin:6px 0;text-align:left}
+.pk-pick small{display:block;font-weight:500;opacity:.85}
+@media (max-width:480px){.pk-board .card,.pk-mini .card{width:34px;height:48px;font-size:15px}.pk-hand .card{width:50px;height:70px}}
+.shiplog{margin:6px 0;padding-left:18px;font-size:.85rem}
