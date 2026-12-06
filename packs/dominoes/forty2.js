@@ -80,8 +80,44 @@ function appraise(hand,rnd,sims,allowLow){
   return best;
 }
 
+
+/* ---- the play advisor: from what a player at the table can see, deal the unseen dominoes out at random (respecting suits others have shown they lack),
+   play every legal choice through to the end with the computer's own play, and report how often each choice makes the player's side win. ---- */
+function rollout(S){
+  const sits=seat=>S.low&&seat===(S.bidder+2)%4, per=S.low?3:4;
+  const next=seat=>{ do{ seat=(seat+1)%4; }while(sits(seat)); return seat; };
+  while(true){
+    if(S.trick.length===per){ const w=winnerOf(S.t,S.trick).seat; if(!S.low) S.points[w&1]+=1+S.trick.reduce((a,p)=>a+PTS[p.d],0); S.trick=[]; S.turn=w; if(S.low&&w===S.bidder) return {made:false,pts:0}; }
+    if(!S.trick.length&&S.hands.every(h=>!h.length)) break;
+    const seat=S.turn, d=choose({t:S.t,low:S.low,bidder:S.bidder,seat,hand:S.hands[seat],trick:S.trick,played:S.played});
+    S.hands[seat].splice(S.hands[seat].indexOf(d),1); S.played.add(d); S.trick.push({seat,d}); if(S.trick.length<per) S.turn=next(seat);
+  }
+  const us=S.bidder&1; return S.low?{made:true,pts:0}:{made:S.points[us]>=Math.min(S.bid,42),pts:S.points[us]};
+}
+/* v: the public view (phase,t,low,high,trick,played,voids,count,points,turnSeat), mine: {hand,legal}, seat: whose turn it is for */
+function advisePlay(v,mine,seat,rnd,sims){
+  const hand=mine.hand, legal=mine.legal, played=new Set(v.played), trickTiles=new Set(v.trick.map(p=>p.d));
+  const unseen=[]; for(let d=0;d<28;d++) if(!played.has(d)&&!hand.includes(d)) unseen.push(d);
+  const need=[0,1,2,3].map(i=>i===seat||(v.low&&i===(v.high.seat+2)%4)?0:v.count[i]);
+  const deals=[];
+  for(let k=0;k<sims;k++){
+    let hands=null;
+    for(let tries=0;tries<40&&!hands;tries++){ mix(unseen,rnd); let at=0; const h=[0,1,2,3].map(i=>{ const x=unseen.slice(at,at+need[i]); at+=need[i]; return x; });
+      if([0,1,2,3].every(i=>!h[i].some(d=>(v.voids[i]||[]).includes(SUIT[v.t][d])))) hands=h; else if(tries===39) hands=h; }
+    hands[seat]=hand.slice(); deals.push(hands);
+  }
+  const us=v.high.seat&1, mySide=seat&1, res=[];
+  for(const c of legal){ let wins=0, pts=0;
+    for(const dl of deals){ const hands=dl.map(x=>x.slice()); hands[seat].splice(hands[seat].indexOf(c),1);
+      const S={t:v.t,low:v.low,bidder:v.high.seat,bid:v.high.bid,hands,trick:v.trick.concat({seat,d:c}),turn:0,played:new Set([...played,c]),points:v.points.slice()};
+      const per=v.low?3:4; if(S.trick.length<per){ let s2=seat; do{ s2=(s2+1)%4; }while(v.low&&s2===(v.high.seat+2)%4); S.turn=s2; } else S.turn=seat;
+      const r=rollout(S), good=v.low?(mySide===us?r.made:!r.made):(mySide===us?r.made:!r.made); if(good) wins++; pts+=r.pts; }
+    res.push({d:c,p:wins/sims,pts:pts/sims}); }
+  res.sort((a,b)=>b.p-a.p||(mySide===us?b.pts-a.pts:a.pts-b.pts)); return res;
+}
+
 /* ---- the game ---- */
-const newGame=()=>({v:1,n:0,phase:"waiting",opts:{stick:false,lowboy:true,marks:7},seats:[null,null,null,null],names:["","","",""],marks:[0,0],dealer:3,hands:[[],[],[],[]],bids:[],high:null,turn:0,t:null,low:false,trick:[],last:null,played:[],points:[0,0],note:""});
+const newGame=()=>({v:1,n:0,phase:"waiting",opts:{stick:false,lowboy:true,marks:7},seats:[null,null,null,null],names:["","","",""],marks:[0,0],dealer:3,hands:[[],[],[],[]],bids:[],high:null,turn:0,t:null,low:false,trick:[],last:null,played:[],points:[0,0],voids:[[],[],[],[]],note:""});
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu");
 const cpu=i=>({id:"cpu"+i,name:"Computer "+(i+1)});
 function sit(g,seat,who){
@@ -104,7 +140,7 @@ function start(g,people,rnd){
 }
 function shake(g,rnd){
   const all=mix(Array.from({length:28},(_,d)=>d),rnd);
-  Object.assign(g,{phase:"bidding",hands:[0,1,2,3].map(i=>all.slice(i*7,i*7+7).sort((a,b)=>b-a)),bids:[],high:null,turn:(g.dealer+1)%4,t:null,low:false,trick:[],last:null,played:[],points:[0,0],note:"",n:g.n+1});
+  Object.assign(g,{phase:"bidding",hands:[0,1,2,3].map(i=>all.slice(i*7,i*7+7).sort((a,b)=>b-a)),bids:[],high:null,turn:(g.dealer+1)%4,t:null,low:false,trick:[],last:null,played:[],points:[0,0],voids:[[],[],[],[]],note:"",n:g.n+1});
   return true;
 }
 function nextHand(g,rnd){ if(g.phase!=="over") return false; g.dealer=(g.dealer+1)%4; return shake(g,rnd); }
@@ -133,6 +169,7 @@ const sitsOut=(g,seat)=>g.low&&seat===(g.high.seat+2)%4;
 const legal=(g,seat)=>g.phase==="playing"&&g.turn===seat?legalOf(g.t,g.hands[seat],g.trick):[];
 function play(g,seat,d){
   if(!legal(g,seat).includes(d)) return false;
+  if(g.trick.length){ const lead=SUIT[g.t][g.trick[0].d]; if(SUIT[g.t][d]!==lead&&!g.voids[seat].includes(lead)) g.voids[seat].push(lead); }
   g.hands[seat].splice(g.hands[seat].indexOf(d),1); g.played.push(d); g.trick.push({seat,d}); g.n++;
   if(g.trick.length<(g.low?3:4)){ do{ g.turn=(g.turn+1)%4; }while(sitsOut(g,g.turn)); return true; }
   const w=winnerOf(g.t,g.trick).seat, worth=1+g.trick.reduce((a,p)=>a+PTS[p.d],0);
@@ -164,5 +201,5 @@ function think(g,rnd){
   if(!allowed.includes(b)) b=allowed[0];
   return bid(g,seat,b,rnd);
 }
-(root.Games=root.Games||{}).forty2={id:"forty2",name:"Dominoes 42",maxPlayers:4,HI,LO,PTS,TRUMPS,tile:name,newGame,isCpu,sit,takeOver,start,nextHand,bidsFor,bid,mayLow,call,legal,play,think,sitsOut,sideName,legalOf,winnerOf,appraise,SUIT,RANK,strength,mix};
+(root.Games=root.Games||{}).forty2={id:"forty2",name:"Dominoes 42",maxPlayers:4,HI,LO,PTS,TRUMPS,tile:name,newGame,isCpu,sit,takeOver,start,nextHand,bidsFor,bid,mayLow,call,legal,play,think,sitsOut,sideName,legalOf,winnerOf,appraise,SUIT,RANK,strength,mix,advisePlay};
 })(typeof window!=="undefined"?window:globalThis);

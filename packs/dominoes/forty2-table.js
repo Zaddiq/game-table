@@ -32,7 +32,7 @@ const skip={label:"Let the computer take this seat",confirm:"Hand this player's 
 function view(t,people){
   const g=t.game;
   return {game:"forty2",n:g.n,phase:g.phase,names:g.names,ids:g.seats,cpu:g.seats.map(G.isCpu),count:g.hands.map(h=>h.length),turnSeat:g.turn,turn:g.turn===null?null:g.seats[g.turn],
-    dealer:g.dealer,bids:g.bids,high:g.high,t:g.t,low:g.low,out:g.low&&g.high?(g.high.seat+2)%4:null,trick:g.trick,last:g.last,points:g.points,marks:g.marks,target:g.opts.marks,note:g.note,
+    dealer:g.dealer,played:g.played,voids:g.voids||[[],[],[],[]],bids:g.bids,high:g.high,t:g.t,low:g.low,out:g.low&&g.high?(g.high.seat+2)%4:null,trick:g.trick,last:g.last,points:g.points,marks:g.marks,target:g.opts.marks,note:g.note,
     seats:seats(people).map(p=>({id:p.id,name:p.name}))};
 }
 function privateView(t,id){ const g=t.game, s=g.seats.indexOf(id); if(s<0) return {n:g.n,seat:-1};
@@ -64,13 +64,24 @@ function tableHtml(v){
 }
 function status(t,v){ if(v.phase==="waiting") return ""; if(v.phase==="over"||v.phase==="done") return v.note; return v.note+" "+v.names[v.turnSeat]+(v.phase==="bidding"?" to bid.":v.phase==="calling"?" to call.":" to play."); }
 const head=text=>'<h1 id="status" role="status" class="tight">'+text+'</h1>';
+/* the advisor: works only from what this player can see; the thinking happens on the phone */
+function advise(v,mine,seat,ui){
+  const hand=mine.hand, name=G.tile;
+  if(v.phase==="bidding"){ const a=G.appraise(hand,rnd,240,true), min=v.high?v.high.bid+1:30, ok=mine.bids.filter(b=>b>0&&b<=a.bid);
+    if(ok.length&&a.bid>=min){ const b=ok.includes(min)?min:ok[0]; ui.bid=b; ui.adv="Bid "+b+(a.bid>b?" (this hand is good up to "+a.bid+")":"")+": about "+Math.round(a.odds*100)+"% to make "+a.bid+" with "+G.TRUMPS[a.t].toLowerCase()+" trump."; }
+    else { ui.bid=0; ui.adv="Pass. No bid from here reaches a 60% chance"+(a.low>=0.7?", though low boy looks good ("+Math.round(a.low*100)+"%) if you win it":"")+"."; } return; }
+  if(v.phase==="calling"){ const a=G.appraise(hand,rnd,240,mine.low); const low=mine.low&&a.low>=0.7&&a.low>a.odds; ui.sug=low?"low":a.t;
+    ui.adv=low?"Call low boy: about "+Math.round(a.low*100)+"% to take no tricks.":"Call "+G.TRUMPS[a.t].toLowerCase()+": about "+Math.round(a.odds*100)+"% to make "+(v.high?v.high.bid:"it")+"."; return; }
+  const r=G.advisePlay(v,mine,seat,rnd,260); ui.d=r[0].d;
+  ui.adv=r.length===1?"Only one play: "+name(r[0].d)+".":"Play "+name(r[0].d)+": wins "+Math.round(r[0].p*100)+"% of tried deals. Next: "+name(r[1].d)+" "+Math.round(r[1].p*100)+"%."; }
 function phoneHtml(v,id,ui,mine){
   const here=v.seats.some(s=>s.id===id), seat=v.ids.indexOf(id);
   if(v.phase==="waiting") return head("Pick your seat")+'<p class="dim">Seats side by side here are partners. Computers take any left empty.</p>'+chairs(v,id)+
     (here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>');
   if(seat<0) return head("Watching")+felt(v,0)+'<p class="dim">Take over a computer to play.</p>'+chairs(v,id);
   const ready=mine&&mine.n===v.n&&mine.seat===seat, hand=mine&&mine.hand||[], turn=v.turnSeat===seat;
-  if(ui.n42!==v.n){ ui.n42=v.n; ui.d=null; ui.bid=null; }
+  if(ui.n42!==v.n){ ui.n42=v.n; ui.d=null; ui.bid=null; ui.want=false; ui.adv=null; ui.sug=null; }
+  if(ui.want&&ready&&turn&&ui.adv===null) advise(v,mine,seat,ui);
   const who=v.turnSeat===null?"":esc(v.names[v.turnSeat]);
   const title=v.phase==="done"?(v.marks[seat&1]>=v.target?"You won the game!":"The other side wins"):v.phase==="over"?"Hand over":
     v.phase==="bidding"?(turn?"Your bid":who+" is bidding"):v.phase==="calling"?(turn?"You won the bid: call it":who+" is calling"):turn?"Your play":v.out===seat?"You sit this one out":who+" is playing";
@@ -80,12 +91,13 @@ function phoneHtml(v,id,ui,mine){
   if(v.phase==="playing"&&turn) h+='<button id="play" class="wide" '+(ui.d!==null&&may(ui.d)?cmd({a:"play",d:ui.d,n:v.n}):"disabled")+'>'+(ui.d!==null?"Play "+G.tile(ui.d):"Tap a domino")+'</button>';
   if(v.phase==="bidding"&&turn&&ready) h+='<div class="bids">'+mine.bids.map(b=>'<button id="bid'+b+'" '+(ui.bid===b?'class="on" ':'class="plain" ')+'data-bid="'+b+'">'+(b?b:"Pass")+'</button>').join("")+'</div>'+
     '<button id="bid" class="wide" '+(ui.bid!==null?cmd({a:"bid",bid:ui.bid,n:v.n}):"disabled")+'>'+(ui.bid===null?"Choose a bid":ui.bid?"Bid "+ui.bid:"Pass")+'</button>';
-  if(v.phase==="calling"&&turn&&ready) h+='<div class="calls">'+G.TRUMPS.map((n,i)=>'<button id="call'+i+'" class="plain" '+cmd({a:"call",t:i,low:false,n:v.n})+'>'+n+'</button>').join("")+(mine.low?'<button id="low" class="lowboy" '+cmd({a:"call",t:8,low:true,n:v.n})+'>Low boy</button>':"")+'</div>';
+  if(v.phase==="calling"&&turn&&ready) h+='<div class="calls">'+G.TRUMPS.map((n,i)=>'<button id="call'+i+'" class="'+(ui.sug===i?"":"plain")+'" '+cmd({a:"call",t:i,low:false,n:v.n})+'>'+n+'</button>').join("")+(mine.low?'<button id="low" class="lowboy" '+cmd({a:"call",t:8,low:true,n:v.n})+'>Low boy</button>':"")+'</div>';
   if(v.phase==="over") h+='<button id="next" class="wide" '+cmd({a:"next",n:v.n})+'>Shake the next hand</button>';
   if(v.phase==="done") h+=chairs(v,id)+'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>New game</button>';
+  if(ready&&turn&&["bidding","calling","playing"].includes(v.phase)) h+='<button id="advise" class="plain wide" data-advise="1">'+(ui.adv?"Advice":"Ask the advisor")+'</button>'+(ui.adv?'<p id="advice">'+esc(ui.adv)+'</p>':"");
   return h+'<p class="dim">First to '+v.target+' marks.</p>';
 }
-function tap(d,ui){ if(d.d!==undefined) ui.d=+d.d; else if(d.bid!==undefined) ui.bid=+d.bid; }
+function tap(d,ui){ if(d.advise){ ui.want=true; ui.adv=null; } if(d.d!==undefined) ui.d=+d.d; else if(d.bid!==undefined) ui.bid=+d.bid; }
 G.table={newGame:old=>old&&old.v===1&&old.seats&&old.marks?old:G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,
   autoLabel:"Shake the next hand automatically",next:"hand",
   bot:t=>G.think(t.game,rnd),botsAlways:true,botDelay:t=>t.game.phase==="playing"&&!t.game.trick.length&&t.game.last?2600:1100,
