@@ -94,3 +94,12 @@ body:has(.felt){padding-top:6px}
 .sides small{display:block;font-size:.65rem;font-weight:600;opacity:.8}
 .tr{display:inline-block;width:1.5em;text-align:center;border-radius:50%;margin-right:2px;color:#fff}
 .tr.P{background:#1d5c8c}.tr.B{background:#a52a22}.tr.T{background:#17803a}
+.deal{display:inline-block;animation:dealt .55s ease-out both;transform-origin:50% 100%}
+@keyframes dealt{0%{opacity:0;transform:translate(0,-50px) rotateY(90deg) scale(.7)}60%{opacity:1}100%{opacity:1;transform:none}}
+.late{animation:lateshow .6s ease-out both}
+span.late{display:inline-block}
+@keyframes lateshow{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+.seat.lit{animation:litin .4s both,glow 1.2s ease-in-out 3 both;animation-delay:var(--at,0s),var(--at,0s)}
+@keyframes litin{from{border-color:transparent}to{border-color:var(--gold)}}
+@keyframes glow{0%,100%{box-shadow:none;border-color:inherit}50%{box-shadow:0 0 18px var(--gold)}}
+@media (prefers-reduced-motion:reduce){.deal,.late,.seat.lit{animation:none}.seat.lit{border-color:var(--gold)}}

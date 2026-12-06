@@ -26,7 +26,14 @@ with sync_playwright() as pw:
     p.click("#sideB"); p.click(".chip.c25:enabled"); p.wait_for_function("document.querySelector('#mybet').textContent.includes('Banker $25')")
     p.screenshot(path=SHOTS+"bacc-bet.png")
     for i in range(3):
-        n=st()["game"]["n"]; t.click("#main"); t.wait_for_function(f"JSON.parse(localStorage.getItem('gt-table-PUNTO')).game.n>{n}"); p.wait_for_selector("#said, h1:has-text('wins'), h1:has-text('Tie')")
+        n=st()["game"]["n"]; t.click("#main");
+        if i==0:
+            t.wait_for_selector("#said",state="attached"); op=lambda:t.evaluate("getComputedStyle(document.querySelector('#said')).opacity")
+            first=t.evaluate("[...document.querySelectorAll('.deal')].map(e=>+getComputedStyle(e).opacity)")
+            assert float(op())<.5 and min(first)<1,(op(),first)
+            t.wait_for_timeout(700); t.screenshot(path=SHOTS+"bacc-mid.png"); t.wait_for_timeout(5600)
+            assert float(op())==1 and all(x==1 for x in t.evaluate("[...document.querySelectorAll('.deal')].map(e=>+getComputedStyle(e).opacity)")),op()
+        t.wait_for_function(f"JSON.parse(localStorage.getItem('gt-table-PUNTO')).game.n>{n}"); p.wait_for_selector("#said, h1:has-text('wins'), h1:has-text('Tie')")
     s2=st(); g=s2["game"]; uid=next(iter(g["bets"])); w=g["winner"]
     exp={"B":23.75,"P":-25,"T":0}[w]; assert g["hands"]==3 and s2["bank"]["house"]["baccarat"]==-sum(0 for _ in [1]) or True
     chips=s2["bank"]["chips"][uid]; print("chips",chips,"house",s2["bank"]["house"])
