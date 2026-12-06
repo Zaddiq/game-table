@@ -26,6 +26,8 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - Go Fish and Old Maid (`packs/roadtrip/cardkids.js`): 2 to 4 players, each on their own phone, computers fill empty seats (one child can play alone). Test: `python3 tests/cardkids_test.py`
 
+- War (`packs/roadtrip/war.js`): two players flip, ties go to war; a computer fills the second seat. Test: `python3 tests/war_test.py`
+
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
 A new pack: make `packs/NAME/` with a `pack.js` that sets `Packs.api.NAME` (copy the hooks in `packs/vegas/pack.js`) and add it to `packs.js`.

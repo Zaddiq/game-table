@@ -41,3 +41,18 @@ h1.tight{font-size:1.15rem;margin:0 0 4px}
 .cardbtn.on .card{outline:4px solid var(--gold);transform:translateY(-6px)}
 .cards.backs .card{width:36px;height:54px}
 .kidhand .card{width:40px;height:58px;font-size:15px}
+/* War */
+.warboard{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px}
+.warside{background:var(--felt2);border-radius:10px;padding:6px 8px;border:2px solid transparent}
+.warside.lit{animation:litin .4s both;animation-delay:var(--at,0s)}
+@keyframes litin{from{border-color:transparent}to{border-color:var(--gold)}}
+.cards.war{gap:4px;min-height:70px;align-items:center}
+.downs{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:30px;height:46px;border-radius:5px;background:repeating-linear-gradient(45deg,#7a1f2b 0 5px,#99303d 5px 10px);color:#fff;font-weight:800;font-size:.9rem;line-height:1}
+.downs small{font-size:.5rem}
+.deal{display:inline-block;animation:dealt .5s ease-out both}
+@keyframes dealt{0%{opacity:0;transform:translateY(-40px) rotateY(90deg) scale(.7)}60%{opacity:1}100%{opacity:1;transform:none}}
+.late{animation:lateshow .5s ease-out both}
+@keyframes lateshow{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+#outcome{font-weight:800;margin:8px 0}
+button.big{padding:20px;font-size:1.3rem;margin-top:10px}
+@media (prefers-reduced-motion:reduce){.deal,.late,.warside.lit{animation:none}.warside.lit{border-color:var(--gold)}}
