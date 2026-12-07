@@ -69,3 +69,17 @@ button.big{padding:20px;font-size:1.3rem;margin-top:10px}
 .suits button{font-size:1.8rem;padding:6px 0;background:#fdfcf8;color:#161616}
 .suits button.redbtn{color:#b3141c}
 @media (max-width:480px){.c8hand .card{width:42px;height:60px;font-size:17px}.c8hand .card i{font-size:20px}}
+/* checkers */
+.ckb{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,344px);aspect-ratio:1;border:3px solid #2a1c10;border-radius:6px;overflow:hidden;margin:4px 0;background:#2a1c10}
+.big .ckb{width:min(100%,520px)}
+.sq{padding:0;min-height:0;border:0;border-radius:0;background:#e9d9b5;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.sq.dk{background:#7a4a2a}
+.sq:disabled{opacity:1}
+.sq.lastm{background:#8f6a2c}
+.sq.sel{outline:3px solid var(--gold);outline-offset:-3px}
+.sq.can::after{content:"";position:absolute;inset:3px;border:2px dashed var(--gold);border-radius:50%}
+.sq.tgt::before{content:"";position:absolute;width:34%;height:34%;border-radius:50%;background:var(--gold);opacity:.9}
+.pc{display:block;width:78%;height:78%;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.5)}
+.pc.red{background:#c4261d;border:2px solid #7e130e}.pc.white{background:#f1efe6;border:2px solid #aaa597}
+.pc.king::after{content:"♛";display:block;text-align:center;line-height:1.55;font-size:min(5.4vw,20px);color:#ffd45c;font-style:normal}
+.pc.white.king::after{color:#8a6a00}

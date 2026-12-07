@@ -33,6 +33,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 
 - War (`packs/roadtrip/war.js`): two players flip, ties go to war; a computer fills the second seat. Test: `python3 tests/war_test.py`
 - Crazy Eights (`packs/roadtrip/crazy8.js`): 2 to 5 players, computers fill chairs. Match the top card's suit or number; an 8 is wild and you name the suit; stuck players draw until something fits (pass if the pile is gone). First out scores the cards left in others' hands (8 = 50, K/Q/J/10 = 10, A = 1); first to 50, 100 or 200. Test: `python3 tests/crazy8_test.py`
+- Checkers (`packs/roadtrip/checkers.js`): American checkers for two people or one against the computer (easy, medium or hard; you can play Red or White). Jumping is required, multi-jumps continue, kings move both ways. On a phone: tap a piece, then tap where it lands (tap each landing square of a multi-jump); the board flips so your pieces are at the bottom. 40 moves without a capture or a man moving is a draw. Test: `python3 tests/checkers_test.py`
 
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
