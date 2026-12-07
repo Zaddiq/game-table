@@ -56,3 +56,16 @@ h1.tight{font-size:1.15rem;margin:0 0 4px}
 #outcome{font-weight:800;margin:8px 0}
 button.big{padding:20px;font-size:1.3rem;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.deal,.late,.warside.lit{animation:none}.warside.lit{border-color:var(--gold)}}
+/* crazy eights */
+.c8mid{display:flex;align-items:center;gap:14px;margin:6px 0}
+.c8mid .cards{margin:0;min-height:0}
+.redsuit{color:#ff8a8a}
+.c8hand{gap:4px;margin:8px 0}
+.c8hand .cardbtn{background:none;border:0;padding:0;min-height:0;box-shadow:none;transition:transform .12s}
+.c8hand .cardbtn.out{transform:translateY(-10px)}
+.c8hand .cardbtn.out .card{outline:3px solid var(--gold)}
+.c8hand .cardbtn.dim{opacity:.4}
+.suits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.suits button{font-size:1.8rem;padding:6px 0;background:#fdfcf8;color:#161616}
+.suits button.redbtn{color:#b3141c}
+@media (max-width:480px){.c8hand .card{width:42px;height:60px;font-size:17px}.c8hand .card i{font-size:20px}}

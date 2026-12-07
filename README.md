@@ -32,6 +32,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 - Go Fish and Old Maid (`packs/roadtrip/cardkids.js`): 2 to 4 players, each on their own phone, computers fill empty seats (one child can play alone). Test: `python3 tests/cardkids_test.py`
 
 - War (`packs/roadtrip/war.js`): two players flip, ties go to war; a computer fills the second seat. Test: `python3 tests/war_test.py`
+- Crazy Eights (`packs/roadtrip/crazy8.js`): 2 to 5 players, computers fill chairs. Match the top card's suit or number; an 8 is wild and you name the suit; stuck players draw until something fits (pass if the pile is gone). First out scores the cards left in others' hands (8 = 50, K/Q/J/10 = 10, A = 1); first to 50, 100 or 200. Test: `python3 tests/crazy8_test.py`
 
 ## Adding a game
 In an existing pack: add `GAME.js` and `GAME-table.js`, then list both files and the game in `packs.js`.
