@@ -6,8 +6,8 @@
 const list=[
   {id:"vegas",name:"Vegas games",css:["pack.css"],js:["bank.js","pack.js","blackjack.js","blackjack-table.js","craps.js","craps-table.js","slots.js","slots-table.js","baccarat.js","baccarat-table.js","poker.js","poker-table.js","roulette.js","roulette-table.js"],
    games:[{id:"blackjack",name:"Blackjack"},{id:"craps",name:"Craps"},{id:"slots",name:"Slot machine"},{id:"baccarat",name:"Baccarat"},{id:"poker",name:"Poker"},{id:"roulette",name:"Roulette"}]},
-  {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js","yacht.js","yacht-table.js","cardkids.js","war.js","crazy8.js","checkers.js"],
-   games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"},{id:"gofish",name:"Go Fish"},{id:"oldmaid",name:"Old Maid"},{id:"war",name:"War"},{id:"crazy8",name:"Crazy Eights"},{id:"checkers",name:"Checkers"}]},
+  {id:"roadtrip",name:"Road trip games",css:["pack.css"],js:["pack.js","seabattle.js","seabattle-table.js","yacht.js","yacht-table.js","cardkids.js","war.js","crazy8.js","checkers.js","farkle.js"],
+   games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"},{id:"gofish",name:"Go Fish"},{id:"oldmaid",name:"Old Maid"},{id:"war",name:"War"},{id:"crazy8",name:"Crazy Eights"},{id:"checkers",name:"Checkers"},{id:"farkle",name:"Farkle"}]},
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js","moon.js","moon-table.js","domino.js","domino-table.js"],
    games:[{id:"forty2",name:"Dominoes 42"},{id:"moon",name:"Moon (3-player 42)"},{id:"domino",name:"Dominoes: draw or block"}]},
   {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","sfx.js","grid.js","grid-table.js","patrol.js","patrol-table.js"],
