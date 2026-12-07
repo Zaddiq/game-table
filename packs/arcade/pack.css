@@ -1,0 +1,8 @@
+canvas.tk{width:100%;height:auto;display:block;border-radius:8px;background:#1c2a52}
+.tkinfo{margin:4px 0;font-size:13px;text-align:center}
+.tkbar{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;margin:4px 0}
+.tkbar span{border-left:4px solid;padding:1px 6px;background:rgba(255,255,255,.07);border-radius:4px}
+.tkbar .dead{opacity:.45;text-decoration:line-through}.tkbar .turn{background:rgba(255,255,255,.22)}
+.tkrow{display:flex;align-items:center;gap:4px;margin:3px 0}.tkrow span{flex:1;font-size:14px}.tkrow .adj{min-width:44px;padding:8px 4px}
+.tkw{display:flex;gap:4px;margin:4px 0}.tkw button{flex:1;padding:8px 2px;font-size:12px}
+.tkshop{display:grid;gap:5px}.tkshop button{padding:10px}

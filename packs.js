@@ -11,7 +11,9 @@ const list=[
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js","moon.js","moon-table.js","domino.js","domino-table.js"],
    games:[{id:"forty2",name:"Dominoes 42"},{id:"moon",name:"Moon (3-player 42)"},{id:"domino",name:"Dominoes: draw or block"}]},
   {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","sfx.js","grid.js","grid-table.js","patrol.js","patrol-table.js"],
-   games:[{id:"grid",name:"Grid Command"},{id:"patrol",name:"Star Patrol"}]}
+   games:[{id:"grid",name:"Grid Command"},{id:"patrol",name:"Star Patrol"}]},
+  {id:"arcade",name:"Arcade games",css:["pack.css"],js:["pack.js","tanks.js","tanks-table.js"],
+   games:[{id:"tanks",name:"Tank Duel"}]}
 ];
 const loading={}, done={};
 const of=game=>list.find(p=>p.games.some(g=>g.id===game));

@@ -22,6 +22,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 - Grid Command (`packs/space`): a handheld on the phone screen (lights, two digits, seventeen keys, one-bit beeps of our own), a 4x4 grid of red lights, 1 to 4 players each on their own phone, computer ships if wanted. Hunt and shoot with a limited energy supply; basic, intermediate and advanced levels, with a black hole, wormholes and a power-up that follows a learnable circuit when only one human plays (random with two or more, or always, by table setting). Rules follow US patent 4270755 (1979, expired); name, art and code are our own. Test: `python3 tests/grid_test.py`
 
 - Star Patrol (`packs/space`): hunt raiders across an 8x8 galaxy of 10x10 quadrants, all by tapping: move, torpedoes, beams, shields, warp, scan, dock at starbases, mine planets. Cadet, Captain and Admiral. In the spirit of 1970s mainframe space games, with our own names and code. Test: `python3 tests/patrol_test.py`
+- Tank Duel (`packs/arcade`): artillery for 1 to 4 tanks with computer opponents. Set angle and power, watch the wind, fire; shots dig craters, tanks fall and bury. Earn money for damage, buy big missiles, splitters, baby nukes, dirt balls and shields between rounds. An original game in the classic artillery style. Tests: `node tests/tanks_engine_test.js`, `python3 tests/tanks_test.py`
 
 - Slot machine (`packs/vegas/slots.js`): three reels, one line, spins from $1, $5 or $25 with the shared chips; pays table and long-run return shown. Test: `python3 tests/slots_test.py`
 
