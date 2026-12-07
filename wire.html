@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Wire Tank</title><style>
+html,body{margin:0;height:100%;background:#000;color:#4f4;font-family:monospace;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:calc(100vh - 120px);background:#000}
+#pad{position:fixed;left:0;right:0;bottom:0;height:120px;display:flex;gap:6px;padding:6px;box-sizing:border-box}
+#pad button{flex:1;font:bold 20px monospace;color:#4f4;background:#031;border:2px solid #4f4;border-radius:10px;touch-action:none}
+#pad button.on{background:#4f4;color:#000}
+</style></head><body><canvas id="c"></canvas>
+<div id="pad"><button data-k="L">◀ Turn</button><button data-k="F">▲ Go</button><button data-k="B">▼ Back</button><button data-k="R">Turn ▶</button><button data-k="X" style="flex:1.4">FIRE</button></div>
+<script>
+"use strict";
+/* Wire Tank: an original first-person wireframe tank battle. Step 1: drive, shoot, one enemy tank at a time. */
+const cv=document.getElementById("c"),g=cv.getContext("2d"); let W,H;
+const fit=()=>{W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio}; fit(); addEventListener("resize",fit);
+const keys={}; const map={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"F",ArrowDown:"B"," ":"X"};
+addEventListener("keydown",e=>{const k=map[e.key]; if(k){keys[k]=1;e.preventDefault()}}); addEventListener("keyup",e=>{const k=map[e.key]; if(k)keys[k]=0});
+document.querySelectorAll("#pad button").forEach(b=>{const k=b.dataset.k,on=e=>{keys[k]=1;b.classList.add("on");e.preventDefault()},off=e=>{keys[k]=0;b.classList.remove("on");e.preventDefault()};
+  b.addEventListener("pointerdown",on);["pointerup","pointercancel","pointerleave"].forEach(n=>b.addEventListener(n,off))});
+const box=(w,h,d)=>{const v=[];for(const x of[-w,w])for(const y of[0,h])for(const z of[-d,d])v.push([x,y,z]);return{v,e:[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]}};
+const pyr=s=>({v:[[-s,0,-s],[s,0,-s],[s,0,s],[-s,0,s],[0,s*1.6,0]],e:[[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]]});
+const tankM=(()=>{const a=box(1.1,.7,1.6),b=box(.6,.5,.7);b.v.forEach(p=>{p[1]+=.7});const gun={v:[[0,1.1,0],[0,1.1,2.4]],e:[[0,1]]};
+  return{v:a.v.concat(b.v,gun.v),e:a.e.concat(b.e.map(e=>[e[0]+8,e[1]+8]),[[16,17]])}})();
+const M={cube:box(1.5,2,1.5),pyr:pyr(2),tank:tankM,shell:box(.15,.15,.15)};
+let me,en,props,shots,score,lives,msg,mt;
+function spawnEnemy(){const a=Math.random()*6.28,d=30+Math.random()*10;en={x:me.x+Math.sin(a)*d,z:me.z+Math.cos(a)*d,h:0,cool:2.5,hit:0}}
+function reset(){me={x:0,z:0,h:0,cool:0};props=[];for(let i=0;i<22;i++){const a=Math.random()*6.28,d=12+Math.random()*50;props.push({x:Math.sin(a)*d,z:Math.cos(a)*d,m:Math.random()<.5?"cube":"pyr"})}
+  shots=[];score=0;lives=3;msg="";mt=0;spawnEnemy()}
+function proj(m,x,z,h,ox,oz,oh){/* object at (x,z) heading h, seen from (ox,oz) heading oh */
+  const o=M[m],c=Math.cos(h),s=Math.sin(h),ci=Math.cos(-oh),si=Math.sin(-oh),F=H*1.1,out=[];
+  for(const p of o.v){let wx=x+p[0]*c+p[2]*s-ox,wz=z-p[0]*s+p[2]*c-oz;const rx=wx*ci-wz*si,rz=wx*si+wz*ci; out.push([rx,p[1]-1.4,rz])}
+  g.beginPath();for(const [a,b] of o.e){let A=out[a],B=out[b];if(A[2]<.2&&B[2]<.2)continue;if(A[2]<.2){const t=(.2-A[2])/(B[2]-A[2]);A=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,.2]}else if(B[2]<.2){const t=(.2-B[2])/(A[2]-B[2]);B=[B[0]+(A[0]-B[0])*t,B[1]+(A[1]-B[1])*t,.2]}
+    g.moveTo(W/2+A[0]/A[2]*F,H*.55-A[1]/A[2]*F);g.lineTo(W/2+B[0]/B[2]*F,H*.55-B[1]/B[2]*F)}g.stroke()}
+let last=performance.now();
+function step(dt){
+  if(mt>0){mt-=dt;if(mt<=0){msg="";if(lives<=0)reset()}return}
+  me.h+=((keys.L?1:0)-(keys.R?1:0))*1.6*dt; const mv=((keys.F?1:0)-(keys.B?1:0))*9*dt; me.x+=Math.sin(me.h)*mv; me.z+=Math.cos(me.h)*mv;
+  me.cool-=dt; if(keys.X&&me.cool<=0&&!shots.some(s=>s.mine)){me.cool=.5;shots.push({x:me.x,z:me.z,dx:Math.sin(me.h)*40,dz:Math.cos(me.h)*40,t:1.6,mine:1})}
+  const dx=me.x-en.x,dz=me.z-en.z,d=Math.hypot(dx,dz),want=Math.atan2(-dx,-dz)*0+Math.atan2(dx,dz); let da=want-en.h; da=Math.atan2(Math.sin(da),Math.cos(da));
+  en.h+=Math.max(-.8*dt,Math.min(.8*dt,da)); if(d>14){en.x+=Math.sin(en.h)*4*dt;en.z+=Math.cos(en.h)*4*dt} else if(d<9){en.x-=Math.sin(en.h)*3*dt;en.z-=Math.cos(en.h)*3*dt}
+  en.cool-=dt; if(en.cool<=0&&Math.abs(da)<.12&&d<45){en.cool=3+Math.random()*2;shots.push({x:en.x,z:en.z,dx:Math.sin(en.h)*26,dz:Math.cos(en.h)*26,t:2.5})}
+  for(const s of shots){s.x+=s.dx*dt;s.z+=s.dz*dt;s.t-=dt;
+    if(s.mine&&Math.hypot(s.x-en.x,s.z-en.z)<2.2){s.t=0;score+=1000;msg="ENEMY DESTROYED";mt=1.2;spawnEnemy();shots=shots.filter(q=>q.mine)}
+    else if(!s.mine&&Math.hypot(s.x-me.x,s.z-me.z)<1.8){s.t=0;lives--;msg=lives>0?"YOU WERE HIT":"GAME OVER";mt=1.6;shots=[]}
+    for(const p of props) if(Math.hypot(s.x-p.x,s.z-p.z)<1.7){s.t=0}}
+  shots=shots.filter(s=>s.t>0)}
+function draw(){
+  g.fillStyle="#000";g.fillRect(0,0,W,H);g.strokeStyle="#4f4";g.lineWidth=Math.max(1.5,devicePixelRatio*1.5);
+  g.beginPath();g.moveTo(0,H*.55);g.lineTo(W,H*.55);g.stroke();
+  for(const p of props) proj(p.m,p.x,p.z,0,me.x,me.z,me.h); proj("tank",en.x,en.z,en.h,me.x,me.z,me.h); for(const s of shots) proj("shell",s.x,s.z,0,me.x,me.z,me.h);
+  g.fillStyle="#4f4";g.font=Math.round(H*.05)+"px monospace";g.fillText("SCORE "+score+"   TANKS "+"▲".repeat(Math.max(0,lives)),12,H*.06);
+  if(msg){g.textAlign="center";g.font=Math.round(H*.08)+"px monospace";g.fillText(msg,W/2,H*.4);g.textAlign="left"}
+  const R=H*.08,cx=W-R-10,cy=R+10;g.beginPath();g.arc(cx,cy,R,0,6.28);g.stroke();
+  const dx=en.x-me.x,dz=en.z-me.z,ci=Math.cos(-me.h),si=Math.sin(-me.h),rx=dx*ci-dz*si,rz=dx*si+dz*ci,k=R/50;
+  if(Math.hypot(rx,rz)*k<R){g.fillRect(cx+rx*k-3,cy-rz*k-3,6,6)}}
+reset();
+(function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop)})(last);
+</script></body></html>
