@@ -6,7 +6,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Q,directory=ROOT))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
-URL=f"http://127.0.0.1:{srv.server_port}/wire.html?net=mem"
+URL=f"http://127.0.0.1:{srv.server_port}/battletank.html?net=mem"
 with sync_playwright() as pw:
     b=pw.chromium.launch(); ctx=b.new_context(); errors=[]
     def page(name,table="duel",host=False):
