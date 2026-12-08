@@ -103,3 +103,11 @@ button.big{padding:20px;font-size:1.3rem;margin-top:10px}
 .cn{width:38px;height:52px;padding:0;border-radius:6px;border:2px solid #bbb;background:#fff;color:#111;font:700 16px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;box-shadow:none}.cn small{font-size:15px}.cn.r{color:#c22}.cn.on{transform:translateY(-8px);border-color:var(--gold,#fc3);box-shadow:0 0 0 2px var(--gold,#fc3)}
 .cnbtns{display:flex;gap:6px;margin:4px 0}.cnbtns button{flex:1;padding:10px 4px}
 .cnres{font-size:12px;margin:4px 0}.cnres div{margin:2px 0}.warn{color:#f88;margin:3px 0}
+.mboard{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0}
+.mroom{min-height:46px;padding:3px;border-radius:8px;border:1px solid #6a9;background:rgba(255,255,255,.07);color:inherit;font:12px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.mroom b{font-size:12px;font-weight:600}.mroom.here{border-color:var(--gold,#fc3);box-shadow:0 0 0 2px var(--gold,#fc3)}.mroom.can{background:rgba(255,220,100,.28);border-color:#fc3}
+.mroom span{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;min-height:18px}.mtok{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font:700 11px system-ui;font-style:normal;color:#111}
+.mpick{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.mchip{padding:6px 9px;min-height:0;font-size:13px;border-radius:14px;background:rgba(255,255,255,.1);color:inherit;border:1px solid #888}.mchip.on{background:var(--gold,#fc3);color:#222;border-color:var(--gold,#fc3)}
+.mtabs{display:flex;gap:4px;margin:4px 0}.mtabs button{flex:1;padding:7px 4px;min-height:0;font-size:13px}
+.mnotes{margin:4px 0}.mrow{display:flex;justify-content:space-between;align-items:center;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.12)}.mrow small{opacity:.7}
+.mk{min-width:44px;padding:5px;min-height:0;font-size:16px;border-radius:8px}.mk.auto{opacity:.5;text-align:center;font-weight:400}
