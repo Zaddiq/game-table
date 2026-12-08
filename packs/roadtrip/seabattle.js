@@ -22,7 +22,7 @@ function scatter(rnd,have){
     if(ok) return fleet;
     have=null; }
 }
-const newGame=()=>({v:1,round:1,n:0,phase:"setup",sides:[],names:{},fleets:{},shots:{},wins:{},turn:null,first:null,winner:null,last:null});
+const newGame=()=>({v:1,round:1,n:0,opts:{names:1},theme:null,themeBy:null,phase:"setup",sides:[],names:{},fleets:{},shots:{},wins:{},turn:null,first:null,winner:null,last:null});
 function ready(g,id,who,fleet,rnd){
   if(g.phase!=="setup"||g.fleets[id]||!legal(fleet)) return false;
   if(!g.sides.includes(id)){ if(g.sides.length>=2) return false; g.sides.push(id); }
@@ -37,7 +37,7 @@ function fire(g,id,c){
   if(g.phase!=="playing"||g.turn!==id||!Number.isInteger(c)||c<0||c>=SIZE*SIZE||g.shots[id].includes(c)) return false;
   g.shots[id].push(c); g.n++;
   const foe=other(g,id), i=hitShip(g,foe,c), down=i>=0&&sunk(g,id,i);
-  g.last={by:id,c,hit:i>=0,sunk:down?SHIPS[i][0]:null};
+  g.last={by:id,c,hit:i>=0,sunk:down?SHIPS[i][0]:null,ship:down?i:-1};
   if(g.fleets[foe].every((s,k)=>sunk(g,id,k))){ g.phase="over"; g.winner=id; g.turn=null; g.wins[id]=(g.wins[id]||0)+1; }
   else g.turn=foe;
   return true;

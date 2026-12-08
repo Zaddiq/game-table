@@ -21,7 +21,7 @@ function totals(p){
   const lower=sum(BOXES.slice(6).map(b=>p.card[b[0]]||0));
   return {upper,bonus,extra:p.extra,total:upper+bonus+lower+p.extra};
 }
-const newGame=()=>({v:1,n:0,phase:"waiting",players:[],turn:0,dice:[],held:[],rolls:0,last:null,winners:[],wins:{},best:null});
+const newGame=()=>({v:1,n:0,opts:{names:1},theme:null,themeBy:null,phase:"waiting",players:[],turn:0,dice:[],held:[],rolls:0,last:null,winners:[],wins:{},best:null});
 const fresh=g=>{ g.dice=[]; g.held=[]; g.rolls=0; };
 function start(g,seats){
   if(g.phase==="playing"||!seats.length) return false;

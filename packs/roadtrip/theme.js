@@ -6,7 +6,12 @@ const DEFS={
   mystery:{title:"Manor Mystery",label:"Manor Mystery (deduction game)",lists:[
     {key:"suspects",label:"Characters (6)",n:6,defaults:["Ada Thorne","Baron Kessler","Dr. Sable","Lady Fenwick","Mr. Cobb","Nurse Alder"]},
     {key:"weapons",label:"Weapons (6)",n:6,defaults:["Crossbow","Poisoned tea","Garden shears","Heavy atlas","Silk scarf","Fireplace poker"]},
-    {key:"rooms",label:"Rooms (9)",n:9,defaults:["Observatory","Wine cellar","Greenhouse","Gallery","Music room","Chapel","Pantry","Boathouse","Attic"]}]}
+    {key:"rooms",label:"Rooms (9)",n:9,defaults:["Observatory","Wine cellar","Greenhouse","Gallery","Music room","Chapel","Pantry","Boathouse","Attic"]}]},
+  seabattle:{title:"Sea Battle",label:"Sea Battle (ships on a grid)",lists:[
+    {key:"ships",label:"Ships, in the order they are placed (5)",n:5,defaults:["Carrier","Cruiser","Submarine","Destroyer","Patrol boat"]},
+    {key:"terms",label:"Words: a hit, a miss, and the phrase before a sunk ship's name (3)",n:3,defaults:["HIT!","miss.","sunk the"]}]},
+  yacht:{title:"Yacht Sea Dice",label:"Yacht Sea Dice (five dice, thirteen boxes)",lists:[
+    {key:"boxes",label:"Score boxes, in the order on the card (13)",n:13,defaults:["Ones","Twos","Threes","Fours","Fives","Sixes","3 of a kind","4 of a kind","Full house","Small straight","Large straight","Yacht","Chance"]}]}
 };
 const KEY=id=>"gt-theme-"+id, clean=s=>String(s==null?"":s).replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,28);
 function stored(id){ try{ const o=JSON.parse(root.localStorage.getItem(KEY(id))||"null"); return o&&typeof o==="object"?o:null; }catch(e){ return null; } }
@@ -23,5 +28,20 @@ function reset(id){ try{ root.localStorage.removeItem(KEY(id)); }catch(e){} }
 function exportAll(){ const o={}; for(const id in DEFS){ const s=stored(id); if(s) o[id]=s; } return JSON.stringify({gtThemes:1,modules:o},null,1); }
 function importAll(text){ let j; try{ j=JSON.parse(text); }catch(e){ return "That file is not valid JSON."; } if(!j||j.gtThemes!==1||typeof j.modules!=="object") return "That is not a names file from this table.";
   let n=0; for(const id in j.modules) if(DEFS[id]&&set(id,j.modules[id])) n++; return n?"":"Nothing in that file matched a game here."; }
-root.Theme={defs:DEFS,get,set,reset,exportAll,importAll,clean,build,defaultsOf,hasCustom,exportOne};
+/* ---- helpers every game with private names uses ---- */
+const CURS={};
+function use(gameId,v){ CURS[gameId]=v&&v.safe?"safe":v&&v.theme?v.theme:null; }                 /* call at the start of each screen render */
+function names(gameId){ const c=CURS[gameId]; if(c==="safe") return defaultsOf(gameId); if(c) return build(gameId,c)||defaultsOf(gameId); return get(gameId); }
+function fields(g){ const safe=!!(g.opts&&g.opts.names===0); return {safe,theme:safe?null:(g.theme||null),themeBy:g.themeBy||null}; }   /* put these in the table's public view */
+function command(g,gameId,id,c,people){ if(!c||c.a!=="theme") return undefined;                      /* only the first player (the table's owner) can share, and only plain names go through */
+  if(!people.length||people[0].id!==id) return false; if(c.t===null){ g.theme=null; g.themeBy=null; g.n++; return true; }
+  const th=build(gameId,c.t); if(!th) return false; g.theme=th; g.themeBy=people[0].name; g.n++; return true; }
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function block(v,id,gameId){ const own=v.seats&&v.seats[0]&&v.seats[0].id===id, arg=o=>'data-cmd="'+escH(JSON.stringify(o))+'"'; let h="";
+  if(v.safe) return '<p class="dim" id="themenote">Safe mode: the original names for everyone.</p>';
+  if(v.theme) return '<p class="dim" id="themenote">Names shared by '+escH(v.themeBy||"the host")+' for this table only. They are not saved on your device.</p>'+(own?'<button id="unshare" class="plain" '+arg({a:"theme",t:null,n:v.n})+'>Stop sharing my names</button>':"");
+  if(own&&hasCustom(gameId)) h+='<button id="share" class="plain" '+arg({a:"theme",t:exportOne(gameId),n:v.n})+'>Share my names with this table</button><p class="dim">Everyone at this table sees them, only while the table is open. They are not saved on their devices and cannot be exported from here.</p>';
+  return h+'<p><a href="theme.html" target="_blank" rel="noopener">Change the names (private to this device)</a></p>'; }
+const NAMES_OPTION={key:"names",label:"Names",choices:[["1","Shared or private names"],["0","Safe mode (original names for everyone)"]]};
+root.Theme={defs:DEFS,use,names,fields,command,block,NAMES_OPTION,get,set,reset,exportAll,importAll,clean,build,defaultsOf,hasCustom,exportOne};
 })(typeof window!=="undefined"?window:globalThis);
