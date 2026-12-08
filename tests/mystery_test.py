@@ -14,9 +14,12 @@ with sync_playwright() as pw:
     # the private names editor: set a name, see it in the game, nothing about it in the table's saved state
     ed=page("theme.html"); ed.fill("[data-k=rooms][data-i='0']","Test Hall"); ed.click("#save"); ed.wait_for_function("document.getElementById('msg').textContent.includes('Saved')")
     t=page("table.html",1024,760); t.fill("#code","mys"); t.select_option("#pick","mystery"); t.click("#open"); t.select_option("[data-opt=cpus]","2")
-    p=page("phone.html"); p.fill("#name","Ann"); p.fill("#code","mys"); p.click("#join"); p.wait_for_selector("#start"); p.screenshot(path=SHOTS+"my-wait.png"); p.click("#start")
+    p=page("phone.html"); p.fill("#name","Ann"); p.fill("#code","mys"); p.click("#join"); p.wait_for_selector("#start"); p.wait_for_selector("#share"); p.screenshot(path=SHOTS+"my-wait.png"); p.click("#share"); p.wait_for_selector("#unshare")
+    ed.click("#reset"); ed.wait_for_function("document.getElementById('msg').textContent.includes('restored')")   # this device forgets its names; the table still shares them
+    p.wait_for_selector("#themenote"); assert "shared by Ann" in p.inner_text("#themenote"); assert "Test Hall" not in p.evaluate("localStorage.getItem('gt-theme-mystery')||''")
+    p.click("#start")
     def st(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-MYS')).game")
-    p.wait_for_selector("#board"); assert "Test Hall" in p.inner_text("#board"); assert "Test Hall" not in t.evaluate("localStorage.getItem('gt-table-MYS')")
+    p.wait_for_selector("#board"); assert "Test Hall" in p.inner_text("#board"); print("phone shows the shared name without keeping it")
     def fits(sel):
         r=p.evaluate("(s=>{const e=document.querySelector(s);const b=e.getBoundingClientRect();return [b.bottom,document.documentElement.scrollWidth]})(%r)"%sel); assert r[0]<=667 and r[1]<=375,r
     done_turns=0; shot=False

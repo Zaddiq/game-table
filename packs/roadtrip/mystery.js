@@ -12,7 +12,7 @@ const cat=c=>c<6?0:c<12?1:2, rows=[[0,6],[6,12],[12,21]];
 const dist=(a,b)=>STEP*(Math.abs(Math.floor(a/3)-Math.floor(b/3))+Math.abs(a%3-b%3));
 const G={id:"mystery",name:"Manor Mystery",maxPlayers:6,NS,NW,NR,PASS,START,dist};
 G.reach=(room,roll)=>Array.from({length:NR},(_,i)=>i).filter(i=>dist(room,i)<=roll);
-G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{cpus:2},p:[],sol:[0,6,12],open:[],pos:START.slice(),moved:[],turn:0,stage:"roll",roll:null,sug:null,seen:[],shown:{},sure:[],ev:[],winner:null,turns:0});
+G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{cpus:2,names:1},theme:null,themeBy:null,p:[],sol:[0,6,12],open:[],pos:START.slice(),moved:[],turn:0,stage:"roll",roll:null,sug:null,seen:[],shown:{},sure:[],ev:[],winner:null,turns:0});
 const ev=(g,e)=>{ g.ev=g.ev.concat([e]).slice(-10); };
 G.start=(g,people,rng)=>{
   rng=rng||rnd; if(g.phase==="playing"||!people.length) return false;
@@ -81,11 +81,17 @@ G.think=g=>{
 (root.Games=root.Games||{}).mystery=G;
 /* ---------------- screens ---------------- */
 const T={}, COL=["#d14b4b","#e0a32e","#4aa66a","#3b8fd6","#9a5bd0","#e0e0e0"];
-const names=()=>root.Theme?root.Theme.get("mystery"):{title:"Manor Mystery",suspects:["S1","S2","S3","S4","S5","S6"],weapons:["W1","W2","W3","W4","W5","W6"],rooms:["R1","R2","R3","R4","R5","R6","R7","R8","R9"]};
+/* which names this screen uses: the table's safe mode (original names), names the table's owner shared for this session, or this device's own private names */
+let CUR=null; const setCur=v=>{ CUR=v&&v.safe?"safe":v&&v.theme?v.theme:null; };
+const names=()=>{ const T=root.Theme; if(!T) return {title:"Manor Mystery",suspects:["S1","S2","S3","S4","S5","S6"],weapons:["W1","W2","W3","W4","W5","W6"],rooms:["R1","R2","R3","R4","R5","R6","R7","R8","R9"]};
+  if(CUR==="safe") return T.defaultsOf("mystery"); if(CUR) return T.build("mystery",CUR)||T.defaultsOf("mystery"); return T.get("mystery"); };
 const nm=c=>{ const N=names(); return c<6?N.suspects[c]:c<12?N.weapons[c-6]:N.rooms[c-12]; };
 const room=i=>names().rooms[i];
 T.command=(t,id,c,people)=>{
   const g=t.game; if(!people.slice(0,6).some(p=>p.id===id)||c.n!==g.n) return false;
+  if(c.a==="theme"){ /* only the first player (the table's owner) can share names, and only plain names go through */
+    if(people[0].id!==id) return false; if(c.t===null){ g.theme=null; g.themeBy=null; g.n++; return true; }
+    const th=root.Theme&&root.Theme.build("mystery",c.t); if(!th) return false; g.theme=th; g.themeBy=people[0].name; g.n++; return true; }
   if(c.a==="start") return G.start(g,people);
   const seat=g.p.findIndex(p=>p.id===id); if(seat<0) return false;
   switch(c.a){ case"roll":return G.roll(g,seat); case"move":return G.move(g,seat,c.room); case"sug":return G.suggest(g,seat,c.s,c.w); case"show":return G.show(g,seat,c.card); case"acc":return G.accuse(g,seat,c.s,c.w,c.r); case"end":return G.end(g,seat); }
@@ -93,7 +99,7 @@ T.command=(t,id,c,people)=>{
 };
 T.main={label:t=>t.game.phase==="done"?"New game":"Deal the cards",quiet:true,onPhone:()=>true,can:(t,people)=>t.game.phase!=="playing"&&people.length>0,run:(t,people)=>G.start(t.game,people),auto:()=>false};
 T.skip={label:"Let the computer take this seat",confirm:"Hand this player's seat to the computer?",can:t=>t.game.phase==="playing"&&!isCpu(t.game.p[t.game.sug?t.game.sug.ask:t.game.turn].id),run:t=>G.takeOver(t.game,t.game.sug?t.game.sug.ask:t.game.turn)};
-T.view=(t,people)=>{ const g=t.game; return {game:"mystery",n:g.n,phase:g.phase,stage:g.stage,roll:g.roll,turn:g.turn===null||!g.p[g.turn]?null:g.p[g.turn].id,asking:g.sug?g.p[g.sug.ask].id:null,cpus:g.opts.cpus,
+T.view=(t,people)=>{ const g=t.game; return {game:"mystery",safe:g.opts.names===0,theme:g.opts.names===0?null:g.theme,themeBy:g.themeBy,n:g.n,phase:g.phase,stage:g.stage,roll:g.roll,turn:g.turn===null||!g.p[g.turn]?null:g.p[g.turn].id,asking:g.sug?g.p[g.sug.ask].id:null,cpus:g.opts.cpus,
   p:g.p.map(p=>({id:p.id,name:p.name,count:p.hand.length,alive:p.alive})),pos:g.pos,moved:g.moved,open:g.open,ev:g.ev,winner:g.winner,sol:g.phase==="done"?g.sol:null,seats:people.slice(0,6).map(p=>({id:p.id,name:p.name}))}; };
 T.privateView=(t,id)=>{ const g=t.game, seat=g.p.findIndex(p=>p.id===id); if(seat<0) return {n:g.n,in:false};
   return {n:g.n,in:true,seat,hand:g.p[seat].hand,seen:g.seen[seat],must:g.stage==="refute"&&g.sug&&g.sug.ask===seat?g.sug.cards:[]}; };
@@ -108,7 +114,7 @@ function board(v,id,mine,pickable,reach){
   let h='<div class="mboard" id="board">'; for(let i=0;i<NR;i++){ const can=pickable&&reach.includes(i), cur=mine&&v.pos[mine.seat]===i;
     h+=(can?'<button id="room'+i+'" '+cmd({a:"move",room:i,n:v.n}):'<div id="room'+i+'"')+' class="mroom'+(cur?" here":"")+(can?" can":"")+'"><b>'+esc(room(i))+'</b><span>'+tokens(v,i)+'</span>'+(can?"</button>":"</div>"); } return h+"</div>"; }
 const log=(v,k)=>'<ul class="shiplog" id="log">'+v.ev.slice(-k).map(e=>"<li>"+evText(v,e)+"</li>").join("")+'</ul>';
-T.tableHtml=v=>v.phase==="waiting"?'<p>Join on your phones. Find the hidden suspect, weapon and room.</p>':head(v.phase==="done"?(v.winner<0?"Nobody solved it":esc(v.p[v.winner].name)+" solved it!"):esc((v.p.find(p=>p.id===v.turn)||{}).name||"")+"'s turn")+board(v,null,null,false,[])+'<div class="kids">'+v.p.map(p=>'<div class="kid'+(v.turn===p.id?" turn":"")+'"><b>'+esc(p.name)+'</b><span>'+p.count+' cards'+(p.alive?"":" · out")+'</span></div>').join("")+'</div>'+(v.open.length?'<p class="dim">Face up for all: '+v.open.map(c=>esc(nm(c))).join(", ")+'</p>':"")+log(v,6)+(v.sol?'<p id="answer">The answer: <b>'+v.sol.map(c=>esc(nm(c))).join(", ")+'</b></p>':"");
+T.tableHtml=v=>(setCur(v),false)||v.phase==="waiting"?'<p>Join on your phones. Find the hidden suspect, weapon and room.</p>':head(v.phase==="done"?(v.winner<0?"Nobody solved it":esc(v.p[v.winner].name)+" solved it!"):esc((v.p.find(p=>p.id===v.turn)||{}).name||"")+"'s turn")+board(v,null,null,false,[])+'<div class="kids">'+v.p.map(p=>'<div class="kid'+(v.turn===p.id?" turn":"")+'"><b>'+esc(p.name)+'</b><span>'+p.count+' cards'+(p.alive?"":" · out")+'</span></div>').join("")+'</div>'+(v.open.length?'<p class="dim">Face up for all: '+v.open.map(c=>esc(nm(c))).join(", ")+'</p>':"")+log(v,6)+(v.sol?'<p id="answer">The answer: <b>'+v.sol.map(c=>esc(nm(c))).join(", ")+'</b></p>':"");
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?(v.winner<0?"Nobody solved it.":v.p[v.winner].name+" solved it."):((v.p.find(p=>p.id===v.turn)||{}).name||"")+" to play.";
 const chips=(list,sel,key,from,disable)=>'<div class="mpick" data-for="'+key+'">'+list.map((n,i)=>'<button class="mchip'+(sel===from+i?" on":"")+'" data-'+key+'="'+(from+i)+'">'+esc(n)+'</button>').join("")+'</div>';
 function notes(v,mine,ui){
@@ -118,9 +124,15 @@ function notes(v,mine,ui){
   lists[tab].forEach((n,i)=>{ const c=from+i, auto=have[c]; h+='<div class="mrow"><span>'+esc(n)+(auto?' <small>('+esc(auto)+')</small>':"")+'</span>'+(auto?'<b class="mk auto">✗</b>':'<button class="mk" data-mark="'+c+'">'+(sym[mark[c]|0]||"·")+'</button>')+'</div>'; });
   return h+'</div><p class="dim">✗ not it · ? maybe · ✓ it. Cards you hold or were shown are marked for you.</p>';
 }
+const thArg=o=>'data-cmd="'+esc(JSON.stringify(o))+'"';
+function nameBlock(v,id){ const own=v.seats[0]&&v.seats[0].id===id, T=root.Theme; let h="";
+  if(v.safe) return '<p class="dim" id="themenote">Safe mode: the original names for everyone.</p>';
+  if(v.theme) return '<p class="dim" id="themenote">Names shared by '+esc(v.themeBy||"the host")+' for this table only. They are not saved on your device.</p>'+(own?'<button id="unshare" class="plain" '+thArg({a:"theme",t:null,n:v.n})+'>Stop sharing my names</button>':"");
+  if(own&&T&&T.hasCustom("mystery")) h+='<button id="share" class="plain" '+thArg({a:"theme",t:T.exportOne("mystery"),n:v.n})+'>Share my names with this table</button><p class="dim">Everyone at this table sees them, only while the table is open. They are not saved on their devices and cannot be exported from here.</p>';
+  return h+'<p><a href="theme.html" target="_blank" rel="noopener">Change the names (private to this device)</a></p>'; }
 T.phoneHtml=(v,id,ui,mine)=>{
-  const here=v.seats.some(s=>s.id===id), N=names();
-  if(v.phase==="waiting") return head(esc(N.title))+'<p class="dim">One suspect, one weapon and one room are hidden. Roll, move, and suggest in your room; the next player holding one of the three must show you a card privately. Solve it and accuse. 3 to 6 players.</p><p class="dim">At the table: '+v.seats.map(s=>esc(s.name)).join(", ")+'. Computers: '+v.cpus+'.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Deal the cards</button>':'<p>The table is full.</p>')+'<p><a href="theme.html" target="_blank" rel="noopener">Change the names (private to this device)</a></p>';
+  setCur(v); const here=v.seats.some(s=>s.id===id), N=names();
+  if(v.phase==="waiting") return head(esc(N.title))+'<p class="dim">One suspect, one weapon and one room are hidden. Roll, move, and suggest in your room; the next player holding one of the three must show you a card privately. Solve it and accuse. 3 to 6 players.</p><p class="dim">At the table: '+v.seats.map(s=>esc(s.name)).join(", ")+'. Computers: '+v.cpus+'.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Deal the cards</button>':'<p>The table is full.</p>')+nameBlock(v,id);
   const me=v.p.findIndex(p=>p.id===id); if(me<0) return head("Watching")+board(v,null,null,false,[])+log(v,4);
   const ready=mine&&mine.in&&mine.n===v.n, turn=v.turn===id&&v.phase==="playing", asked=v.asking===id&&v.phase==="playing", alive=v.p[me].alive;
   ui.mode=ui.mode||"play";
@@ -147,6 +159,6 @@ T.tap=(d,ui)=>{ if(d.mode) { ui.mode=d.mode; if(d.mode==="accuse"){ ui.s=ui.w=ui
 T.drawn=()=>{};
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>1100; T.bot=t=>G.think(t.game);
 T.newGame=old=>old&&old.v===1&&old.sol&&old.seen?old:G.newGame();
-T.options=[{key:"cpus",label:"Computer players",choices:[["0","none (people only)"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]}];
+T.options=[{key:"cpus",label:"Computer players",choices:[["0","none (people only)"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]},{key:"names",label:"Names",choices:[["1","Shared or private names"],["0","Safe mode (original names for everyone)"]]}];
 G.table=T;
 })(typeof window!=="undefined"?window:globalThis);

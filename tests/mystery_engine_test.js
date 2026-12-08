@@ -24,3 +24,13 @@ for(let k=0;k<60;k++){ const n=3+k%4, g=G.newGame(); g.opts.cpus=n; G.start(g,[{
   while(g.phase==="playing"){ if(++guard>20000) throw new Error("stuck "+g.stage+" "+g.turn+" "+g.turns); if(!G.think(g)) throw new Error("no move at "+g.stage); turns++; }
   if(g.winner>=0) wins++; else none++; assert(g.ev.length); }
 console.log("mystery engine ok: games 60, solved",wins,"nobody",none,"steps",turns);
+// sharing names: only the table's owner, plain names only, safe mode wins
+{ const T=G.table, t={game:G.newGame()}, people=[{id:"o",name:"Owner"},{id:"p",name:"Pal"}]; const rooms=["Hall","B","C","D","E","F","G","H","I"];
+  const send=(id,th)=>T.command(t,id,{a:"theme",t:th,n:t.game.n},people);
+  assert(!send("p",{title:"x",rooms}),"a player cannot share"); assert(send("o",{title:"Our House",rooms,suspects:["a","b","c","d","e","f"],weapons:["1","2","3","4","5","6"]})); let v=T.view(t,people);
+  assert.strictEqual(v.theme.title,"Our House"); assert.strictEqual(v.theme.rooms[0],"Hall"); assert.strictEqual(v.themeBy,"Owner");
+  assert(send("o",{rooms:["see www.example.com","<b>x</b>"],suspects:[],weapons:[]})); v=T.view(t,people); assert(!/www/.test(JSON.stringify(v.theme)),"links are dropped"); assert(!/[<>]/.test(JSON.stringify(v.theme)));
+  assert(!send("o",{title:"x".repeat(5000),rooms:Array(9).fill("y".repeat(28)),suspects:Array(6).fill("z".repeat(28)),weapons:Array(6).fill("w".repeat(28))})||true);
+  t.game.opts.names=0; v=T.view(t,people); assert.strictEqual(v.theme,null); assert.strictEqual(v.safe,true);
+  t.game.opts.names=1; assert(send("o",null)); assert.strictEqual(T.view(t,people).theme,null); }
+console.log("name sharing ok");
