@@ -11,7 +11,7 @@ function command(t,id,c,people){
   const g=t.game, p=seats(people).find(x=>x.id===id);
   { const r=root.Theme&&root.Theme.command(g,"seabattle",id,c,people); if(r!==undefined) return r; }
   if(c.a==="ready") return !!p&&c.round===g.round&&G.ready(g,id,p.name,c.fleet,rnd);
-  if(c.a==="fire") return c.n===g.n&&G.fire(g,id,c.c);
+  if(c.a==="fire") return c.n===g.n&&(Array.isArray(c.cs)?G.salvo(g,id,c.cs):G.fire(g,id,c.c));
   if(c.a==="again"){ if(g.phase!=="over"||c.round!==g.round||!g.sides.includes(id)) return false; G.again(g,true); return true; }
   return false;
 }
@@ -35,6 +35,9 @@ const afloat=side=>SHIPS.length-(side?side.sunk.length:0);
 function news(v,id){
   const l=v.last; if(!l) return "";
   const by=v.sides.find(s=>s.id===l.by), who=l.by===id?"You":esc(by.name);
+  const run=[]; for(let i=v.log.length-1;i>=0&&v.log[i].by===l.by;i--) run.unshift(v.log[i]);
+  if(v.salvo!==1&&run.length>1){ const hits=run.filter(r=>r.hit).length, sunkNames=run.filter(r=>r.sunk).map(r=>esc(N().ships[r.ship]));
+    return who+" fired "+run.length+" shots: "+(hits?hits+" "+(hits===1?"hit":"hits"):esc(N().terms[1]))+(sunkNames.length?", "+esc(N().terms[2])+" "+sunkNames.join(" and ")+"!":"."); }
   return who+" fired at "+G.cellName(l.c)+": "+(l.sunk?esc(N().terms[2])+" "+esc(l.ship>=0?N().ships[l.ship]:l.sunk)+"!":l.hit?esc(N().terms[0]):esc(N().terms[1]));
 }
 function tableHtml(v){
@@ -66,36 +69,63 @@ function phoneHtml(v,id,ui,mine){
   }
   if(!me) return head("Watching")+tableHtml(v);
   const mineMarks=marks(me), turn=v.turn===id, over=v.phase==="over";
-  if(ui.aim!==null&&ui.aim!==undefined&&(!turn||mineMarks(ui.aim))) ui.aim=null;
-  const aim=ui.aim===undefined?null:ui.aim;
+  ui.limit=v.left||1; ui.aims=turn&&!over?(ui.aims||[]).filter(c=>!mineMarks(c)).slice(0,ui.limit):[];
+  const aims=ui.aims, full=aims.length===v.left;
   return head(over?(v.winner===id?"You win!":esc(foe.name)+" wins"):turn?"Your shot":esc(foe.name)+" is aiming")+
     '<p id="news">'+news(v,id)+'&nbsp;</p>'+
     '<p class="dim">'+esc(foe.name)+"\u2019s water · "+afloat(me)+' ships left to sink</p>'+
-    grid("Target","target",c=>mineMarks(c)||{cls:(aim===c?"aim":"")+(over&&foe.fleet.some(f=>f.includes(c))?" ship":""),attrs:over?undefined:turn?'data-aim="'+c+'"':"disabled"})+
+    grid("Target","target",c=>mineMarks(c)||{cls:(aims.includes(c)?"aim":"")+(over&&foe.fleet.some(f=>f.includes(c))?" ship":""),attrs:over?undefined:turn?'data-aim="'+c+'"':"disabled"})+
     (over?'<button id="again" class="wide" '+cmd({a:"again",round:v.round})+'>Play again</button>'
-         :'<button id="fire" class="wide" '+(turn&&aim!==null?cmd({a:"fire",c:aim,n:v.n}):"disabled")+'>'+(aim!==null?"Fire at "+G.cellName(aim):turn?"Pick a square":"Wait")+'</button>')+
-    '<p class="dim">Your water · '+afloat(foe)+' of your ships afloat · wins: you '+me.wins+', '+esc(foe.name)+' '+foe.wins+'</p>'+own(mine,foe);
+         :'<button id="fire" class="wide" '+(turn&&full?cmd({a:"fire",cs:aims,n:v.n}):"disabled")+'>'+(!turn?"Wait":v.left>1?(full?"Fire the salvo!":"Pick "+(v.left-aims.length)+" more square"+(v.left-aims.length===1?"":"s")):(full?"Fire at "+G.cellName(aims[0]):"Pick a square"))+'</button>')+
+    '<p class="dim">Your water · '+afloat(foe)+' of your ships afloat · wins: you '+me.wins+', '+esc(foe.name)+' '+foe.wins+'</p>'+own(mine,foe)+'<button class="plain" id="mute" data-mute="1">Sound: '+(SND.mute?"off":"on")+'</button>';
 }
 function own(mine,foe){
   const used=new Set(mine&&mine.fleet?mine.fleet.flat():[]), m=marks(foe);
   return grid("Your ships","small",c=>{ const x=m(c); return x?{cls:x.cls+(used.has(c)?" ship":""),text:x.text}:{cls:used.has(c)?"ship":""}; });
 }
+/* ---- sound: a cannon, a splash, a POW, a sinking and a short fanfare, made on the spot ---- */
+const SND={ac:null,mute:false};
+try{ SND.mute=localStorage.getItem("gt-sea-mute")==="1"; }catch(e){}
+function unlock(){ try{ if(!SND.ac) SND.ac=new (root.AudioContext||root.webkitAudioContext)(); if(SND.ac.state==="suspended") SND.ac.resume(); }catch(e){} }
+function noise(at,dur,vol,type,f0,f1){ const ac=SND.ac; if(!ac) return; const n=Math.max(1,Math.floor(ac.sampleRate*dur)), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);
+  const s=ac.createBufferSource(), f=ac.createBiquadFilter(), v=ac.createGain(); s.buffer=b; f.type=type; f.frequency.setValueAtTime(f0,at); f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),at+dur); v.gain.value=vol; s.connect(f); f.connect(v); v.connect(ac.destination); s.start(at); }
+function tone(at,f0,f1,dur,vol,type){ const ac=SND.ac; if(!ac) return; const o=ac.createOscillator(), v=ac.createGain(); o.type=type||"sine"; o.frequency.setValueAtTime(f0,at); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),at+dur); v.gain.setValueAtTime(vol,at); v.gain.exponentialRampToValueAtTime(.001,at+dur); o.connect(v); v.connect(ac.destination); o.start(at); o.stop(at+dur+.02); }
+const FX={
+  fire:at=>{ noise(at,.5,.5,"lowpass",1400,120); tone(at,150,40,.45,.5,"sine"); },                              /* the cannon */
+  miss:at=>{ noise(at,.7,.35,"bandpass",2600,500); tone(at+.05,420,160,.25,.08,"sine"); },                          /* a splash */
+  hit:at=>{ noise(at,.45,.7,"lowpass",3000,200); tone(at,220,50,.35,.6,"square"); tone(at,900,300,.12,.25,"sawtooth"); }, /* POW */
+  sunk:at=>{ FX.hit(at); noise(at+.12,1.1,.6,"lowpass",900,60); tone(at+.1,300,35,1,.5,"sawtooth"); },
+  win:at=>{ [523,659,784,1046].forEach((f,i)=>tone(at+i*.14,f,f,.3,.2,"triangle")); },
+  lose:at=>{ [392,330,262,196].forEach((f,i)=>tone(at+i*.2,f,f*.97,.35,.18,"triangle")); }
+};
+/* runs after each phone screen is drawn: plays every shot it has not heard yet, in order (the first draw on a page stays quiet) */
+function drawn(v,id,ui){
+  if(id===null||!v.log) return; const top=v.log.length?v.log[v.log.length-1].k:0;
+  if(ui.heard===undefined){ ui.heard=top; ui.heardRound=v.round; return; }
+  if(ui.heardRound!==v.round){ ui.heardRound=v.round; ui.heard=top; ui.endPlayed=false; }
+  const fresh=v.log.filter(r=>r.k>ui.heard); ui.heard=top;
+  if(SND.mute) return; unlock(); const ac=SND.ac; if(!ac||ac.state!=="running") return; let at=ac.currentTime+.05;
+  for(const r of fresh){ FX.fire(at); const kind=r.sunk?"sunk":r.hit?"hit":"miss"; FX[kind](at+.55); at+=.95; }
+  if(v.phase==="over"&&!ui.endPlayed){ ui.endPlayed=true; FX[v.winner===id?"win":"lose"](at+.4); }
+}
 /* taps that only change this phone's screen */
 function tap(d,ui){
+  unlock();
   if(d.put!==undefined){ const i=+d.ship; ui.fleet[i]=G.span(+d.put,SHIPS[i][1],ui.down); ui.pick=null; }
   else if(d.lift!==undefined){ const i=ui.fleet.findIndex(f=>f&&f.includes(+d.lift)); if(i>=0){ ui.fleet[i]=null; ui.pick=i; } }
   else if(d.turn) ui.down=!ui.down;
   else if(d.auto) ui.fleet=G.scatter(rnd,ui.fleet.every(f=>f)?null:ui.fleet);
   else if(d.wipe){ ui.fleet=SHIPS.map(()=>null); ui.pick=null; }
-  else if(d.aim!==undefined) ui.aim=+d.aim;
+  else if(d.aim!==undefined){ unlock(); const c=+d.aim; ui.aims=ui.aims||[]; const k=ui.aims.indexOf(c); if(k>=0) ui.aims.splice(k,1); else if(ui.aims.length<(ui.limit||1)) ui.aims.push(c); else if((ui.limit||1)===1) ui.aims=[c]; }
+  else if(d.mute){ SND.mute=!SND.mute; try{ localStorage.setItem("gt-sea-mute",SND.mute?"1":"0"); }catch(e){} }
 }
-function answered(c,ok,ui){ if(c.a==="fire") ui.aim=null; }
+function answered(c,ok,ui){ if(c.a==="fire") ui.aims=[]; }
 /* playing alone: the computer takes the other side. Returns true if it did something. */
 function bot(t){
   const g=t.game, CPU="cpu";
   if(g.phase==="setup"&&g.sides.some(s=>s!==CPU&&g.fleets[s])&&!g.fleets[CPU]) return G.ready(g,CPU,"Computer",G.scatter(rnd),rnd);
   return g.phase==="playing"&&g.turn===CPU&&G.fire(g,CPU,G.aim(g,CPU,rnd));
 }
-G.table={bot,autoLabel:null,next:"",newGame:old=>old&&old.v===1&&old.fleets?Object.assign(old,{opts:old.opts||{names:1}}):G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,answered,options:root.Theme?[root.Theme.NAMES_OPTION]:[],
+G.table={drawn,bot,autoLabel:null,next:"",newGame:old=>old&&old.v===1&&old.fleets?Object.assign(old,{opts:Object.assign({names:1,salvo:1},old.opts)}):G.newGame(),command,main,skip,view,privateView,tableHtml,status,phoneHtml,tap,answered,options:(root.Theme?[root.Theme.NAMES_OPTION]:[]).concat([{key:"salvo",label:"Shots per turn",choices:[["1","One shot (classic)"],["5","Salvo: 5 shots"],["0","Salvo: one shot per ship you have afloat"]]}]),
   leave:()=>true};
 })(typeof window!=="undefined"?window:globalThis);

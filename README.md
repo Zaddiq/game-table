@@ -10,7 +10,7 @@ A tablet hosts, players join on their phones. Plain HTML and JavaScript, no buil
 - Try it without Firebase: add `?net=mem` and use several tabs of one browser
 - Test: `python3 tests/table_test.py`
 
-- Sea Battle (`packs/roadtrip`): two players, 10x10, ships of 5, 4, 3, 3 and 2, one shot a turn. Needs an internet connection; an offline version is on hold.
+- Sea Battle (`packs/roadtrip`): two players, 10x10, ships of 5, 4, 3, 3 and 2, one shot a turn by default, or a *Shots per turn* table option: a 5-shot salvo, or one shot per ship you still have afloat (pick the squares, then Fire). Sound effects (cannon, splash, hit, sinking, fanfare) play on each phone, with a Sound on/off button. Needs an internet connection; an offline version is on hold.
 
 - Yacht Sea Dice: 1 to 6 players, 13 boxes, 35 bonus at 63 on top, 100 for each extra Yacht (joker rules). Its name is set in `packs.js`. Test: `python3 tests/yacht_test.py`
 
@@ -54,3 +54,4 @@ Uses the same Firebase project and database rules as the melee project; rooms he
 - Craps: 8 seats, phone screen drawn as one end of a table (or plain buttons), pass, don't pass, come, don't come, 3-4-5x odds (lay up to 6x), place 4/5/6/8/9/10, field (2 pays double, 12 triple). Place bets and come odds are off on the come-out. Winnings round down to whole dollars. The shooter rolls from their phone.
 
 Not yet: hardways and proposition bets, buy/lay bets, insurance, surrender. Then dominoes 42.
+- Sea Battle salvo and sound tests: `node tests/seabattle_salvo_test.js` and `python3 tests/seabattle_sound_test.py`
