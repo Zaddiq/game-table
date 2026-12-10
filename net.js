@@ -48,6 +48,8 @@ function memBackend(){
   const getIn=(t,ps)=>{ for(const k of ps){ if(t==null||typeof t!=="object") return null; t=t[k]; } return t===undefined?null:t; };
   const setIn=(t,ps,v)=>{ if(!ps.length) return v==null?{}:v; let o=t; for(let i=0;i<ps.length-1;i++){ if(o[ps[i]]==null||typeof o[ps[i]]!=="object") o[ps[i]]={}; o=o[ps[i]]; } if(v==null) delete o[ps[ps.length-1]]; else o[ps[ps.length-1]]=v; return t; };
   const clone=v=>v==null?null:JSON.parse(JSON.stringify(v));
+  /* two tabs must not overwrite each other's writes (the real database is atomic per path; localStorage is not) */
+  const locked=f=>navigator.locks?navigator.locks.request("gt-netmem",f):Promise.resolve().then(f);
   const fire=()=>{ const t=load(); for(const s of [...subs]){ const v=clone(getIn(t,s.ps)), j=JSON.stringify(v); if(j!==s.last){ s.last=j; s.cb(v); } } };
   window.addEventListener("storage",e=>{ if(e.key===K) fire(); });
   window.addEventListener("pagehide",()=>{ for(const d of disc){ const t=load(); setIn(t,d.ps,d.v); save(t); } });
@@ -55,11 +57,11 @@ function memBackend(){
     kind:"mem", uid,
     async init(){ this.uid=uid; },
     async get(p){ return clone(getIn(load(),parts(p))); },
-    async set(p,v){ const t=load(); setIn(t,parts(p),clone(v)); save(t); fire(); },
+    async set(p,v){ await locked(()=>{ const t=load(); setIn(t,parts(p),clone(v)); save(t); }); fire(); },
     async update(p,v){ for(const k of Object.keys(v)) await this.set(p+"/"+k,v[k]); },
     async remove(p){ await this.set(p,null); },
     on(p,cb){ const s={ps:parts(p),cb,last:undefined}; subs.add(s); setTimeout(()=>{ const v=clone(getIn(load(),s.ps)); s.last=JSON.stringify(v); cb(v); },0); return ()=>subs.delete(s); },
-    async create(p,v){ const t=load(); if(getIn(t,parts(p))!=null) return false; setIn(t,parts(p),clone(v)); save(t); fire(); return true; },
+    async create(p,v){ const ok=await locked(()=>{ const t=load(); if(getIn(t,parts(p))!=null) return false; setIn(t,parts(p),clone(v)); save(t); return true; }); if(ok) fire(); return ok; },
     onDisc(p,v){ disc.push({ps:parts(p),v:clone(v)}); },
     cancelDisc(p){ const k=parts(p).join("/"); for(let i=disc.length-1;i>=0;i--) if(disc[i].ps.join("/")===k) disc.splice(i,1); }
   };

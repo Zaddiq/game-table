@@ -82,6 +82,7 @@ async function open(){
     else { await Net.start(); code=await Net.openRoom($("code").value); store.set("gt-host-code",code); }
     t=Object.assign({games:{},seen:{},ok:{}},store.get("gt-table-"+code));
     start(id); keep();
+    if(!SOLO&&!MINE){ try{ QR.draw($("qrsmall"),joinUrl(),150); $("qrmt").textContent=code; $("qrmini").hidden=false; }catch(e){} }
     $("tn").textContent=code; $("setup").hidden=true; $("game").hidden=false; shown={};
     if(SOLO){ $("settingsname").textContent="Settings"; keep(); sync(); }
     else if(MINE){ $("settingsname").textContent="Host settings · table "+code; stayAwake(); }
@@ -110,8 +111,15 @@ if(MINE){   /* your own hand or felt on top, the shared view and the host's cont
 if(SOLO){   /* no table name, nobody else to list */
   document.title="Game Table: Play by myself"; $("setuptitle").textContent="Play by myself";
   $("mine").hidden=$("codebox").hidden=$("others").hidden=$("who").hidden=true; $("open").textContent="Play";
-  $("close").textContent="Reset everything";
+  $("close").textContent="Reset everything"; $("showqr").hidden=true;
 }
+/* a QR code for the join page: scan it with a phone camera to open phone.html with this table's name already typed in */
+function joinUrl(){ const u=new URL("phone.html",location.href); u.search="?code="+encodeURIComponent(code)+(/[?&]net=mem\b/.test(location.search)?"&net=mem":""); u.hash=""; return u.href; }
+$("showqr").onclick=()=>{ if(!code||SOLO) return; const url=joinUrl(); try{ QR.draw($("qrcanvas"),url,Math.min(560,Math.floor(Math.min(innerWidth,innerHeight)*0.8))); }catch(e){ return fail(e); } $("qrtable").textContent=code; $("qrurl").textContent=url; $("qrbig").hidden=false; };
+$("qrclose").onclick=$("qrbig").onclick=e=>{ if(e.target===$("qrbig")||e.target===$("qrclose")) $("qrbig").hidden=true; };
+$("tomenu").onclick=async()=>{ if(!SOLO&&!confirm("Go back to the menu? This table closes and phones are disconnected.")) return; const c=code; toSetup(); try{ if(!SOLO&&c) await Net.closeRoom(c); }catch(e){} location.href="index.html"+(/[?&]net=mem\b/.test(location.search)?"?net=mem":""); };
+$("menulink").href+=/[?&]net=mem\b/.test(location.search)?"?net=mem":"";
+$("qrmini").onclick=()=>$("showqr").onclick();
 $("main").onclick=runMain;
 window.TableSync=()=>{ if(t&&G) sync(); };   /* a game that finishes something later (a stream, a download) asks for a redraw */
 $("board").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b&&!b.disabled&&G&&G.table.boardTap) G.table.boardTap(b.dataset,{t,code,kick:id=>Net.kick(code,id).catch(fail)}); });

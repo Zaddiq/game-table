@@ -5,7 +5,7 @@
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ICE=()=>root.PRESENT_ICE||[{urls:"stun:stun.l.google.com:19302"}];   /* add a TURN server in firebase-config.js (PRESENT_ICE) if phones on mobile data cannot connect */
 const G={id:"present",name:"Present: share your screen and voice",maxPlayers:12};
-const R={live:false,blank:false,mute:false,stream:null,src:null,ac:null,mixTrack:null,pcs:{},people:[],err:"",starting:false,prevOn:{}};
+const R={live:false,blank:false,mute:false,stream:null,src:null,ac:null,mixTrack:null,pcs:{},people:[],err:"",starting:false,last:{}};
 const sync=()=>{ if(root.TableSync) root.TableSync(); };
 const gathered=(pc,ms)=>new Promise(ok=>{ if(pc.iceGatheringState==="complete") return ok(); const f=()=>{ if(pc.iceGatheringState==="complete"){ pc.removeEventListener("icegatheringstatechange",f); ok(); } }; pc.addEventListener("icegatheringstatechange",f); setTimeout(ok,ms); });
 const rid=()=>Math.random().toString(36).slice(2,10);
@@ -71,7 +71,8 @@ T.main={label:t=>R.live?"Stop sharing":(R.starting?"Choose a window…":"Share s
   run:t=>{ if(R.live){ stopShare(); return false; } startShare(t); return false; }};
 T.view=(t,people)=>{
   R.people=people;
-  for(const p of people){ if(p.on&&R.prevOn[p.id]===false&&t.game.admitted[p.id]&&R.live) offerFor(p.id); R.prevOn[p.id]=p.on; }   /* a phone that came back gets a fresh offer */
+  /* every admitted phone that is here while sharing has an offer; one that dropped out and came back gets a fresh one (at most one try every 3 seconds) */
+  for(const p of people) if(R.live&&t.game.admitted[p.id]&&!R.pcs[p.id]&&Date.now()-(R.last[p.id]||0)>3000){ R.last[p.id]=Date.now(); offerFor(p.id); }
   for(const id of Object.keys(R.pcs)) if(!people.some(p=>p.id===id)||!t.game.admitted[id]) closeOne(id);
   return {game:"present",live:R.live,blank:R.blank,mute:R.mute,err:R.err,people:people.map(p=>({id:p.id,name:p.name,on:p.on,st:stateOf(t,p.id)}))};
 };
@@ -125,15 +126,18 @@ T.drawn=(v,id,ui,mine,el)=>{
   const pc=new RTCPeerConnection({iceServers:ICE()}); ui.pc=pc; ui.conn="new";
   pc.ontrack=e=>{ if(ui.pc===pc){ ui.vid.srcObject=e.streams[0]; ui.vid.play().catch(()=>{}); } };
   pc.onconnectionstatechange=()=>{ if(ui.pc!==pc) return; ui.conn=pc.connectionState; const s=document.getElementById("status"); if(s&&s.tagName==="P") s.textContent=ui.conn==="connected"?"Watching live.":"Connecting…"; if(ui.conn==="failed"||ui.conn==="disconnected"){ const st=document.getElementById("status"); if(st) st.textContent="Connection lost. Tap Reconnect."; } };
+  const press=cmd=>{ const b=document.createElement("button"); b.hidden=true; b.dataset.cmd=JSON.stringify(cmd); el.appendChild(b); b.click(); b.remove(); };   /* goes out like any button press */
+  setTimeout(()=>{ if(ui.pc===pc&&pc.connectionState!=="connected"&&ui.tried!==o.id){ ui.tried=o.id; press({a:"again"}); } },12000);   /* one automatic second try */
   (async()=>{
     try{
       await pc.setRemoteDescription({type:"offer",sdp:o.sdp}); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc,3000);
       if(ui.pc!==pc) return;
-      const b=document.createElement("button"); b.hidden=true; b.dataset.cmd=JSON.stringify({a:"answer",o:o.id,sdp:pc.localDescription.sdp}); el.appendChild(b); b.click(); b.remove();   /* goes out like any button press */
+      press({a:"answer",o:o.id,sdp:pc.localDescription.sdp});
     }catch(e){ const s=document.getElementById("status"); if(s) s.textContent="Could not connect: "+(e.message||e); }
   })();
 };
 T.options=[];
 G.table=T;
+root.PresentState=()=>Object.fromEntries(Object.entries(R.pcs).map(([k,e])=>[k.slice(-4),[e.pc.connectionState,e.pc.signalingState,!!e.offer]]));   /* for tests and troubleshooting */
 (root.Games=root.Games||{}).present=G;
 })(typeof window!=="undefined"?window:globalThis);

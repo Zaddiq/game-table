@@ -5,8 +5,9 @@
 <div id="mine" hidden><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="nickname"></div>
 <div id="codebox"><label for="code">Table name (your passcode)</label><input id="code" maxlength="12" autocapitalize="characters" autocomplete="off"></div>
 <p><label>Game <select id="pick"></select></label></p>
-<button id="open">Open the table</button></section>
+<button id="open">Open the table</button> <a class="btn plain" id="menulink" href="index.html">Menu</a></section>
 <section id="game" hidden><h1 id="title"><span id="gname"></span> · table <span id="tn"></span></h1>
+<div id="qrmini" hidden title="Tap to enlarge"><canvas id="qrsmall"></canvas><p>Scan to join<br><b id="qrmt"></b></p></div>
 <p class="dim" id="who"></p>
 <div id="player" hidden><div id="screen"></div><div id="extra"></div></div>
 <div id="board"></div>
@@ -17,9 +18,10 @@
 <div class="row" id="autorow"><label><input type="checkbox" id="auto"> <span id="autolabel"></span></label><label>Pause <select id="wait"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option></select></label></div>
 <div class="row" id="opts"></div>
 <p><b id="footer"></b></p>
-<div class="row"><button id="change" class="plain">Change game</button><button id="close" class="plain">Close table</button></div>
+<div class="row"><button id="showqr" class="plain">Show join QR code</button><button id="change" class="plain">Change game</button><button id="tomenu" class="plain">Menu</button><button id="close" class="plain">Close table</button></div>
 </details>
 </section>
 <p id="err" role="alert"></p></main>
-<script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="packs.js"></script><script src="host.js"></script>
+<div id="qrbig" hidden role="dialog" aria-label="Join code"><div class="qrcard"><canvas id="qrcanvas"></canvas><p class="qrname">Table <b id="qrtable"></b></p><p class="qrurl" id="qrurl"></p><button id="qrclose">Close</button></div></div>
+<script src="qr.js"></script><script src="firebase-config.js"></script><script src="net.js"></script><script src="cards.js"></script><script src="packs.js"></script><script src="host.js"></script>
 </html>

@@ -13,8 +13,12 @@ window.__presentSource=async()=>{const c=document.createElement('canvas');c.widt
  const v=c.captureStream(15).getVideoTracks()[0];const ac=new AudioContext(),o=ac.createOscillator(),d=ac.createMediaStreamDestination();o.connect(d);o.start();
  return {video:v,audios:[d.stream]};};"""
 PHONE="window.PRESENT_ICE=[];"
+def vid(page,host,label,timeout=20000):
+    try: page.wait_for_function("(()=>{const v=document.querySelector('.pvwrap video');return v&&v.videoWidth>0})()",timeout=timeout)
+    except Exception:
+        print("DBG",label,page.inner_text("#screen")[:60].replace("\n"," "),page.evaluate("(()=>{const v=document.querySelector('.pvwrap video');return v?[v.videoWidth,v.paused,v.readyState]:null})()"),host.evaluate("PresentState()"),repr(host.inner_text("#board")[:260]),repr(page.inner_text("#err")),page.evaluate("JSON.stringify(Object.keys(JSON.parse(localStorage.getItem(\"gt-netmem-tree\")).rooms.GT_MEETX.cmd||{}))")); raise
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); ctx=b.new_context(viewport={"width":900,"height":700}); errors=[]
+    b=pw.chromium.launch(args=["--autoplay-policy=no-user-gesture-required","--disable-features=WebRtcHideLocalIpsWithMdns"]); ctx=b.new_context(viewport={"width":900,"height":700}); errors=[]
     host=ctx.new_page(); host.add_init_script(FAKE); host.on("pageerror",lambda e:errors.append("host "+str(e)))
     host.goto(URL+"table.html?net=mem"); host.fill("#code","MEETX"); host.select_option("#pick","present"); host.click("#open"); host.wait_for_selector("#game:visible")
     def phone(name):
@@ -25,7 +29,9 @@ with sync_playwright() as pw:
     a.wait_for_selector("text=let you in")
     host.click("#main"); host.wait_for_selector("text=Sharing live")
     host.locator(".prrow",has_text="Ann").get_by_role("button",name="Let in").click()
-    a.wait_for_function("(()=>{const v=document.querySelector('.pvwrap video');return v&&v.videoWidth>0&&!v.paused})()",timeout=20000)
+    try: a.wait_for_function("(()=>{const v=document.querySelector('.pvwrap video');return v&&v.videoWidth>0&&!v.paused})()",timeout=20000)
+    except Exception:
+        print("DBG phone:",a.inner_text("#screen"),a.evaluate("(()=>{const v=document.querySelector('.pvwrap video');return v?[v.videoWidth,v.paused,v.readyState,!!v.srcObject,v.srcObject&&v.srcObject.getTracks().map(t=>t.kind+t.readyState)]:null})()"),"HOST:",host.inner_text("#board")[:200]); raise
     host.wait_for_selector(".prrow:has-text('Ann') >> text=watching",timeout=10000)
     # the stranger never sees the picture or the offer
     assert s.locator(".pvwrap:visible").count()==0 and "let you in" in s.inner_text("#screen")
@@ -39,12 +45,12 @@ with sync_playwright() as pw:
     a.click("#snd"); assert a.evaluate("document.querySelector('.pvwrap video').muted")==False
     # a late joiner admitted while live connects; remove kicks
     c=phone("Cy"); host.wait_for_selector("text=Cy"); host.locator(".prrow",has_text="Cy").get_by_role("button",name="Let in").click()
-    c.wait_for_function("(()=>{const v=document.querySelector('.pvwrap video');return v&&v.videoWidth>0})()",timeout=20000)
+    vid(c,host,"cy")
     host.locator(".prrow",has_text="Cy").get_by_role("button",name="Remove").click(); c.wait_for_selector("text=no longer at the table",timeout=8000)
     # stop sharing: phones go back to waiting and the video hides
     host.click("#main"); a.wait_for_selector("text=Waiting for the presenter to start sharing",timeout=8000); assert a.locator(".pvwrap:visible").count()==0
     # share again: a fresh offer reaches the admitted phone without being asked again
-    host.click("#main"); a.wait_for_function("(()=>{const v=document.querySelector('.pvwrap video');return v&&v.videoWidth>0&&!v.paused})()",timeout=20000)
+    host.click("#main"); vid(a,host,"again")
     # the phone's reply button must not exist for an unadmitted phone: its command is refused
     assert not errors, errors
     print("present ok")

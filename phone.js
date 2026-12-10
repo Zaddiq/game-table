@@ -40,10 +40,12 @@ async function join(){
   $("join").disabled=false;
 }
 $("name").value=store.get("gt-name")||""; $("code").value=store.get("gt-code")||"";
+{ const q=Net.clean(new URLSearchParams(location.search).get("code")); if(q){ $("code").value=q; if(!$("name").value) $("name").focus(); } }   /* a scanned QR code brings the table name along */
 $("join").onclick=join;
 /* a button either asks the tablet for something (data-cmd) or only changes this screen (the game's tap) */
 const press=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.cmd) return send(JSON.parse(b.dataset.cmd)); const G=pub&&Games[pub.game]; if(G&&G.table.tap){ G.table.tap(b.dataset,ui); render(); } };
 $("screen").onclick=$("extra").onclick=press;
+$("tomenu").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){} location.href="index.html"+(/[?&]net=mem\b/.test(location.search)?"?net=mem":""); };
 $("leave").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){ fail(e); } };
 /* a phone that slept or lost signal sits back down when it wakes */
 const back=()=>{ if(!document.hidden&&!$("game").hidden) Net.joinRoom(code,$("name").value.trim()).catch(fail); };
