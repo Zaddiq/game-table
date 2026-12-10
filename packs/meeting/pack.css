@@ -1,0 +1,4 @@
+.pr h2{margin:.2em 0}.pr .prrow{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 8px;margin:4px 0;background:rgba(255,255,255,.07);border-radius:8px}
+.pr .prrow b{flex:1}.pr .prrow button{margin-left:4px}.pr .prctl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pvwrap{position:relative;background:#000;border-radius:8px;overflow:hidden;margin:6px 0}.pvwrap video{width:100%;max-height:70vh;display:block;background:#000;object-fit:contain}
+.pvmark{position:absolute;font-size:11px;color:rgba(255,255,255,.35);text-shadow:0 0 2px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}

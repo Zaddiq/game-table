@@ -13,7 +13,9 @@ const list=[
   {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","sfx.js","grid.js","grid-table.js","patrol.js","patrol-table.js"],
    games:[{id:"grid",name:"Grid Command"},{id:"patrol",name:"Star Patrol"}]},
   {id:"arcade",name:"Arcade games",css:["pack.css"],js:["pack.js","tanks.js","tanks-table.js"],
-   games:[{id:"tanks",name:"Tank Duel"}]}
+   games:[{id:"tanks",name:"Tank Duel"}]},
+  {id:"meeting",name:"Meeting",css:["pack.css"],js:["pack.js","present.js"],
+   games:[{id:"present",name:"Present: share your screen and voice"}]}
 ];
 const loading={}, done={};
 const of=game=>list.find(p=>p.games.some(g=>g.id===game));

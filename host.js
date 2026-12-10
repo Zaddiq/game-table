@@ -93,7 +93,7 @@ async function open(){
   }catch(e){ fail(e); }
   $("open").disabled=false;
 }
-function toSetup(){ if(lock){ lock.release().catch(()=>{}); lock=null; } stopTimer(); clearTimeout(thinking); thinking=null; offs.forEach(f=>f()); offs=[]; $("game").hidden=true; $("setup").hidden=false; }
+function toSetup(){ if(G&&G.table.stop) G.table.stop(); if(lock){ lock.release().catch(()=>{}); lock=null; } stopTimer(); clearTimeout(thinking); thinking=null; offs.forEach(f=>f()); offs=[]; $("game").hidden=true; $("setup").hidden=false; }
 $("code").value=store.get("gt-host-code")||"";
 $("pick").innerHTML=Packs.list.map(p=>'<optgroup label="'+p.name+'">'+p.games.map(g=>'<option value="'+g.id+'">'+g.name+'</option>').join("")+'</optgroup>').join("");
 if(Packs.of(store.get("gt-pick"))) $("pick").value=store.get("gt-pick");
@@ -113,6 +113,8 @@ if(SOLO){   /* no table name, nobody else to list */
   $("close").textContent="Reset everything";
 }
 $("main").onclick=runMain;
+window.TableSync=()=>{ if(t&&G) sync(); };   /* a game that finishes something later (a stream, a download) asks for a redraw */
+$("board").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b&&!b.disabled&&G&&G.table.boardTap) G.table.boardTap(b.dataset,{t,code,kick:id=>Net.kick(code,id).catch(fail)}); });
 $("skip").onclick=()=>{ const K=G.table.skip; if(K.confirm&&!confirm(K.confirm)) return; if(K.run(t)){ keep(); sync(); } };
 $("auto").onchange=$("wait").onchange=()=>{ store.set("gt-auto",$("auto").checked); store.set("gt-wait",$("wait").value); stopTimer(); sync(); };
 $("opts").onchange=e=>{ const d=e.target.dataset;
