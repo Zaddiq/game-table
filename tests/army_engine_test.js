@@ -40,3 +40,7 @@ for(let i=0;i<30;i++){ const g=G.newGame(); G.start(g,[{id:"a",name:"A"}],rnd); 
   wins[g.winner===null?2:g.winner]++; total+=g.moves; }
 console.log("red",wins[0],"blue",wins[1],"draws",wins[2],"average moves",Math.round(total/30));
 console.log("army engine ok");
+// saved setups: the same ranks load for either colour, wrong counts are refused
+{ const g=G.newGame(); G.start(g,[{id:"a",name:"A"},{id:"b",name:"B"}],rnd); const r=G.ownOrder(0).map(i=>g.board[i].k);
+  A(G.loadSetup(g,1,r)); A.deepStrictEqual(G.ownOrder(1).map(i=>g.board[i].k),r); A.strictEqual(g.board[0].k,r[0]); A.strictEqual(g.board[99].k,r[0]);
+  A(!G.loadSetup(g,0,r.slice(0,39).concat([G.FLAG]))); console.log("saved setups ok"); }

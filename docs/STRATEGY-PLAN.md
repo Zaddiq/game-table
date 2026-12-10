@@ -8,7 +8,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 ## Hidden Army (classic Stratego rules)
 - [x] 1. Engine `packs/strategy/army.js`: 10x10 board with two lakes, 40 pieces a side, random setup, legal moves (scouts run straight lines), battles, bombs, spy beats marshal, flag capture, no-move loss, two-square rule, simple computer player. Test: `node tests/army_engine_test.js`
 - [x] 2. Screens: setup phase on the phone (tap two of your pieces to swap them, Random button, Ready), tablet shows the board with hidden pieces, phone shows your own ranks only (`privateView`), tap piece then square to move, battle reveal note. Add pack to `packs.js`. Test: `python3 tests/army_test.py`
-- [ ] 3. Polish: last battle animation, captured-piece tray, saved setups on the phone (localStorage), computer that remembers revealed ranks.
+- [x] 3. Polish: battle square flashes, lost-pieces line, Save this setup / Use saved setup on the phone (localStorage `gt-army-setup`), computer avoids shuffling. Later idea: a smarter computer (cpu vs cpu still draws about a third of games at 2000 moves).
 
 ## Fiefdom (Feudal, 1967 3M rules)
 - [ ] 4. Rules summary written into this file (board 24x24 from four 12x12 quarters, mountains/rough/castle, pieces: king, prince, duke, 2 knights, 2 sergeants, 4 squires? check, archer, pikemen..., moves, capture by displacement, win by taking both royals or the castle). Confirm piece list and moves against a rules source before coding.

@@ -19,7 +19,10 @@ with sync_playwright() as pw:
     k60,k61=g["board"][60]["k"],g["board"][61]["k"]
     p.click("#q60"); p.wait_for_timeout(150); p.click("#q61"); p.wait_for_timeout(400)
     g=st(); assert g["board"][60]["k"]==k61 and g["board"][61]["k"]==k60,"swap"
-    p.click("#shuffle"); p.wait_for_timeout(300); p.screenshot(path=SHOTS+"army-setup.png")
+    p.click("#save"); p.wait_for_selector("#load"); saved=[st()["board"][i]["k"] for i in range(99,59,-1)]
+    p.click("#shuffle"); p.wait_for_timeout(300); p.click("#load"); p.wait_for_timeout(300)
+    assert [st()["board"][i]["k"] for i in range(99,59,-1)]==saved,"saved setup comes back"
+    p.screenshot(path=SHOTS+"army-setup.png")
     p.click("#ready"); p.wait_for_timeout(500); assert st()["phase"]=="playing"
     # the shared screen shows no hidden ranks
     hidden=t.evaluate("[...document.querySelectorAll('.as.hid')].length"); assert hidden>=70,hidden
