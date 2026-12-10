@@ -125,5 +125,72 @@ G.think=(g,rnd)=>{
   if(g.phase!=="playing"||!isCpu(g.seats[g.turn])) return false;
   const m=G.choose(g,g.turn,rnd); return !!m&&G.move(g,g.turn,m.from,m.to); };
 
+/* ---------------- screens ---------------- */
+if(!root.document) { (root.Games=root.Games||{}).army=G; return; }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,2), CLS=["red","blue"];
+T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
+  if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
+  const s=g.seats.indexOf(id); if(s<0) return false;
+  if(c.a==="swap") return G.swap(g,s,+c.x,+c.y); if(c.a==="shuffle") return G.shuffle(g,s,rnd); if(c.a==="ready") return G.setReady(g,s);
+  if(c.n!==g.n) return false;
+  if(c.a==="move") return G.move(g,s,c.from,c.to); if(c.a==="resign") return G.resign(g,s); return false; };
+T.main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats(people),rnd),auto:()=>false};
+T.skip={label:"Let the computer take this seat",confirm:"Hand this player's army to the computer?",
+  can:t=>t.game.phase==="playing"&&!isCpu(t.game.seats[t.game.turn]),run:t=>G.takeOver(t.game,t.game.turn)};
+/* the shared view never holds a hidden rank */
+T.view=(t,people)=>{ const g=t.game; return {game:"army",n:g.n,phase:g.phase,board:G.boardFor(g,-1),turn:g.turn,ids:g.seats,names:g.names,ready:g.ready,last:g.last,fight:g.fight,
+  winner:g.winner,note:g.note,lost:g.lost,moves:g.moves,turnId:g.phase==="playing"?g.seats[g.turn]:null,seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
+T.privateView=(t,id)=>{ const g=t.game, s=g.seats.indexOf(id); if(s<0||g.phase==="waiting") return null;
+  return {side:s,board:G.boardFor(g,s),moves:g.phase==="playing"&&g.turn===s?genMoves(g.board,s,g.hist[s]):[]}; };
+const lab=p=>p.k===null?"":'<b>'+SHORT[p.k]+'</b>';
+/* flip for Blue so your own army is at the bottom */
+function boardHtml(b,flip,o){
+  o=o||{}; let h='<div class="amb" id="board">';
+  const last=new Set(o.last?[o.last.from,o.last.to]:[]);
+  for(let rr=0;rr<10;rr++) for(let cc=0;cc<10;cc++){ const r=flip?9-rr:rr, c=flip?9-cc:cc, i=r*10+c, p=b[i]; let cls="as", attr="";
+    if(LAKE.has(i)) cls+=" lake"; if(last.has(i)) cls+=" lastm"; if(o.sel===i) cls+=" sel";
+    if(o.tgt&&o.tgt.has(i)){ cls+=" tgt"; attr=cmd({a:"move",from:o.sel,to:i,n:o.n}); }
+    else if(o.can&&o.can.has(i)){ cls+=" can"; attr=' data-sq="'+i+'"'; }
+    if(p){ cls+=" "+CLS[p.s]+(p.k===null?" hid":"")+(p.v&&p.s===o.me?" shown":""); }
+    h+='<button class="'+cls+'" id="q'+i+'" '+(attr||"disabled")+' aria-label="'+(p?SIDES[p.s]+" "+(p.k===null?"piece":NAMES[p.k]):LAKE.has(i)?"lake":"square")+'">'+(p?lab(p):"")+'</button>'; }
+  return h+'</div>';
+}
+const fightText=f=>{ if(!f) return ""; const a=SIDES[f.a.s]+" "+NAMES[f.a.k], d=SIDES[f.d.s]+" "+NAMES[f.d.k];
+  return a+" attacked "+d+": "+(f.win==="a"?a+" wins.":f.win==="d"?d+" holds.":"both are lost."); };
+const lostHtml=v=>'<p class="dim" id="lost">Lost: '+[0,1].map(s=>SIDES[s]+" "+(v.lost[s].length?v.lost[s].map(k=>SHORT[k]).join(" "):"none")).join(" · ")+'</p>';
+const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
+T.tableHtml=v=>v.phase==="waiting"?'<p>Hidden Army for two, or one against the computer. Each player sets up on their own phone; the table shows only ranks revealed in battle.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+  :'<div class="big">'+boardHtml(v.board,false,{last:v.last})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v)+'</div>';
+T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="setup"?"Setting up: "+[0,1].map(s=>esc(v.names[s])+(v.ready[s]?" ready":" arranging")).join(", ")+".":v.phase==="done"?v.note:esc(v.names[v.turn])+" ("+SIDES[v.turn]+") to move.";
+T.phoneHtml=(v,id,ui,mine)=>{
+  const here=v.seatsHere.some(s=>s.id===id);
+  if(v.phase==="waiting") return head("Hidden Army")+'<p class="dim">Each side has 40 pieces. Higher rank wins a battle; Bombs stop all but Miners; the Spy beats the Marshal when it attacks. Take the enemy Flag to win.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>');
+  if(!mine) return head("Watching")+boardHtml(v.board,false,{last:v.last})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v);
+  const me=mine.side, flip=me===1, b=mine.board;
+  if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; }
+  if(v.phase==="setup"){
+    if(v.ready[me]) return head("Ready. Waiting for "+esc(v.names[1-me])+"…")+boardHtml(b,flip,{me});
+    const own=new Set(zone(me)), sel=ui.sel!=null&&own.has(ui.sel)?ui.sel:null;
+    let h=boardHtml(b,flip,{me,sel,can:own});
+    if(sel!=null) h=h.replace(/data-sq="(\d+)"/g,(m,x)=>+x===sel?m:cmd({a:"swap",x:sel,y:+x}));
+    return head(sel==null?"Arrange your army: tap a piece":"Now tap the piece to swap with")+h+
+      '<div class="row two"><button id="shuffle" class="plain" '+cmd({a:"shuffle"})+'>Random setup</button><button id="ready" '+cmd({a:"ready"})+'>Ready</button></div>'+
+      '<p class="dim">F Flag, B Bomb, S Spy, 2 Scout, 3 Miner, 4 to 10 Sergeant up to Marshal.</p>';
+  }
+  const turn=v.phase==="playing"&&v.turn===me, from=new Set(mine.moves.map(m=>m.from)), sel=turn&&from.has(ui.sel)?ui.sel:null;
+  const tgt=sel==null?null:new Set(mine.moves.filter(m=>m.from===sel).map(m=>m.to));
+  const title=v.phase==="done"?(v.winner===me?"You win!":v.winner===null?"Draw":"You lose"):turn?(sel==null?"Your move: tap a piece":"Tap where it goes"):esc(v.names[v.turn])+" is moving…";
+  let h=head(title)+boardHtml(b,flip,{me,last:v.last,sel,tgt,can:turn?from:null,n:v.n})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v);
+  if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
+  else h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
+  return h;
+};
+T.tap=(d,ui)=>{ const i=+d.sq; ui.sel=ui.sel===i?null:i; };
+T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>800; T.bot=t=>G.think(t.game,rnd);
+T.newGame=old=>old&&old.v===1&&old.board&&old.hist?old:G.newGame();
+T.options=[{key:"level",label:"Computer",choices:[["1","Wild"],["2","Normal"],["3","Careful"]]}];
+G.table=T;
 (root.Games=root.Games||{}).army=G;
 })(typeof window!=="undefined"?window:globalThis);

@@ -1,0 +1,15 @@
+/* Strategy games: the Hidden Army board */
+.amb{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:1px;width:min(100%,360px);aspect-ratio:1;background:#2d4a1e;border:3px solid #1c2e12;border-radius:6px;margin:4px 0}
+.big .amb{width:min(100%,560px)}
+.as,.as:disabled{opacity:1;padding:0;min-height:0;min-width:0;border:0;border-radius:2px;background:#6f9a4c;color:#fff;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:min(3.6vw,15px);position:relative}
+.amb .as,.big .amb .as{padding:0;flex:none;width:100%;height:100%}
+.big .amb .as{font-size:20px}
+.as.lake{background:#2f6f9e}
+.as.red{background:#b82a22}.as.blue{background:#2650a8}
+.as.hid.red{background:#8e1f19;box-shadow:inset 0 0 0 2px #5e120e}.as.hid.blue{background:#1d3d80;box-shadow:inset 0 0 0 2px #10265a}
+.as.shown::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:#ffd45c}
+.as.lastm{box-shadow:inset 0 0 0 2px #ffd45c}
+.as.sel{outline:3px solid var(--gold);outline-offset:-3px}
+.as.can{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.as.tgt::before{content:"";position:absolute;width:36%;height:36%;border-radius:50%;background:var(--gold);opacity:.85}
+#fight{min-height:1.3em;margin:2px 0;font-weight:700}
