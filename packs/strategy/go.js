@@ -83,5 +83,63 @@ G.think=(g,rnd)=>{
   const i=g.moves>g.size*g.size*1.2?-1:G.choose(g,s,rnd);
   return i<0?G.pass(g,s):G.play(g,s,i); };
 
+/* ---------------- screens ---------------- */
+if(!root.document){ (root.Games=root.Games||{}).go=G; return; }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,2);
+T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
+  if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
+  const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false;
+  if(c.a==="play") return G.play(g,s,+c.i); if(c.a==="pass") return G.pass(g,s); if(c.a==="mark") return G.mark(g,s,+c.i); if(c.a==="agree") return G.agree(g,s);
+  if(c.a==="resume") return G.resume(g,s); if(c.a==="resign") return G.resign(g,s); return false; };
+T.main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats(people),rnd),auto:()=>false};
+T.skip={label:"Let the computer take this seat",confirm:"Hand this player's stones to the computer?",can:t=>(t.game.phase==="playing"&&!isCpu(t.game.seats[t.game.turn]))||t.game.phase==="scoring",run:t=>G.takeOver(t.game,t.game.phase==="scoring"?(t.game.agree[0]?1:0):t.game.turn)};
+T.view=(t,people)=>{ const g=t.game, sc=g.phase==="scoring"||g.phase==="done"?G.score(g.board,g.size,g.dead,g.komi):null;
+  return {game:"go",n:g.n,phase:g.phase,size:g.size,komi:g.komi,board:g.board,turn:g.turn,last:g.last,passes:g.passes,caps:g.caps,dead:g.dead,agree:g.agree,winner:g.winner,result:g.result,note:g.note,score:sc,
+  names:g.names,ids:g.seats,turnId:g.phase==="playing"?g.seats[g.turn]:null,seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
+function boardHtml(v,o){
+  o=o||{}; const S=v.size, stars=new Set(); for(const r of STAR[S]) for(const c of STAR[S]) stars.add(r*S+c); const dead=new Set(v.dead||[]);
+  let h='<div class="gob" id="board" style="grid-template-columns:repeat('+S+',1fr);grid-template-rows:repeat('+S+',1fr)">';
+  for(let i=0;i<S*S;i++){ const r=Math.floor(i/S), c=i%S, x=v.board[i]; let cls="gp"+(r===0?" et":"")+(r===S-1?" eb":"")+(c===0?" el":"")+(c===S-1?" er":"")+(stars.has(i)?" star":""), attr="";
+    if(o.sel===i) cls+=" sel"; if(v.last===i) cls+=" lastm";
+    if(o.mark&&x) attr=cmd({a:"mark",i,n:v.n}); else if(o.tap&&!x) attr=' data-sq="'+i+'"';
+    h+='<button class="'+cls+'" id="g'+i+'" '+(attr||"disabled")+' aria-label="'+(x?SIDES[x-1]+" stone":"empty")+' '+(r+1)+','+(c+1)+'">'+(x?'<span class="st s'+x+(dead.has(i)?" dead":"")+'"></span>':o.sel===i?'<span class="st s'+(o.me+1)+' ghost"></span>':"")+'</button>'; }
+  return h+'</div>';
+}
+const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
+const capsHtml=v=>'<p class="dim" id="score">'+[0,1].map(s=>esc(v.names[s])+" ("+SIDES[s]+") captured "+v.caps[s]).join(" — ")+(v.komi?" · komi "+v.komi:"")+'</p>';
+const scoreHtml=v=>v.score?'<p id="news">Black '+v.score.black+' · White '+v.score.white+(v.phase==="scoring"?" (counting stones and surrounded empty points, dim stones removed)":"")+'</p>':"";
+const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
+  '<li>Black and White take turns placing a stone on an empty crossing. Tap the crossing, check the faint stone, then press Play.</li>'+
+  '<li>Stones in a connected group need an empty crossing next to the group (a liberty). A group with none is captured and removed.</li>'+
+  '<li>You may not play a stone that leaves your own group with no liberties, unless it captures. Ko: you may not retake at once and repeat the position before; play elsewhere first.</li>'+
+  '<li>Pass when there is nothing useful left. Two passes in a row end the game.</li>'+
+  '<li>Then tap each group that cannot live to mark it dead, and both press Agree. If you disagree, Play on resumes the game.</li>'+
+  '<li>Score: your stones plus empty crossings only you surround. White gets komi (6.5) for moving second. More points wins.</li></ul></details>';
+T.tableHtml=v=>v.phase==="waiting"?'<p>Go for two, or one against the computer. Choose the board size in the options.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+  :'<div class="big">'+boardHtml(v,{})+capsHtml(v)+scoreHtml(v)+'<p id="fight">'+esc(v.note)+'</p>'+KEY+'</div>';
+T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?v.result:v.phase==="scoring"?"Both passed: mark dead stones and agree.":esc(v.names[v.turn])+" ("+SIDES[v.turn]+") to play.";
+T.phoneHtml=(v,id,ui)=>{
+  const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.ids.indexOf(id):-1;
+  if(v.phase==="waiting") return head("Go")+'<p class="dim">Surround more of the board than your opponent.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>')+KEY;
+  if(me<0) return head("Watching")+boardHtml(v,{})+capsHtml(v)+scoreHtml(v)+KEY;
+  if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; }
+  if(v.phase==="done") return head(v.winner===me?"You win!":"You lose")+boardHtml(v,{})+capsHtml(v)+'<p id="news">'+esc(v.result)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>'+KEY;
+  if(v.phase==="scoring"){
+    return head("Mark dead stones")+boardHtml(v,{mark:true})+scoreHtml(v)+'<p class="dim">Tap a group to mark it dead (or bring it back). '+[0,1].map(s=>esc(v.names[s])+(v.agree[s]?" agreed":" has not agreed")).join(", ")+'.</p>'+
+      '<div class="row two"><button id="agree" '+(v.agree[me]?"disabled":cmd({a:"agree",n:v.n}))+'>Agree</button><button id="resume" class="plain" '+cmd({a:"resume",n:v.n})+'>Play on</button></div>'+KEY; }
+  const mine=v.turn===me, sel=mine&&ui.sel!=null&&v.board[ui.sel]===0?ui.sel:null;
+  const title=mine?(sel==null?"Your move: tap a crossing":"Press Play to place it"):esc(v.names[v.turn])+" is thinking…";
+  let h=head(title)+boardHtml(v,{tap:mine,sel,me})+capsHtml(v)+'<p id="fight" class="dim">'+esc(v.note)+'</p>';
+  if(mine) h+='<div class="row two"><button id="play" '+(sel==null?"disabled":cmd({a:"play",i:sel,n:v.n}))+'>Play</button><button id="pass" class="plain" '+cmd({a:"pass",n:v.n})+'>Pass</button></div>';
+  h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
+  return h+KEY;
+};
+T.tap=(d,ui)=>{ const i=+d.sq; ui.sel=ui.sel===i?null:i; };
+T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>600; T.bot=t=>G.think(t.game,rnd);
+T.newGame=old=>old&&old.v===1&&old.board&&old.caps?old:G.newGame();
+T.options=[{key:"size",label:"Board",choices:[["9","9×9"],["13","13×13"],["19","19×19"]]},{key:"handi",label:"Handicap",choices:[["0","None"],["2","2 stones"],["3","3"],["4","4"],["5","5"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]}];
+G.table=T;
 (root.Games=root.Games||{}).go=G;
 })(typeof window!=="undefined"?window:globalThis);

@@ -30,9 +30,11 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 
 ## Go (`packs/strategy/go.js`)
 - [x] 10. Engine: 9x9, 13x13 or 19x19, captures, no suicide, ko, pass twice to end, area scoring (stones + surrounded empty points) with komi 6.5, tap dead groups after the game, handicap stones, simple computer for 9x9. Test: `node tests/go_engine_test.js`
-- [ ] 11. Screens: board with star points, last-move mark, captures count, Pass / Resign, mark dead stones then agree, rules under the board. Test: `python3 tests/go_test.py`
+- [x] 11. Screens: board with star points, last-move mark, captures count, Pass / Resign, mark dead stones then agree, rules under the board. Test: `python3 tests/go_test.py`
 
 ## Ideas for later (not started)
+- Go: stronger computer (it is a beginner), the dead-stone caveat below, Japanese scoring, timers.
+- Backgammon: stronger computer, match-play Crawford rule, hint button.
 - Fiefdom: teams and the 4-player game; a choice of terrain layouts; stronger computer (cpu vs cpu games still often end by turn 10-20).
 - Hidden Army: smarter computer (cpu vs cpu draws about a third of games).
 - Private names for both games in the Module editor (`theme.html`), like Sea Battle.
