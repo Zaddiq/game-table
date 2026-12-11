@@ -24,6 +24,14 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button. Done Dec 10: phone shows a 12x12 window with arrows and a Whole board button; Move castle button in deployment. Test: `python3 tests/fief_test.py`
 - [x] 7. Computer (Normal): keeps a guard on its green, clears invaders off it first, avoids moves that leave the green reachable by the enemy with no defender in reach, rushes an unguarded enemy green. Easy skips that check.
 
+## Backgammon (`packs/strategy/gammon.js`, standard rules)
+- [x] 8. Engine: 24 points, bar, bearing off, must use both dice (or the larger), doubles play four, hits, doubling cube (offer before rolling, take or drop), gammon x2 and backgammon x3, running score, computer player. Test: `node tests/gammon_engine_test.js`
+- [ ] 9. Screens: board with your home at bottom right on your phone, Roll / Double / Undo / Done, tap a checker then a gold dot, pip counts, piece key and rules under the board. Test: `python3 tests/gammon_test.py`
+
+## Go (`packs/strategy/go.js`)
+- [ ] 10. Engine: 9x9, 13x13 or 19x19, captures, no suicide, ko, pass twice to end, area scoring (stones + surrounded empty points) with komi 6.5, tap dead groups after the game, handicap stones, simple computer for 9x9. Test: `node tests/go_engine_test.js`
+- [ ] 11. Screens: board with star points, last-move mark, captures count, Pass / Resign, mark dead stones then agree, rules under the board. Test: `python3 tests/go_test.py`
+
 ## Ideas for later (not started)
 - Fiefdom: teams and the 4-player game; a choice of terrain layouts; stronger computer (cpu vs cpu games still often end by turn 10-20).
 - Hidden Army: smarter computer (cpu vs cpu draws about a third of games).
