@@ -29,7 +29,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 9. Screens: board with your home at bottom right on your phone, Roll / Double / Undo / Done, tap a checker then a gold dot, pip counts, piece key and rules under the board. Test: `python3 tests/gammon_test.py`
 
 ## Go (`packs/strategy/go.js`)
-- [ ] 10. Engine: 9x9, 13x13 or 19x19, captures, no suicide, ko, pass twice to end, area scoring (stones + surrounded empty points) with komi 6.5, tap dead groups after the game, handicap stones, simple computer for 9x9. Test: `node tests/go_engine_test.js`
+- [x] 10. Engine: 9x9, 13x13 or 19x19, captures, no suicide, ko, pass twice to end, area scoring (stones + surrounded empty points) with komi 6.5, tap dead groups after the game, handicap stones, simple computer for 9x9. Test: `node tests/go_engine_test.js`
 - [ ] 11. Screens: board with star points, last-move mark, captures count, Pass / Resign, mark dead stones then agree, rules under the board. Test: `python3 tests/go_test.py`
 
 ## Ideas for later (not started)
@@ -38,6 +38,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - Private names for both games in the Module editor (`theme.html`), like Sea Battle.
 
 ## Notes for resuming
+- Go caveat: against the computer it auto-agrees to whatever dead stones the human marks, so a human could mark live computer groups dead. Fix later (computer only agrees if marks look right, or play out disputes with Resume).
 - Step 1 done Dec 10. Computer vs computer: about a third of games hit the 2000-move draw; improve in step 3.
 - Engine API (army.js): `G.start(g,people,rnd)`, setup `G.swap/G.shuffle/G.setReady`, play `G.move(g,side,from,to)`, `G.resign`, `G.takeOver`, `G.think(g,rnd)`, hidden view `G.boardFor(g,side)` (k null = unknown). Screens done Dec 10 (in army.js after the engine; CSS in packs/strategy/pack.css).
 - Fiefdom engine API (fief.js): `G.start`, setup `G.place(g,side,a,b)` (move/swap a man in your half), `G.moveCastle(g,side,c,gr)`, `G.shuffle`, `G.setReady`; play `G.act(g,side,{from,to}|{from,shoot})`, `G.endTurn`, `G.actions(g,side)`, `G.resign`, `G.takeOver`, `G.think`; `G.boardFor/castleFor(g,side)` hide the other half during setup only. Sides are Gold (bottom, first) and Silver. Computer castles still fall in under ~10 turns: knights cross the board fast and the computer guards poorly (step 7).
