@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     p.click("#save"); p.wait_for_selector("#load"); saved=[st()["board"][i]["k"] for i in range(99,59,-1)]
     p.click("#shuffle"); p.wait_for_timeout(300); p.click("#load"); p.wait_for_timeout(300)
     assert [st()["board"][i]["k"] for i in range(99,59,-1)]==saved,"saved setup comes back"
-    p.screenshot(path=SHOTS+"army-setup.png")
+    p.screenshot(path=SHOTS+"army-setup.png",full_page=True)
     p.click("#ready"); p.wait_for_timeout(500); assert st()["phase"]=="playing"
     # the shared screen shows no hidden ranks
     hidden=t.evaluate("[...document.querySelectorAll('.as.hid')].length"); assert hidden>=70,hidden

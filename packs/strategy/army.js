@@ -150,7 +150,21 @@ T.view=(t,people)=>{ const g=t.game; return {game:"army",n:g.n,phase:g.phase,boa
   winner:g.winner,note:g.note,lost:g.lost,moves:g.moves,turnId:g.phase==="playing"?g.seats[g.turn]:null,seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
 T.privateView=(t,id)=>{ const g=t.game, s=g.seats.indexOf(id); if(s<0||g.phase==="waiting") return null;
   return {side:s,board:G.boardFor(g,s),moves:g.phase==="playing"&&g.turn===s?genMoves(g.board,s,g.hist[s]):[]}; };
-const lab=p=>p.k===null?"":'<b>'+SHORT[p.k]+'</b>';
+/* piece faces: a picture for the special pieces, the rank number (strength) for the rest */
+const ICON={0:"🚩",1:"🕵️",2:"🏃",3:"⛏️",11:"💣"};
+const face=k=>ICON[k]?'<b class="ic">'+ICON[k]+'</b>'+(k>=1&&k<=3?'<i>'+k+'</i>':""):'<b>'+k+'</b>';
+const lab=p=>p.k===null?"":face(p.k);
+/* the key and the rules, under the board */
+const COUNT={}; RANKS.forEach(([k,n])=>COUNT[k]=n);
+const NOTE={0:"Capture it to win. Cannot move.",11:"Cannot move. Removes any attacker except a Miner.",1:"Weakest, but wins if it attacks the Marshal.",2:"Moves any distance in a straight line.",3:"The only piece that can remove a Bomb.",10:"Strongest. Loses only to a Bomb, or to the Spy attacking it."};
+const ORDER=[10,9,8,7,6,5,4,3,2,1,11,0];
+const keyHtml=open=>'<details class="amkey"'+(open?" open":"")+'><summary>Piece key and how to play</summary><div class="amgrid">'+
+  ORDER.map(k=>'<div class="as red key">'+face(k)+'</div><div><b>'+NAMES[k]+'</b> ×'+COUNT[k]+(k>=1&&k<=10?' · strength '+k:"")+(NOTE[k]?'<br><span class="dim">'+NOTE[k]+'</span>':"")+'</div>').join("")+
+  '</div><ul class="dim"><li>Move one piece a turn, one square up, down, left or right (Scouts farther). Not into the lakes, not diagonally.</li>'+
+  '<li>Move onto an enemy piece to attack: both ranks are shown, the higher number wins, equal ranks are both removed.</li>'+
+  '<li>Dark pieces are hidden enemies. A small gold dot marks one of yours the enemy has seen.</li>'+
+  '<li>A piece may not go back and forth between the same two squares more than three moves in a row.</li>'+
+  '<li>Win by taking the enemy Flag, or when the enemy has no piece that can move.</li></ul></details>';
 /* flip for Blue so your own army is at the bottom */
 function boardHtml(b,flip,o){
   o=o||{}; let h='<div class="amb" id="board">';
@@ -165,10 +179,10 @@ function boardHtml(b,flip,o){
 }
 const fightText=f=>{ if(!f) return ""; const a=SIDES[f.a.s]+" "+NAMES[f.a.k], d=SIDES[f.d.s]+" "+NAMES[f.d.k];
   return a+" attacked "+d+": "+(f.win==="a"?a+" wins.":f.win==="d"?d+" holds.":"both are lost."); };
-const lostHtml=v=>'<p class="dim" id="lost">Lost: '+[0,1].map(s=>SIDES[s]+" "+(v.lost[s].length?v.lost[s].map(k=>SHORT[k]).join(" "):"none")).join(" · ")+'</p>';
+const lostHtml=v=>'<p class="dim" id="lost">Lost: '+[0,1].map(s=>SIDES[s]+" "+(v.lost[s].length?v.lost[s].map(k=>ICON[k]||k).join(" "):"none")).join(" · ")+'</p>';
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
 T.tableHtml=v=>v.phase==="waiting"?'<p>Hidden Army for two, or one against the computer. Each player sets up on their own phone; the table shows only ranks revealed in battle.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
-  :'<div class="big">'+boardHtml(v.board,false,{last:v.last,fight:v.fight&&v.fight.at})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v)+'</div>';
+  :'<div class="big">'+boardHtml(v.board,false,{last:v.last,fight:v.fight&&v.fight.at})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v)+keyHtml(true)+'</div>';
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="setup"?"Setting up: "+[0,1].map(s=>esc(v.names[s])+(v.ready[s]?" ready":" arranging")).join(", ")+".":v.phase==="done"?v.note:esc(v.names[v.turn])+" ("+SIDES[v.turn]+") to move.";
 T.phoneHtml=(v,id,ui,mine)=>{
   const here=v.seatsHere.some(s=>s.id===id);
@@ -186,7 +200,7 @@ T.phoneHtml=(v,id,ui,mine)=>{
       '<div class="row two"><button id="shuffle" class="plain" '+cmd({a:"shuffle"})+'>Random setup</button><button id="ready" '+cmd({a:"ready"})+'>Ready</button></div>'+
       '<div class="row two"><button id="save" class="plain" data-save="1">Save this setup</button>'+(saved()?'<button id="load" class="plain" '+cmd({a:"load",r:saved()})+'>Use saved setup</button>':"")+'</div>'+
       (ui.savedNote?'<p class="dim" id="saved">'+ui.savedNote+'</p>':"")+
-      '<p class="dim">F Flag, B Bomb, S Spy, 2 Scout, 3 Miner, 4 to 10 Sergeant up to Marshal.</p>';
+      keyHtml(true);
   }
   const turn=v.phase==="playing"&&v.turn===me, from=new Set(mine.moves.map(m=>m.from)), sel=turn&&from.has(ui.sel)?ui.sel:null;
   const tgt=sel==null?null:new Set(mine.moves.filter(m=>m.from===sel).map(m=>m.to));
@@ -194,7 +208,7 @@ T.phoneHtml=(v,id,ui,mine)=>{
   let h=head(title)+boardHtml(b,flip,{me,last:v.last,fight:v.fight&&v.fight.at,sel,tgt,can:turn?from:null,n:v.n})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v);
   if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
   else h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
-  return h;
+  return h+keyHtml(false);
 };
 /* saved setup lives only in this phone's browser */
 const saved=()=>{ try{ const r=JSON.parse(root.localStorage.getItem("gt-army-setup")); return Array.isArray(r)&&r.length===40?r:null; }catch(e){ return null; } };
