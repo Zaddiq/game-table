@@ -20,12 +20,13 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
   - Win: take the enemy castle, or capture all three of King, Prince and Duke.
   - Deployment: secret, each in own half; mounted men not on rough; nobody on mountains; the castle and green go anywhere in own half (castle may sit on any terrain).
   - Later (not now): teams and the 4-player game (one quarter each).
-- [ ] 5. Engine `packs/strategy/fief.js`: terrain, piece moves (mounted vs foot, rough terrain stops mounted), castle green/gate, capture, win, 2 to 4 players (team play), random deployment. Test: `node tests/fief_engine_test.js`
+- [x] 5. Engine `packs/strategy/fief.js`: terrain, piece moves (mounted vs foot, rough terrain stops mounted), castle green/gate, capture, win, 2 to 4 players (team play), random deployment. Test: `node tests/fief_engine_test.js`
 - [ ] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button.
 - [ ] 7. Computer player and polish.
 
 ## Notes for resuming
 - Step 1 done Dec 10. Computer vs computer: about a third of games hit the 2000-move draw; improve in step 3.
 - Engine API (army.js): `G.start(g,people,rnd)`, setup `G.swap/G.shuffle/G.setReady`, play `G.move(g,side,from,to)`, `G.resign`, `G.takeOver`, `G.think(g,rnd)`, hidden view `G.boardFor(g,side)` (k null = unknown). Screens done Dec 10 (in army.js after the engine; CSS in packs/strategy/pack.css).
+- Fiefdom engine API (fief.js): `G.start`, setup `G.place(g,side,a,b)` (move/swap a man in your half), `G.moveCastle(g,side,c,gr)`, `G.shuffle`, `G.setReady`; play `G.act(g,side,{from,to}|{from,shoot})`, `G.endTurn`, `G.actions(g,side)`, `G.resign`, `G.takeOver`, `G.think`; `G.boardFor/castleFor(g,side)` hide the other half during setup only. Sides are Gold (bottom, first) and Silver. Computer castles still fall in under ~10 turns: knights cross the board fast and the computer guards poorly (step 7).
 - Run one engine test only, not the whole suite, to save time.
 - After each step: update this file, then `git commit` and push to main.
