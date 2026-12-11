@@ -11,7 +11,15 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 3. Polish: battle square flashes, lost-pieces line, Save this setup / Use saved setup on the phone (localStorage `gt-army-setup`), computer avoids shuffling. Later idea: a smarter computer (cpu vs cpu still draws about a third of games at 2000 moves).
 
 ## Fiefdom (Feudal, 1967 3M rules)
-- [ ] 4. Rules summary written into this file (board 24x24 from four 12x12 quarters, mountains/rough/castle, pieces: king, prince, duke, 2 knights, 2 sergeants, 4 squires? check, archer, pikemen..., moves, capture by displacement, win by taking both royals or the castle). Confirm piece list and moves against a rules source before coding.
+- [x] 4. Rules summary (from the Wikipedia article and a rulebook summary at rulespal.com; terrain layout is our own, generated, not the printed boards):
+  - Board 24x24 in four 12x12 quarters. Terrain: open, rough, mountain. Player 0 deploys in rows 12-23 (bottom), player 1 in rows 0-11.
+  - Army (13 men + castle): King 1 (1 or 2 squares any direction), Prince 1, Duke 1, Knight 2 (mounted: any distance, any of 8 directions), Archer 1 (moves up to 3 any direction, or shoots instead: first enemy within 3 in a straight line, not over mountains or the castle), Sergeant 2 (up to 12 diagonally or 1 orthogonally), Pikeman 4 (up to 12 orthogonally or 1 diagonally), Squire 1 (chess-knight jump, may pass over men but not the castle).
+  - Nobody enters or crosses mountains. Mounted men (Prince, Duke, Knights) never enter or cross rough. Men (not the Squire) move only over empty squares. Capture: end the move on an enemy, it is removed.
+  - Castle = 2 squares: the walled castle and its green (the only way in). Own men may sit in own castle except Archer and Squire. A man stepping onto a green stops there. An enemy on the green may next turn move into the castle (removing any defender) and wins. Squire cannot enter an enemy castle. The castle is never moved, crossed or shot over.
+  - Turn: move any number of your men, each once (a shot counts as that archer's move); at least one. Then End turn.
+  - Win: take the enemy castle, or capture all three of King, Prince and Duke.
+  - Deployment: secret, each in own half; mounted men not on rough; nobody on mountains; the castle and green go anywhere in own half (castle may sit on any terrain).
+  - Later (not now): teams and the 4-player game (one quarter each).
 - [ ] 5. Engine `packs/strategy/fief.js`: terrain, piece moves (mounted vs foot, rough terrain stops mounted), castle green/gate, capture, win, 2 to 4 players (team play), random deployment. Test: `node tests/fief_engine_test.js`
 - [ ] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button.
 - [ ] 7. Computer player and polish.
