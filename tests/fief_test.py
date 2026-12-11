@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     # move the castle
     old=st()["castle"][0]["c"]; p.click("#castle"); p.wait_for_timeout(150); p.click(".fs.tgt"); p.wait_for_timeout(300); assert st()["castle"][0]["c"]!=old,"castle moved"
     p.click("#pd"); p.click("#pu"); p.click("#pw"); p.wait_for_timeout(150); assert len(p.query_selector_all(".fb .fs"))==576; p.click("#pw")
-    p.screenshot(path=SHOTS+"fief-setup.png")
+    p.screenshot(path=SHOTS+"fief-setup.png",full_page=True)
     p.click("#ready"); p.wait_for_timeout(500); assert st()["phase"]=="playing"
     turns=0
     for step in range(120):

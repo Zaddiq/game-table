@@ -201,9 +201,22 @@ function boardHtml(v,b,castle,o){
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
 const takenHtml=v=>'<p class="dim" id="lost">Taken: '+[0,1].map(s=>SIDES[s]+" "+(v.taken[s].length?v.taken[s].map(k=>LAB[k]).join(" "):"none")).join(" · ")+'</p>';
 const logHtml=v=>'<p id="fight">'+esc((v.log||[]).slice(-2).join(" "))+'</p>';
-const KEY='<p class="dim small">K King · Pr Prince · Du Duke · Kn Knight · Ar Archer · Se Sergeant · Pk Pikeman · Sq Squire. Dark squares are mountains, brown dotted are rough; the square with a wall is a castle, the light one in front its green.</p>';
+const PIECES=[["K",1,"1 or 2 squares in any direction. Royalty."],["P",1,"Mounted: any distance in any of 8 directions. Royalty."],["D",1,"Mounted: same as the Prince. Royalty."],
+  ["N",2,"Mounted: any distance in any of 8 directions."],["A",1,"Moves up to 3 squares any direction, or instead shoots the first enemy within 3 in a straight line (stays put)."],
+  ["S",2,"Up to 12 squares diagonally, or 1 square straight."],["I",4,"Up to 12 squares straight, or 1 square diagonally."],["Q",1,"Jumps like a chess knight (2 then 1), over other men."]];
+const keyHtml=open=>'<details class="amkey"'+(open?" open":"")+'><summary>Piece key and how to play</summary><div class="amgrid">'+
+  PIECES.map(([k,n,t])=>'<div class="fs key pc gold">'+LAB[k]+'</div><div><b>'+KINDS[k]+'</b> ×'+n+'<br><span class="dim">'+t+'</span></div>').join("")+
+  '<div class="fs key t1"></div><div><b>Rough ground</b><br><span class="dim">Mounted men (Prince, Duke, Knights) cannot enter or cross it. Men on foot can.</span></div>'+
+  '<div class="fs key t2"></div><div><b>Mountain</b><br><span class="dim">Nobody enters or crosses it; arrows cannot pass it.</span></div>'+
+  '<div class="fs key keep goldk"></div><div><b>Castle</b><br><span class="dim">Walled. The only way in is from its green. Your own men (not Archer or Squire) may wait inside.</span></div>'+
+  '<div class="fs key green"></div><div><b>Green</b> (light edge, in front of the castle)<br><span class="dim">Any man stepping onto a green stops there.</span></div>'+
+  '</div><ul class="dim"><li>On your turn move as many of your men as you like, each once (at least one), then press End turn. Faded men have already moved.</li>'+
+  '<li>Men slide only over empty squares (the Squire jumps). End a move on an enemy to capture it.</li>'+
+  '<li>Win: stop a man (not the Squire) on the enemy green, then next turn move into the castle; or capture the enemy King, Prince and Duke.</li>'+
+  '<li>Deploy in secret in your own half. Gold moves first. Tap a man, then a gold dot to move it; a red ring means an Archer shot.</li>'+
+  '<li>Phone: the arrows move your view around the board; Whole board shows all of it.</li></ul></details>';
 T.tableHtml=v=>v.phase==="waiting"?'<p>Fiefdom for two, or one against the computer. Each side deploys in secret on their own phone; then take the enemy castle, or capture King, Prince and Duke.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
-  :'<div class="big">'+boardHtml(v,v.board,v.castle,{})+logHtml(v)+takenHtml(v)+'</div>';
+  :'<div class="big">'+boardHtml(v,v.board,v.castle,{})+logHtml(v)+takenHtml(v)+keyHtml(true)+'</div>';
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="setup"?"Deploying: "+[0,1].map(s=>esc(v.names[s])+(v.ready[s]?" ready":" arranging")).join(", ")+".":v.phase==="done"?v.note:"Turn "+v.turnNo+": "+esc(v.names[v.turn])+" ("+SIDES[v.turn]+") is moving.";
 /* the phone shows a 12x12 window (pan with the arrows) or the whole board */
 function view(ui,side){ if(ui.whole) return {r0:0,c0:0,h:N,w:N,flip:side===1};
@@ -212,7 +225,7 @@ const panHtml=ui=>'<div class="row pan"><button class="plain" data-pan="up" id="
 T.phoneHtml=(v,id,ui,mine)=>{
   const here=v.seatsHere.some(s=>s.id===id);
   if(v.phase==="waiting") return head("Fiefdom")+'<p class="dim">Each turn move as many of your men as you like, each once. Stop on the enemy green, enter the castle next turn and you win, or capture King, Prince and Duke.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>');
-  if(!mine) return head("Watching")+boardHtml(v,v.board,v.castle,view(ui,0))+panHtml(ui)+logHtml(v)+takenHtml(v);
+  if(!mine) return head("Watching")+boardHtml(v,v.board,v.castle,view(ui,0))+panHtml(ui)+logHtml(v)+takenHtml(v)+keyHtml(false);
   const me=mine.side, o=view(ui,me);
   if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; }
   if(v.phase==="setup"){
@@ -223,17 +236,17 @@ T.phoneHtml=(v,id,ui,mine)=>{
       for(const i of own){ const gr=i+fwd; if(own.has(gr)&&v.terrain[gr]!==MOUNT&&!mine.board[i]&&(!mine.board[gr]||gr===mine.castle[me].gr)) tgt.set(i,{cmd:cmd({a:"castle",c:i,gr})}); } }
     else if(sel!=null){ tgt=new Map(); for(const i of own) if(i!==sel&&i!==mine.castle[me].c&&canStand({terrain:v.terrain},mine.board[sel].k,i)) tgt.set(i,{cmd:cmd({a:"place",x:sel,y:i})}); }
     return head(ui.castleMode?"Tap where the castle goes (its green is in front)":sel==null?"Deploy: tap one of your men":"Tap where it goes")+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can},o))+panHtml(ui)+
-      '<div class="row two"><button id="castle" class="plain" data-castle="1">'+(ui.castleMode?"Cancel castle move":"Move castle")+'</button><button id="shuffle" class="plain" '+cmd({a:"shuffle"})+'>Random</button><button id="ready" '+cmd({a:"ready"})+'>Ready</button></div>'+KEY;
+      '<div class="row two"><button id="castle" class="plain" data-castle="1">'+(ui.castleMode?"Cancel castle move":"Move castle")+'</button><button id="shuffle" class="plain" '+cmd({a:"shuffle"})+'>Random</button><button id="ready" '+cmd({a:"ready"})+'>Ready</button></div>'+keyHtml(true);
   }
   const turn=v.phase==="playing"&&v.turn===me, from=new Set(mine.acts.map(a=>a.from)), sel=turn&&from.has(ui.sel)?ui.sel:null;
   let tgt=null; if(sel!=null){ tgt=new Map(); for(const a of mine.acts) if(a.from===sel){ const t=a.shoot!=null?a.shoot:a.to;
     tgt.set(t,{shoot:a.shoot,cmd:cmd(a.shoot!=null?{a:"act",from:sel,shoot:a.shoot,n:v.n}:{a:"act",from:sel,to:a.to,n:v.n})}); } }
   const title=v.phase==="done"?(v.winner===me?"You win!":v.winner===null?"Draw":"You lose"):turn?(sel==null?"Your turn: tap a man to move (any number, each once)":"Tap where it goes"+(tgt&&[...tgt.values()].some(x=>x.shoot!=null)?" (red ring = shoot)":"")):esc(v.names[v.turn])+" is moving…";
-  let h=head(title)+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can:turn?from:null},o))+panHtml(ui)+logHtml(v)+takenHtml(v);
+  let h=head(title)+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can:turn?from:null},o))+panHtml(ui)+logHtml(v)+takenHtml(v)+keyHtml(false);
   if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
   else { if(turn) h+='<button id="end" class="wide" '+(v.used.length||!mine.acts.length?cmd({a:"end",n:v.n}):"disabled")+'>End turn'+(v.used.length?" ("+v.used.length+" moved)":"")+'</button>';
     h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>'; }
-  return h;
+  return h+keyHtml(false);
 };
 T.tap=(d,ui)=>{
   if(d.pan){ if(d.pan==="whole"){ ui.whole=!ui.whole; return; } if(ui.vr==null){ ui.vr=12; ui.vc=6; }
