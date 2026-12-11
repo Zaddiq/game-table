@@ -26,7 +26,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 
 ## Backgammon (`packs/strategy/gammon.js`, standard rules)
 - [x] 8. Engine: 24 points, bar, bearing off, must use both dice (or the larger), doubles play four, hits, doubling cube (offer before rolling, take or drop), gammon x2 and backgammon x3, running score, computer player. Test: `node tests/gammon_engine_test.js`
-- [ ] 9. Screens: board with your home at bottom right on your phone, Roll / Double / Undo / Done, tap a checker then a gold dot, pip counts, piece key and rules under the board. Test: `python3 tests/gammon_test.py`
+- [x] 9. Screens: board with your home at bottom right on your phone, Roll / Double / Undo / Done, tap a checker then a gold dot, pip counts, piece key and rules under the board. Test: `python3 tests/gammon_test.py`
 
 ## Go (`packs/strategy/go.js`)
 - [ ] 10. Engine: 9x9, 13x13 or 19x19, captures, no suicide, ko, pass twice to end, area scoring (stones + surrounded empty points) with komi 6.5, tap dead groups after the game, handicap stones, simple computer for 9x9. Test: `node tests/go_engine_test.js`

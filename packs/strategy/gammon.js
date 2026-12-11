@@ -119,5 +119,83 @@ G.think=(g,rnd)=>{
   const m=g.cpuPlan[g.done.length]; if(!m) return G.finishTurn(g,s);
   const ok=G.step(g,s,m.from,m.to,m.die); g.cpuPlanN=g.n; return ok; };
 
+/* ---------------- screens ---------------- */
+if(!root.document){ (root.Games=root.Games||{}).gammon=G; return; }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,2), CLS=["wh","bk"], PIPS="⚀⚁⚂⚃⚄⚅";
+T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
+  if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
+  const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false;
+  if(c.a==="roll") return G.roll(g,s,rnd); if(c.a==="double") return G.double(g,s); if(c.a==="take") return G.answer(g,s,true); if(c.a==="drop") return G.answer(g,s,false);
+  if(c.a==="step") return G.step(g,s,c.from,c.to,c.die); if(c.a==="undo") return G.undo(g,s); if(c.a==="done") return G.finishTurn(g,s);
+  if(c.a==="resign") return G.resign(g,s); return false; };
+T.main={label:t=>t.game.phase==="done"?"Next game":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>t.game.phase!=="playing"&&people.length>0,run:(t,people)=>G.start(t.game,seats(people),rnd),auto:()=>false};
+T.skip={label:"Let the computer take this seat",confirm:"Hand this player's checkers to the computer?",can:t=>t.game.phase==="playing"&&!isCpu(t.game.seats[t.game.turn]),run:t=>G.takeOver(t.game,t.game.turn)};
+T.view=(t,people)=>{ const g=t.game; return {game:"gammon",n:g.n,phase:g.phase,pts:g.pts,bar:g.bar,off:g.off,turn:g.turn,dice:g.dice,stage:g.stage,used:g.done.map(m=>m.die),
+  next:g.phase==="playing"?G.nextSteps(g):[],turnDone:g.phase==="playing"&&G.turnDone(g),canDouble:[0,1].map(s=>G.canDouble(g,s)),offer:g.offer,cube:g.cube,cubeOwner:g.cubeOwner,cubeOn:g.opts.cube!=="off",
+  score:g.score,names:g.names,ids:g.seats,note:g.note,last:g.last,winner:g.winner,pip:[0,1].map(s=>pips(g,s)),turnId:g.phase==="playing"?g.seats[g.offer!==null?1-g.offer:g.turn]:null,
+  seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
+/* one point: up to 5 checkers drawn, then a number */
+function stack(n,cls,top){ if(!n) return ""; let h=""; const show=Math.min(n,5); for(let j=0;j<show;j++) h+='<span class="ck '+cls+'">'+(j===show-1&&n>5?n:"")+'</span>'; return h; }
+/* the board as `me` sees it: own home bottom right. Columns: 6 points, bar, 6 points, off tray */
+function boardHtml(v,me,o){
+  o=o||{}; const abs=r=>me?23-r:r, last=new Set(v.last||[]);
+  const cell=(i,top)=>{ const n=v.pts[i], side=n>0?0:1, cnt=Math.abs(n); let cls="pt "+(top?"top":"bot")+((i%2)?" pa":" pb"), attr="";
+    if(last.has(i)) cls+=" lastm"; if(o.sel===i) cls+=" sel";
+    if(o.tgt&&o.tgt.has(i)){ cls+=" tgt"; attr=o.tgt.get(i); } else if(o.can&&o.can.has(i)){ cls+=" can"; attr=' data-sq="'+i+'"'; }
+    return '<button class="'+cls+'" id="p'+i+'" '+(attr||"disabled")+' aria-label="point '+((me?23-i:i)+1)+(cnt?", "+cnt+" "+SIDES[side]:"")+'">'+stack(cnt,CLS[side],top)+'</button>'; };
+  const bar=(s,top)=>{ let cls="barc "+(top?"top":"bot"), attr=""; if(o.sel===BAR&&s===me) cls+=" sel"; if(s===me&&o.can&&o.can.has(BAR)){ cls+=" can"; attr=' data-sq="-1"'; }
+    return '<button class="'+cls+'" id="bar'+s+'" '+(attr||"disabled")+' aria-label="bar, '+v.bar[s]+' '+SIDES[s]+'">'+stack(v.bar[s],CLS[s],top)+'</button>'; };
+  const off=(s,top)=>{ let cls="offc "+(top?"top":"bot"), attr=""; if(s===me&&o.tgt&&o.tgt.has(OFF)){ cls+=" tgt"; attr=o.tgt.get(OFF); }
+    return '<button class="'+cls+'" id="off'+s+'" '+(attr||"disabled")+' aria-label="borne off, '+v.off[s]+' '+SIDES[s]+'"><span class="offn">'+(v.off[s]||"")+'</span></button>'; };
+  let h='<div class="bgb" id="board">';
+  for(let r=12;r<=17;r++) h+=cell(abs(r),true); h+=bar(1-me,true); for(let r=18;r<=23;r++) h+=cell(abs(r),true); h+=off(1-me,true);
+  h+='<div class="mid">'+(o.mid||"")+'</div>';
+  for(let r=11;r>=6;r--) h+=cell(abs(r),false); h+=bar(me,false); for(let r=5;r>=0;r--) h+=cell(abs(r),false); h+=off(me,false);
+  return h+'</div>';
+}
+function diceHtml(v){ if(!v.dice) return ""; const d=v.dice[0]===v.dice[1]?[v.dice[0],v.dice[0],v.dice[0],v.dice[0]]:v.dice.slice(), used=v.used.slice();
+  return d.map(x=>{ const j=used.indexOf(x); const u=j>=0; if(u) used.splice(j,1); return '<span class="die '+CLS[v.turn]+(u?" used":"")+'">'+PIPS[x-1]+'</span>'; }).join(""); }
+const cubeHtml=v=>v.cubeOn?'<span class="cube" title="doubling cube">'+(v.cube===1?64:v.cube)+'</span>':"";
+const midHtml=v=>diceHtml(v)+cubeHtml(v);
+const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
+const scoreHtml=v=>'<p class="dim" id="score">'+[0,1].map(s=>esc(v.names[s])+" ("+SIDES[s]+") "+v.score[s]+" · pips "+v.pip[s]).join(" — ")+(v.cubeOn&&v.cube>1?" · cube "+v.cube+(v.cubeOwner!==null?" ("+esc(v.names[v.cubeOwner])+")":""):"")+'</p>';
+const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
+  '<li>White moves its checkers toward its home (bottom right on your phone) and bears them off; Black goes the other way. First to bear off all 15 wins.</li>'+
+  '<li>Roll, then move one checker the number on each die (the same checker may use both). Doubles move four times. You must use both dice if you can; if only one can be used, the larger.</li>'+
+  '<li>You may land on an empty point, your own, or a point with one enemy checker (a blot): that hits it to the bar. Two or more enemy checkers block a point.</li>'+
+  '<li>A checker on the bar must come back in, in the enemy home, before anything else moves.</li>'+
+  '<li>When all 15 are in your home you bear off: a die takes a checker off from that point, or from the farthest point if the die is bigger.</li>'+
+  '<li>Doubling cube: before rolling you may double the stakes. The other player takes (and then owns the cube) or drops and loses the current stake. Win by a gammon (loser bore off none) for double, a backgammon (and still on the bar or in your home) for triple.</li>'+
+  '<li>Tap a checker, then a gold dot. Undo takes back this turn; Done hands over the dice. Pips = how far you still have to go.</li></ul></details>';
+T.tableHtml=v=>v.phase==="waiting"?'<p>Backgammon for two, or one against the computer.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+  :'<div class="big">'+boardHtml(v,0,{mid:midHtml(v)})+scoreHtml(v)+'<p id="news">'+esc(v.note)+'</p>'+KEY+'</div>';
+T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?v.note:v.offer!==null?esc(v.names[v.offer])+" doubles. "+esc(v.names[1-v.offer])+" to answer.":esc(v.names[v.turn])+" ("+SIDES[v.turn]+") "+(v.stage==="roll"?"to roll.":"is moving.");
+T.phoneHtml=(v,id,ui)=>{
+  const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.ids.indexOf(id):-1;
+  if(v.phase==="waiting") return head("Backgammon")+'<p class="dim">Race your 15 checkers home and off the board, hitting lone enemy checkers on the way.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>')+KEY;
+  if(me<0) return head("Watching")+boardHtml(v,0,{mid:midHtml(v)})+scoreHtml(v)+KEY;
+  if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; }
+  const mine=v.phase==="playing"&&v.turn===me&&v.offer===null, froms=new Set(mine?v.next.map(m=>m.from):[]), sel=froms.has(ui.sel)?ui.sel:null;
+  let tgt=null; if(sel!==null){ tgt=new Map(); for(const m of v.next) if(m.from===sel&&!tgt.has(m.to)) tgt.set(m.to,cmd({a:"step",from:m.from,to:m.to,die:m.die,n:v.n})); }
+  let title, btns="";
+  if(v.phase==="done"){ title=v.winner===me?"You win!":"You lose"; btns='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Next game</button>'; }
+  else if(v.offer!==null&&v.offer!==me){ title=esc(v.names[v.offer])+" doubles to "+v.cube*2+"!"; btns='<div class="row two"><button id="take" '+cmd({a:"take",n:v.n})+'>Take</button><button id="drop" class="plain" '+cmd({a:"drop",n:v.n})+'>Drop (lose '+v.cube+')</button></div>'; }
+  else if(v.offer===me) title="Waiting for "+esc(v.names[1-me])+" to take or drop…";
+  else if(v.turn!==me) title=esc(v.names[v.turn])+" is "+(v.stage==="roll"?"rolling":"moving")+"…";
+  else if(v.stage==="roll"){ title="Your roll"; btns='<div class="row two"><button id="roll" '+cmd({a:"roll",n:v.n})+'>Roll</button>'+(v.canDouble[me]?'<button id="double" class="plain" '+cmd({a:"double",n:v.n})+'>Double to '+v.cube*2+'</button>':"")+'</div>'; }
+  else { title=v.turnDone?(v.stage==="none"?"No move possible":"Done?"):sel===null?"Tap a checker to move":"Tap where it goes";
+    btns='<div class="row two">'+(v.used.length?'<button id="undo" class="plain" '+cmd({a:"undo",n:v.n})+'>Undo</button>':"")+(v.turnDone?'<button id="done" '+cmd({a:"done",n:v.n})+'>'+(v.stage==="none"?"Pass":"Done")+'</button>':"")+'</div>'; }
+  let h=head(title)+boardHtml(v,me,{sel,tgt,can:sel===null?froms:new Set([...froms]),mid:midHtml(v)})+btns+scoreHtml(v);
+  if(v.phase==="playing"&&v.note) h+='<p class="dim" id="news">'+esc(v.note)+'</p>';
+  if(v.phase==="playing") h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign (lose '+v.cube+')</button>';
+  return h+KEY;
+};
+T.tap=(d,ui)=>{ const i=+d.sq; ui.sel=ui.sel===i?null:i; };
+T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>700; T.bot=t=>G.think(t.game,rnd);
+T.newGame=old=>old&&old.v===1&&old.pts&&old.score?old:G.newGame();
+T.options=[{key:"cube",label:"Doubling cube",choices:[["on","On"],["off","Off"]]},{key:"to",label:"Match",choices:[["0","Money play"],["5","to 5"],["7","to 7"]]}];
+G.table=T;
 (root.Games=root.Games||{}).gammon=G;
 })(typeof window!=="undefined"?window:globalThis);

@@ -14,8 +14,8 @@ const list=[
    games:[{id:"grid",name:"Grid Command"},{id:"patrol",name:"Star Patrol"}]},
   {id:"arcade",name:"Arcade games",css:["pack.css"],js:["pack.js","tanks.js","tanks-table.js"],
    games:[{id:"tanks",name:"Tank Duel"}]},
-  {id:"strategy",name:"Strategy games",css:["pack.css"],js:["pack.js","army.js","fief.js"],
-   games:[{id:"army",name:"Hidden Army"},{id:"fief",name:"Fiefdom"}]},
+  {id:"strategy",name:"Strategy games",css:["pack.css"],js:["pack.js","army.js","fief.js","gammon.js"],
+   games:[{id:"army",name:"Hidden Army"},{id:"fief",name:"Fiefdom"},{id:"gammon",name:"Backgammon"}]},
   {id:"meeting",name:"Meeting",css:["pack.css"],js:["pack.js","present.js"],
    games:[{id:"present",name:"Present: share your screen and voice"}]}
 ];

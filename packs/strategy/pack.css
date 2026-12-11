@@ -48,3 +48,22 @@ p.small{font-size:.75rem}
 .amgrid .fs.key.t2{background:#4d4a46}
 .amgrid .fs.key.keep{background:#c9a43a;box-shadow:inset 0 0 0 3px #3b2a14}
 .amgrid .fs.key.green{box-shadow:inset 0 0 0 2px #e7f5c8}
+/* Backgammon */
+.bgb{display:grid;grid-template-columns:repeat(6,1fr) .8fr repeat(6,1fr) .9fr;grid-template-rows:1fr 34px 1fr;gap:0;width:min(100%,400px);aspect-ratio:1/1.05;background:#3b2414;border:4px solid #2a170b;border-radius:6px;padding:2px;margin:4px 0}
+.big .bgb{width:min(100%,640px)}
+.bgb button,.big .bgb button{opacity:1;padding:0;flex:none;min-height:0;min-width:0;border:0;border-radius:0;box-shadow:none;background:transparent;display:flex;flex-direction:column;align-items:center;position:relative;width:100%;height:100%;overflow:visible}
+.bgb .pt.top{justify-content:flex-start}.bgb .pt.bot{justify-content:flex-end}
+.bgb .pt::before{content:"";position:absolute;left:6%;right:6%;top:0;bottom:0;z-index:0}
+.bgb .pt.top::before{clip-path:polygon(0 0,100% 0,50% 92%)}.bgb .pt.bot::before{clip-path:polygon(50% 8%,100% 100%,0 100%)}
+.bgb .pt.pa::before{background:#c8452f}.bgb .pt.pb::before{background:#e9d6a8}
+.bgb .barc,.bgb .offc{background:#2a170b}.bgb .barc.top,.bgb .offc.top{justify-content:flex-start}.bgb .barc.bot,.bgb .offc.bot{justify-content:flex-end}
+.bgb .ck{position:relative;z-index:1;width:88%;aspect-ratio:1;border-radius:50%;margin:-1px 0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
+.bgb .ck.wh{background:#f7f3ea;border:2px solid #8a7d64;color:#222}.bgb .ck.bk{background:#222;border:2px solid #777;color:#fff}
+.bgb .mid{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;background:#2a170b}
+.bgb .die{font-size:30px;line-height:1}.bgb .die.wh{color:#f7f3ea}.bgb .die.bk{color:#9a9a9a}.bgb .die.used{opacity:.3}
+.bgb .cube{margin-left:12px;background:#f2e6c4;color:#222;font-weight:800;border-radius:4px;padding:2px 6px;font-size:14px}
+.bgb .offn{color:#f2e6c4;font-weight:800;font-size:14px;margin:4px 0}
+.bgb .lastm::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #ffd45c;z-index:2;pointer-events:none}
+.bgb .sel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #fff;z-index:2}
+.bgb .can::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);z-index:2}
+.bgb .tgt::after{content:"";position:absolute;left:30%;right:30%;aspect-ratio:1;top:40%;border-radius:50%;background:var(--gold);z-index:3}
