@@ -124,6 +124,20 @@ G.castleFor=(g,side)=>g.phase!=="setup"?g.castle:g.castle.map((c,s)=>s===side?c:
 function threatened(g,side){ const t=new Set(); for(let i=0;i<SQ;i++){ const p=g.board[i]; if(!p||p.s===side) continue;
   for(const m of movesFrom(g,i)) if(m.to!=null) t.add(m.to); for(const s of shotsFrom(g,i)) t.add(s.shoot); } return t; }
 const dist=(a,b)=>{ const [r1,c1]=rc(a), [r2,c2]=rc(b); return Math.max(Math.abs(r1-r2),Math.abs(c1-c2)); };
+/* can men of side `by` reach square sq next turn (as if an enemy stood there)? */
+function reaches(g,by,sq){ const keep=g.board[sq]; g.board[sq]={s:1-by,k:"I",id:-1}; let n=0;
+  for(let i=0;i<SQ&&!n;i++){ const p=g.board[i]; if(!p||p.s!==by) continue; const sv=p.greenTurn; p.greenTurn=-1;
+    if(movesFrom(g,i).some(m=>m.to===sq)||shotsFrom(g,i).some(m=>m.shoot===sq)) n++; p.greenTurn=sv; }
+  g.board[sq]=keep; return n>0; }
+/* try the action, then ask: can the enemy reach our green with nobody to throw them off? can we reach theirs unopposed? */
+function safety(g,side,a){
+  const home=g.castle[side].gr, goal=g.castle[1-side].gr, b=g.board, p=b[a.from], q=a.shoot!=null?b[a.shoot]:b[a.to];
+  if(a.shoot!=null) b[a.shoot]=null; else { b[a.to]=p; b[a.from]=null; }
+  let v=0; const enemyThere=b[home]&&b[home].s!==side;
+  if((enemyThere||reaches(g,1-side,home))&&!reaches(g,side,home)) v-=40;
+  if(a.to===goal&&!reaches(g,1-side,goal)) v+=25;
+  if(a.shoot!=null) b[a.shoot]=q; else { b[a.from]=p; b[a.to]=q; }
+  return v; }
 function pick(g,side,rnd){
   const acts=actions(g,side); if(!acts.length) return null; const danger=threatened(g,side), goal=g.castle[1-side].gr, home=g.castle[side].gr;
   const guards=g.board.filter((p,i)=>p&&p.s===side&&dist(i,home)<=3).length;
@@ -138,6 +152,7 @@ function pick(g,side,rnd){
       if(ROYAL.has(p.k)) v-=1+(dist(a.to,home)>dist(a.from,home)?2:0);
       else v+=(dist(a.from,goal)-dist(a.to,goal))*(g.opts.level>=2?0.5:0.2);
       if(a.to===goal) v+=6; }
+    if(g.opts.level>=2) v+=safety(g,side,a);
     if(v>bv){ bv=v; best=a; } }
   return bv>0.5||!g.used.length?best:null;
 }

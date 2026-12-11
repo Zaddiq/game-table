@@ -22,7 +22,12 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
   - Later (not now): teams and the 4-player game (one quarter each).
 - [x] 5. Engine `packs/strategy/fief.js`: terrain, piece moves (mounted vs foot, rough terrain stops mounted), castle green/gate, capture, win, 2 to 4 players (team play), random deployment. Test: `node tests/fief_engine_test.js`
 - [x] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button. Done Dec 10: phone shows a 12x12 window with arrows and a Whole board button; Move castle button in deployment. Test: `python3 tests/fief_test.py`
-- [ ] 7. Computer player and polish.
+- [x] 7. Computer (Normal): keeps a guard on its green, clears invaders off it first, avoids moves that leave the green reachable by the enemy with no defender in reach, rushes an unguarded enemy green. Easy skips that check.
+
+## Ideas for later (not started)
+- Fiefdom: teams and the 4-player game; a choice of terrain layouts; stronger computer (cpu vs cpu games still often end by turn 10-20).
+- Hidden Army: smarter computer (cpu vs cpu draws about a third of games).
+- Private names for both games in the Module editor (`theme.html`), like Sea Battle.
 
 ## Notes for resuming
 - Step 1 done Dec 10. Computer vs computer: about a third of games hit the 2000-move draw; improve in step 3.
