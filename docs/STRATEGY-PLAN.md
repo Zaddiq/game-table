@@ -21,7 +21,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
   - Deployment: secret, each in own half; mounted men not on rough; nobody on mountains; the castle and green go anywhere in own half (castle may sit on any terrain).
   - Later (not now): teams and the 4-player game (one quarter each).
 - [x] 5. Engine `packs/strategy/fief.js`: terrain, piece moves (mounted vs foot, rough terrain stops mounted), castle green/gate, capture, win, 2 to 4 players (team play), random deployment. Test: `node tests/fief_engine_test.js`
-- [ ] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button.
+- [x] 6. Screens: hidden deployment behind each player's own phone, board on the tablet, phones show the whole board (zoom to your area), tap to move, several moves per turn (Feudal lets you move any or all pieces each turn), End turn button. Done Dec 10: phone shows a 12x12 window with arrows and a Whole board button; Move castle button in deployment. Test: `python3 tests/fief_test.py`
 - [ ] 7. Computer player and polish.
 
 ## Notes for resuming

@@ -147,5 +147,89 @@ G.think=(g,rnd)=>{
   const side=g.turn; if(g.used.length<4){ const a=pick(g,side,rnd); if(a) return G.act(g,side,a); }
   return G.endTurn(g,side); };
 
+/* ---------------- screens ---------------- */
+if(!root.document){ (root.Games=root.Games||{}).fief=G; return; }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,2), CLS=["gold","silver"];
+const LAB={K:"K",P:"Pr",D:"Du",N:"Kn",A:"Ar",S:"Se",I:"Pk",Q:"Sq"};
+T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
+  if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
+  const s=g.seats.indexOf(id); if(s<0) return false;
+  if(c.a==="place") return G.place(g,s,+c.x,+c.y); if(c.a==="castle") return G.moveCastle(g,s,+c.c,+c.gr);
+  if(c.a==="shuffle") return G.shuffle(g,s,rnd); if(c.a==="ready") return G.setReady(g,s);
+  if(c.n!==g.n) return false;
+  if(c.a==="act") return G.act(g,s,c.shoot!=null?{from:c.from,shoot:c.shoot}:{from:c.from,to:c.to}); if(c.a==="end") return G.endTurn(g,s);
+  if(c.a==="resign") return G.resign(g,s); return false; };
+T.main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats(people),rnd),auto:()=>false};
+T.skip={label:"Let the computer take this seat",confirm:"Hand this player's army to the computer?",can:t=>t.game.phase==="playing"&&!isCpu(t.game.seats[t.game.turn]),run:t=>G.takeOver(t.game,t.game.turn)};
+const slim=b=>b.map(p=>p?{s:p.s,k:p.k,id:p.id}:null);
+T.view=(t,people)=>{ const g=t.game; return {game:"fief",n:g.n,phase:g.phase,terrain:g.terrain,board:slim(G.boardFor(g,-1)),castle:G.castleFor(g,-1),turn:g.turn,turnNo:g.turnNo,ids:g.seats,names:g.names,
+  ready:g.ready,used:g.used,last:g.last,log:g.log,taken:g.taken,winner:g.winner,note:g.note,turnId:g.phase==="playing"?g.seats[g.turn]:null,seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
+T.privateView=(t,id)=>{ const g=t.game, s=g.seats.indexOf(id); if(s<0||g.phase==="waiting") return null;
+  return {side:s,board:slim(G.boardFor(g,s)),castle:G.castleFor(g,s),acts:g.phase==="playing"&&g.turn===s?actions(g,s):[]}; };
+/* the board, or a window of it: rows r0..r0+h-1, cols c0..c0+w-1, flipped for Silver */
+function boardHtml(v,b,castle,o){
+  o=o||{}; const r0=o.r0||0, c0=o.c0||0, h=o.h||N, w=o.w||N, flip=!!o.flip, last=new Set(v.last||[]), used=new Set(v.used||[]);
+  let out='<div class="fb" id="board" style="grid-template-columns:repeat('+w+',1fr);grid-template-rows:repeat('+h+',1fr)">';
+  for(let rr=0;rr<h;rr++) for(let cc=0;cc<w;cc++){ const r=flip?N-1-(r0+rr):r0+rr, c=flip?N-1-(c0+cc):c0+cc, i=r*N+c, p=b[i];
+    let cls="fs t"+v.terrain[i], attr="", txt="";
+    castle.forEach((k,s)=>{ if(k&&k.c===i) cls+=" keep "+CLS[s]+"k"; if(k&&k.gr===i) cls+=" green "+CLS[s]+"g"; });
+    if(last.has(i)) cls+=" lastm"; if(o.sel===i) cls+=" sel";
+    if(p){ cls+=" pc "+CLS[p.s]+(used.has(p.id)?" done":""); txt=LAB[p.k]; }
+    const tg=o.tgt&&o.tgt.get(i);
+    if(tg){ cls+=tg.shoot!=null?" shoot":" tgt"; attr=tg.cmd; }
+    else if(o.can&&o.can.has(i)){ cls+=" can"; attr=' data-sq="'+i+'"'; }
+    out+='<button class="'+cls+'" id="f'+i+'" '+(attr||"disabled")+' aria-label="'+(p?SIDES[p.s]+" "+KINDS[p.k]:"square")+'">'+txt+'</button>'; }
+  return out+'</div>';
+}
+const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
+const takenHtml=v=>'<p class="dim" id="lost">Taken: '+[0,1].map(s=>SIDES[s]+" "+(v.taken[s].length?v.taken[s].map(k=>LAB[k]).join(" "):"none")).join(" · ")+'</p>';
+const logHtml=v=>'<p id="fight">'+esc((v.log||[]).slice(-2).join(" "))+'</p>';
+const KEY='<p class="dim small">K King · Pr Prince · Du Duke · Kn Knight · Ar Archer · Se Sergeant · Pk Pikeman · Sq Squire. Dark squares are mountains, brown dotted are rough; the square with a wall is a castle, the light one in front its green.</p>';
+T.tableHtml=v=>v.phase==="waiting"?'<p>Fiefdom for two, or one against the computer. Each side deploys in secret on their own phone; then take the enemy castle, or capture King, Prince and Duke.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+  :'<div class="big">'+boardHtml(v,v.board,v.castle,{})+logHtml(v)+takenHtml(v)+'</div>';
+T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="setup"?"Deploying: "+[0,1].map(s=>esc(v.names[s])+(v.ready[s]?" ready":" arranging")).join(", ")+".":v.phase==="done"?v.note:"Turn "+v.turnNo+": "+esc(v.names[v.turn])+" ("+SIDES[v.turn]+") is moving.";
+/* the phone shows a 12x12 window (pan with the arrows) or the whole board */
+function view(ui,side){ if(ui.whole) return {r0:0,c0:0,h:N,w:N,flip:side===1};
+  if(ui.vr==null){ ui.vr=12; ui.vc=6; } return {r0:ui.vr,c0:ui.vc,h:12,w:12,flip:side===1}; }
+const panHtml=ui=>'<div class="row pan"><button class="plain" data-pan="up" id="pu">▲</button><button class="plain" data-pan="down" id="pd">▼</button><button class="plain" data-pan="left" id="pl">◀</button><button class="plain" data-pan="right" id="pr">▶</button><button class="plain" data-pan="whole" id="pw">'+(ui.whole?"Zoom in":"Whole board")+'</button></div>';
+T.phoneHtml=(v,id,ui,mine)=>{
+  const here=v.seatsHere.some(s=>s.id===id);
+  if(v.phase==="waiting") return head("Fiefdom")+'<p class="dim">Each turn move as many of your men as you like, each once. Stop on the enemy green, enter the castle next turn and you win, or capture King, Prince and Duke.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>');
+  if(!mine) return head("Watching")+boardHtml(v,v.board,v.castle,view(ui,0))+panHtml(ui)+logHtml(v)+takenHtml(v);
+  const me=mine.side, o=view(ui,me);
+  if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; }
+  if(v.phase==="setup"){
+    if(v.ready[me]) return head("Ready. Waiting for "+esc(v.names[1-me])+"…")+boardHtml(v,mine.board,mine.castle,o)+panHtml(ui);
+    const own=new Set(G.zone(me)), sel=ui.sel!=null&&mine.board[ui.sel]&&mine.board[ui.sel].s===me?ui.sel:null;
+    let tgt=null, can=new Set([...own].filter(i=>mine.board[i]));
+    if(ui.castleMode){ tgt=new Map(); can=null; const fwd=me?N:-N;
+      for(const i of own){ const gr=i+fwd; if(own.has(gr)&&v.terrain[gr]!==MOUNT&&!mine.board[i]&&(!mine.board[gr]||gr===mine.castle[me].gr)) tgt.set(i,{cmd:cmd({a:"castle",c:i,gr})}); } }
+    else if(sel!=null){ tgt=new Map(); for(const i of own) if(i!==sel&&i!==mine.castle[me].c&&canStand({terrain:v.terrain},mine.board[sel].k,i)) tgt.set(i,{cmd:cmd({a:"place",x:sel,y:i})}); }
+    return head(ui.castleMode?"Tap where the castle goes (its green is in front)":sel==null?"Deploy: tap one of your men":"Tap where it goes")+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can},o))+panHtml(ui)+
+      '<div class="row two"><button id="castle" class="plain" data-castle="1">'+(ui.castleMode?"Cancel castle move":"Move castle")+'</button><button id="shuffle" class="plain" '+cmd({a:"shuffle"})+'>Random</button><button id="ready" '+cmd({a:"ready"})+'>Ready</button></div>'+KEY;
+  }
+  const turn=v.phase==="playing"&&v.turn===me, from=new Set(mine.acts.map(a=>a.from)), sel=turn&&from.has(ui.sel)?ui.sel:null;
+  let tgt=null; if(sel!=null){ tgt=new Map(); for(const a of mine.acts) if(a.from===sel){ const t=a.shoot!=null?a.shoot:a.to;
+    tgt.set(t,{shoot:a.shoot,cmd:cmd(a.shoot!=null?{a:"act",from:sel,shoot:a.shoot,n:v.n}:{a:"act",from:sel,to:a.to,n:v.n})}); } }
+  const title=v.phase==="done"?(v.winner===me?"You win!":v.winner===null?"Draw":"You lose"):turn?(sel==null?"Your turn: tap a man to move (any number, each once)":"Tap where it goes"+(tgt&&[...tgt.values()].some(x=>x.shoot!=null)?" (red ring = shoot)":"")):esc(v.names[v.turn])+" is moving…";
+  let h=head(title)+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can:turn?from:null},o))+panHtml(ui)+logHtml(v)+takenHtml(v);
+  if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
+  else { if(turn) h+='<button id="end" class="wide" '+(v.used.length||!mine.acts.length?cmd({a:"end",n:v.n}):"disabled")+'>End turn'+(v.used.length?" ("+v.used.length+" moved)":"")+'</button>';
+    h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>'; }
+  return h;
+};
+T.tap=(d,ui)=>{
+  if(d.pan){ if(d.pan==="whole"){ ui.whole=!ui.whole; return; } if(ui.vr==null){ ui.vr=12; ui.vc=6; }
+    const st=6; /* arrows move the window as you see it */
+    if(d.pan==="up") ui.vr=Math.max(0,ui.vr-st); if(d.pan==="down") ui.vr=Math.min(N-12,ui.vr+st);
+    if(d.pan==="left") ui.vc=Math.max(0,ui.vc-st); if(d.pan==="right") ui.vc=Math.min(N-12,ui.vc+st); return; }
+  if(d.castle){ ui.castleMode=!ui.castleMode; ui.sel=null; return; }
+  const i=+d.sq; ui.sel=ui.sel===i?null:i; };
+T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>500; T.bot=t=>G.think(t.game,rnd);
+T.newGame=old=>old&&old.v===1&&old.terrain&&old.castle?old:G.newGame();
+T.options=[{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]}];
+G.table=T;
 (root.Games=root.Games||{}).fief=G;
 })(typeof window!=="undefined"?window:globalThis);
