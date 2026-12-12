@@ -43,6 +43,10 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 17. Realmwar: the Normal computer picks a target region each turn (best bonus for the fewest enemy armies), splits reinforcements between that front and its most exposed border, and attacks with tuned margins. Tuned by self-play (about 10% more wins than the step 14 computer, with dice making most of the difference); settings are in `CFG` at the top of the computer section of realm.js. Easy (level 1) is the old cautious player.
 - [x] 18. Backgammon: the computer counts exact shot chances on its blots and theirs, made points, primes and anchors (about 57% vs the old evaluation over 900 games; settings in `GC` in gammon.js). Fiefdom: the computer plays up to 8 actions a turn and values safety and the enemy green more (about 70% vs the old one over 100 games; settings in `FC` in fief.js). Still to try: Backgammon cube decisions by equity, Fiefdom deployment and archer play.
 
+## Chess (`packs/strategy/chess.js`, standard rules; started Dec 12 after "continue")
+- [ ] 19. Engine: legal moves, check/checkmate/stalemate, castling, en passant, promotion, draws (50 moves, repetition, insufficient material), computer with alpha-beta search (3 levels). Test: `node tests/chess_engine_test.js` (includes perft counts)
+- [ ] 20. Screens: board with piece glyphs, tap piece then dot, promotion picker, last move, captured pieces, resign/draw offer, how-to-play key. Test: `python3 tests/chess_test.py`
+
 ## Feedback page
 - [x] Done Dec 12: `feedback.js` button on every screen, `feedback.html` list/copy/email, phones send notes to the host.
 
