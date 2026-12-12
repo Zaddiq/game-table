@@ -138,6 +138,8 @@ function safety(g,side,a){
   if(a.to===goal&&!reaches(g,1-side,goal)) v+=25;
   if(a.shoot!=null) b[a.shoot]=q; else { b[a.from]=p; b[a.to]=q; }
   return v; }
+const FC={acts:8,adv:.5,guard:3,hang:1,safe:1.2,goal:12,royalAdv:0,pressure:0,edge:0};
+G.FC=FC;
 function pick(g,side,rnd){
   const acts=actions(g,side); if(!acts.length) return null; const danger=threatened(g,side), goal=g.castle[1-side].gr, home=g.castle[side].gr;
   const guards=g.board.filter((p,i)=>p&&p.s===side&&dist(i,home)<=3).length;
@@ -146,12 +148,13 @@ function pick(g,side,rnd){
     if(a.win) v+=1000;
     if(a.shoot!=null) v+=VALUE[g.board[a.shoot].k]*2+(a.shoot===home?500:0);
     else { const q=g.board[a.to]; if(q) v+=VALUE[q.k]*2+(a.to===home?500:0); /* clear an invader off our green first */
-      if(dist(a.from,home)<=3&&dist(a.to,home)>3&&guards<=3) v-=10; /* keep a few men home */
+      if(dist(a.from,home)<=3&&dist(a.to,home)>3&&guards<=FC.guard) v-=10; /* keep a few men home */
       if(a.from===home&&!q) v-=30; /* the green's guard stays */
-      if(danger.has(a.to)) v-=VALUE[p.k]*1.6; if(danger.has(a.from)&&!danger.has(a.to)) v+=VALUE[p.k]*0.8;
-      if(ROYAL.has(p.k)) v-=1+(dist(a.to,home)>dist(a.from,home)?2:0);
-      else v+=(dist(a.from,goal)-dist(a.to,goal))*(g.opts.level>=2?0.5:0.2);
-      if(a.to===goal) v+=6; }
+      if(danger.has(a.to)) v-=VALUE[p.k]*FC.hang; if(danger.has(a.from)&&!danger.has(a.to)) v+=VALUE[p.k]*FC.safe;
+      if(ROYAL.has(p.k)) v-=1+(dist(a.to,home)>dist(a.from,home)?2:0)-FC.royalAdv*(dist(a.from,goal)-dist(a.to,goal));
+      else v+=(dist(a.from,goal)-dist(a.to,goal))*(g.opts.level>=2?FC.adv:0.2);
+      if(a.to===goal) v+=FC.goal;
+      if(FC.pressure&&g.opts.level>=2&&p.k!=="A"){ const e=g.castle[1-side]; if(e&&dist(a.to,e.gr)<=3&&dist(a.from,e.gr)>3) v+=FC.pressure; } }
     if(g.opts.level>=2) v+=safety(g,side,a);
     if(v>bv){ bv=v; best=a; } }
   return bv>0.5||!g.used.length?best:null;
@@ -159,7 +162,7 @@ function pick(g,side,rnd){
 G.think=(g,rnd)=>{
   if(g.phase==="setup"){ const s=g.seats.findIndex((id,i)=>isCpu(id)&&!g.ready[i]); return s>=0&&G.setReady(g,s); }
   if(g.phase!=="playing"||!isCpu(g.seats[g.turn])) return false;
-  const side=g.turn; if(g.used.length<4){ const a=pick(g,side,rnd); if(a) return G.act(g,side,a); }
+  const side=g.turn; if(g.used.length<FC.acts){ const a=pick(g,side,rnd); if(a) return G.act(g,side,a); }
   return G.endTurn(g,side); };
 
 /* ---------------- screens ---------------- */
