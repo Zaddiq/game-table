@@ -108,7 +108,7 @@ function cpuAttack(g,s){ let best=null,bv=0; const lvl=+g.opts.level||2;
   return best; }
 G.think=(g,rnd)=>{
   if(g.phase!=="place"&&g.phase!=="playing") return false; const s=g.turn; if(!isCpu(g.seats[s])) return false;
-  if(g.phase==="place"){ return G.place(g,s,cpuReinforce(g,s,rnd),1); }
+  if(g.phase==="place"){ let ok=false; while(g.phase==="place"&&g.turn===s&&g.pool>0){ if(!G.place(g,s,cpuReinforce(g,s,rnd),1)) break; ok=true; } return ok; }
   if(g.conq){ return G.occupy(g,s,g.armies[g.conq.from]-1>=3&&enemyNb(g,g.conq.from).length===0?g.armies[g.conq.from]-1:Math.max(g.conq.min,Math.floor((g.armies[g.conq.from]-1)*0.7))); }
   if(g.stage==="reinforce"){ if(g.hands[s].length>=3){ const set=G.findSet(g.hands[s]); if(set&&(g.hands[s].length>=5||g.pool<6)&&G.trade(g,s,set)) return true; }
     if(g.pool>0) return G.place(g,s,cpuReinforce(g,s,rnd),Math.min(g.pool,2)); g.stage="attack"; return true; }
@@ -120,5 +120,89 @@ G.think=(g,rnd)=>{
     return G.endTurn(g,s,true); }
   return false; };
 
+/* ---------------- screens ---------------- */
+if(!root.document){ (root.Games=root.Games||{}).realm=G; return; }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,4), SYM=["▲","●","■"], DICE="⚀⚁⚂⚃⚄⚅";
+T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
+  if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
+  const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false;
+  if(c.a==="place") return G.place(g,s,+c.t,+c.m); if(c.a==="trade") return G.trade(g,s,c.cards);
+  if(c.a==="attack") return G.attack(g,s,+c.from,+c.to,3,rnd); if(c.a==="blitz") return G.blitz(g,s,+c.from,+c.to,rnd);
+  if(c.a==="occupy") return G.occupy(g,s,+c.m); if(c.a==="endattack") return G.endAttack(g,s); if(c.a==="fortify") return G.fortify(g,s,+c.from,+c.to,+c.m);
+  if(c.a==="end") return G.endTurn(g,s,true); if(c.a==="resign") return G.resign(g,s); return false; };
+T.main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats(people),rnd),auto:()=>false};
+T.skip={label:"Let the computer take this seat",confirm:"Hand this player's armies to the computer?",can:t=>(t.game.phase==="playing"||t.game.phase==="place")&&!isCpu(t.game.seats[t.game.turn]),run:t=>G.takeOver(t.game,t.game.turn)};
+T.view=(t,people)=>{ const g=t.game; return {game:"realm",n:g.n,phase:g.phase,owner:g.owner,armies:g.armies,turn:g.turn,stage:g.stage,pool:g.pool,conq:g.conq,fortified:g.fortified,round:g.round,roll:g.roll,last:g.last,
+  names:g.names,ids:g.seats,alive:g.alive,cards:g.hands.map(h=>h.length),sets:g.sets,left:g.left||[],winner:g.winner,note:g.note,players:g.seats.length,
+  turnId:g.phase==="playing"||g.phase==="place"?g.seats[g.turn]:null,seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
+T.privateView=(t,id)=>{ const g=t.game, s=g.seats.indexOf(id); if(s<0||g.phase==="waiting") return null; return {side:s,hand:g.hands[s],set:G.findSet(g.hands[s])}; };
+/* the map: links drawn in an svg, territories as round buttons laid over it */
+function mapHtml(v,o){
+  o=o||{}; const last=new Set(v.last||[]); const links=G.EDGES.map(([a,b])=>{ const A=TERR[a],B=TERR[b]; return '<line x1="'+A[2]+'" y1="'+A[3]+'" x2="'+B[2]+'" y2="'+B[3]+'" class="'+(A[1]===B[1]?"in":"x")+'"/>'; }).join("");
+  const halos=REGIONS.map((r,i)=>{ const m=TERR.filter(t=>t[1]===i); const cx=m.reduce((a,t)=>a+t[2],0)/5, cy=m.reduce((a,t)=>a+t[3],0)/5; return '<circle cx="'+cx+'" cy="'+cy+'" r="11" fill="'+r.color+'" opacity=".28"/>'; }).join("");
+  let h='<div class="rmap" id="board"><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">'+halos+links+'</svg>';
+  for(let t=0;t<N;t++){ const [nm,r,x,y]=TERR[t], ow=v.owner[t]; let cls="rt"+(last.has(t)?" lastm":"")+(o.sel===t?" sel":"")+(o.sel2===t?" sel2":""), attr="";
+    const act=o.act&&o.act(t); if(act){ cls+=" "+(act.cls||"can"); attr=act.attr; }
+    h+='<button class="'+cls+'" id="t'+t+'" style="left:'+x+'%;top:'+(y/60*100)+'%;background:'+COLORS[ow]+';border-color:'+REGIONS[r].color+'" '+(attr||"disabled")+' aria-label="'+esc(nm)+", "+PNAMES[ow]+", "+v.armies[t]+' armies">'+v.armies[t]+'<i class="rn">'+esc(nm)+'</i></button>'; }
+  return h+'</div>';
+}
+const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
+const legend=v=>'<p class="dim" id="score">'+v.names.map((n,i)=>'<span class="pd" style="background:'+COLORS[i]+'"></span> '+esc(n)+(v.alive[i]?" "+v.owner.filter(o=>o===i).length+" land, "+v.armies.reduce((a,x,t)=>a+(v.owner[t]===i?x:0),0)+" armies, "+v.cards[i]+" cards":" (out)")).join(" · ")+'</p>';
+const diceHtml=v=>{ const r=v.roll; return r?'<p id="fight" class="rolls">'+r.a.map(x=>'<span class="rd at">'+DICE[x-1]+'</span>').join("")+' <i>vs</i> '+r.d.map(x=>'<span class="rd df">'+DICE[x-1]+'</span>').join("")+'</p>':'<p id="fight"></p>'; };
+const REG_KEY=REGIONS.map((r,i)=>'<span class="pd" style="background:'+r.color+'"></span> '+r.name+' +'+r.bonus).join(" · ");
+const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
+  '<li>Each region you hold completely gives bonus armies: '+REG_KEY+'.</li>'+
+  '<li>Turn: 1 Reinforce: place new armies on your lands (territories ÷ 3, at least 3, plus bonuses and any card set). 2 Attack: pick your land with 2+ armies, then a neighbour you want. Attacker rolls up to 3 dice, defender 2; highest vs highest, ties to the defender. 3 Fortify: once, move armies between two of your lands joined by your own lands. That ends the turn.</li>'+
+  '<li>After you win a land, move armies in (at least as many as dice you rolled). Take a land this turn and you draw a card.</li>'+
+  '<li>Cards: three alike or one of each symbol trade for armies (4, 6, 8, 10, 12, 15, then +5). With 5 cards you must trade. If your card matches a land you own, it gets +2.</li>'+
+  '<li>Knock a player out and you take their cards. Last player standing wins.</li></ul></details>';
+T.tableHtml=v=>v.phase==="waiting"?'<p>Realmwar for 2 to 4 players. Computers fill empty seats. Pick the number of players in the options.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+  :'<div class="big">'+mapHtml(v,{})+diceHtml(v)+'<p id="news">'+esc(v.note)+'</p>'+legend(v)+KEY+'</div>';
+T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?v.note:v.phase==="place"?"Placing armies: "+esc(v.names[v.turn])+" ("+v.pool+" to place)":"Round "+v.round+": "+esc(v.names[v.turn])+" is in the "+v.stage+" stage.";
+T.phoneHtml=(v,id,ui,mine)=>{
+  const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.ids.indexOf(id):-1;
+  if(v.phase==="waiting") return head("Realmwar")+'<p class="dim">Conquer the whole map: reinforce, attack with dice, fortify.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>')+KEY;
+  if(me<0||!mine) return head("Watching")+mapHtml(v,{})+diceHtml(v)+'<p id="news">'+esc(v.note)+'</p>'+legend(v)+KEY;
+  const key=v.turn+"/"+v.stage+"/"+v.round+"/"+v.phase; if(ui.key!==key){ ui.key=key; ui.sel=null; ui.sel2=null; } if(!ui.amt) ui.amt=1;
+  if(v.phase==="done") return head(v.winner===me?"You conquered the realm!":esc(v.names[v.winner])+" wins")+mapHtml(v,{})+'<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>'+KEY;
+  const myTurn=v.turn===me, own=t=>v.owner[t]===me;
+  let title="", ctl="", act=null, sel=null, sel2=null;
+  if(!myTurn) title=esc(v.names[v.turn])+" is playing…";
+  else if(v.phase==="place"||v.stage==="reinforce"){
+    const need=mine.hand.length>=5&&v.phase==="playing"; const amtBtns=[1,3,"all"].map(a=>'<button class="plain'+(ui.amt===a?" on":"")+'" data-amt="'+a+'" id="amt'+a+'">'+(a==="all"?"All":a)+'</button>').join("");
+    title=need?"Trade a card set first":"Place armies: "+v.pool+" left";
+    if(!need) act=t=>own(t)?{attr:cmd({a:"place",t,m:ui.amt==="all"?v.pool:Math.min(ui.amt,v.pool),n:v.n})}:null;
+    ctl='<div class="row amtrow"><span class="dim">Armies per tap</span>'+amtBtns+'</div>';
+    if(v.phase==="playing"&&mine.set) ctl+='<button id="trade" class="'+(need?"":"plain")+'" '+cmd({a:"trade",cards:mine.set,n:v.n})+'>Trade a set for '+G.setValue(v.sets)+' armies</button>';
+  } else if(v.conq){ const c=v.conq, max=v.armies[c.from]-1, mn=Math.min(c.min,max); title="Move armies into "+esc(NAMES[c.to]); sel=c.from; sel2=c.to;
+    const opts=[...new Set([mn,Math.max(mn,Math.floor(max/2)),max])].sort((a,b)=>a-b);
+    ctl='<div class="row">'+opts.map((k,i)=>'<button id="occ'+i+'" '+cmd({a:"occupy",m:k,n:v.n})+'>Move '+k+(k===max?" (all)":k===mn?" (min)":"")+'</button>').join("")+'</div>';
+  } else if(v.stage==="attack"){
+    if(ui.sel!=null&&(!own(ui.sel)||v.armies[ui.sel]<2)){ ui.sel=null; ui.sel2=null; } if(ui.sel2!=null&&(own(ui.sel2)||!G.NB[ui.sel||0].includes(ui.sel2))) ui.sel2=null;
+    sel=ui.sel; sel2=ui.sel2;
+    act=t=>{ if(ui.sel==null) return own(t)&&v.armies[t]>=2&&G.NB[t].some(y=>!own(y))?{attr:' data-sq="'+t+'" data-role="from"'}:null;
+      if(own(t)) return v.armies[t]>=2&&G.NB[t].some(y=>!own(y))?{attr:' data-sq="'+t+'" data-role="from"'}:null; return G.NB[ui.sel].includes(t)?{cls:"tgt",attr:' data-sq="'+t+'" data-role="to"'}:null; };
+    title=sel==null?"Attack: tap your land (2+ armies)":sel2==null?"Tap the neighbour to attack from "+esc(NAMES[sel]):esc(NAMES[sel])+" ("+v.armies[sel]+") attacks "+esc(NAMES[sel2])+" ("+v.armies[sel2]+")";
+    ctl='<div class="row">'+(sel2!=null?'<button id="roll" '+cmd({a:"attack",from:sel,to:sel2,n:v.n})+'>Roll once</button><button id="blitz" '+cmd({a:"blitz",from:sel,to:sel2,n:v.n})+'>Blitz</button>':"")+'<button id="endattack" class="plain" '+cmd({a:"endattack",n:v.n})+'>Done attacking</button></div>';
+  } else if(v.stage==="fortify"){
+    if(ui.sel!=null&&(!own(ui.sel)||v.armies[ui.sel]<2)){ ui.sel=null; ui.sel2=null; }
+    sel=ui.sel; sel2=ui.sel2;
+    act=t=>{ if(!own(t)) return null; if(ui.sel==null) return v.armies[t]>=2?{attr:' data-sq="'+t+'" data-role="from"'}:null; if(t===ui.sel) return {attr:' data-sq="'+t+'" data-role="from"'}; return G.connected(v,me,ui.sel,t)?{cls:"tgt",attr:' data-sq="'+t+'" data-role="to"'}:(v.armies[t]>=2?{attr:' data-sq="'+t+'" data-role="from"'}:null); };
+    title=sel==null?"Fortify: tap a land to move armies from, or skip":sel2==null?"Tap where "+esc(NAMES[sel])+" sends them":"Move from "+esc(NAMES[sel])+" to "+esc(NAMES[sel2]);
+    if(sel!=null&&sel2!=null){ const max=v.armies[sel]-1, opts=[...new Set([1,Math.max(1,Math.floor(max/2)),max])].sort((a,b)=>a-b);
+      ctl='<div class="row">'+opts.map((k,i)=>'<button id="fort'+i+'" '+cmd({a:"fortify",from:sel,to:sel2,m:k,n:v.n})+'>Move '+k+(k===max?" (all)":"")+'</button>').join("")+'</div>'; }
+    ctl+='<button id="end" class="plain" '+cmd({a:"end",n:v.n})+'>End turn (no move)</button>';
+  }
+  if(!ui.cardsOpen&&false) ctl+="";
+  const hand=mine.hand.length?'<p class="dim" id="hand">Your cards: '+mine.hand.map(c=>SYM[G.symbol(c)]+" "+esc(NAMES[c])).join(" · ")+'</p>':"";
+  return head(title)+mapHtml(v,{sel,sel2,act})+diceHtml(v)+ctl+'<p class="dim" id="news">'+esc(v.note)+'</p>'+hand+legend(v)+KEY;
+};
+T.tap=(d,ui)=>{ if(d.amt){ ui.amt=d.amt==="all"?"all":+d.amt; return; } const i=+d.sq; if(d.role==="from"){ ui.sel=i; ui.sel2=null; } else if(d.role==="to"){ ui.sel2=i; } };
+T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>450; T.bot=t=>G.think(t.game,rnd);
+T.newGame=old=>old&&old.v===1&&old.owner&&old.hands?old:G.newGame();
+T.options=[{key:"players",label:"Players",choices:[["2","2"],["3","3"],["4","4"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]}];
+G.table=T;
 (root.Games=root.Games||{}).realm=G;
 })(typeof window!=="undefined"?window:globalThis);

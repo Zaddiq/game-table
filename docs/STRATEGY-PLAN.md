@@ -34,7 +34,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 
 ## Realmwar (`packs/strategy/realm.js`, Risk-style, original map)
 - [x] 12. Engine: 30 territories in 6 regions (original names and graph, x/y coordinates for drawing), 2-4 players (computer fills seats), random deal then 3-at-a-time reinforcement, turn = reinforce (territories/3, min 3, region bonuses, card sets) > attack (up to 3 dice vs 2, ties to defender, blitz, move-in) > fortify once > end (card if conquered), elimination takes cards, last player wins, computer player. Test: `node tests/realm_engine_test.js`
-- [ ] 13. Screens: map drawn as SVG (nodes, links, owner colours, army counts), phone and tablet both show the map, tap-flow for place / attack / move / fortify, dice shown, cards panel, rules under the map. Test: `python3 tests/realm_test.py`
+- [x] 13. Screens: map drawn as SVG (nodes, links, owner colours, army counts), phone and tablet both show the map, tap-flow for place / attack / move / fortify, dice shown, cards panel, rules under the map. Test: `python3 tests/realm_test.py`
 - [ ] 14. Polish: smarter computer, dice roll flash, secret missions option, wild cards.
 
 ## Ideas for later (not started)
@@ -50,5 +50,6 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - Engine API (army.js): `G.start(g,people,rnd)`, setup `G.swap/G.shuffle/G.setReady`, play `G.move(g,side,from,to)`, `G.resign`, `G.takeOver`, `G.think(g,rnd)`, hidden view `G.boardFor(g,side)` (k null = unknown). Screens done Dec 10 (in army.js after the engine; CSS in packs/strategy/pack.css).
 - Fiefdom engine API (fief.js): `G.start`, setup `G.place(g,side,a,b)` (move/swap a man in your half), `G.moveCastle(g,side,c,gr)`, `G.shuffle`, `G.setReady`; play `G.act(g,side,{from,to}|{from,shoot})`, `G.endTurn`, `G.actions(g,side)`, `G.resign`, `G.takeOver`, `G.think`; `G.boardFor/castleFor(g,side)` hide the other half during setup only. Sides are Gold (bottom, first) and Silver. Computer castles still fall in under ~10 turns: knights cross the board fast and the computer guards poorly (step 7).
 - Realmwar engine API (realm.js): `G.start(g,people,rnd)` (fills to opts.players with computers), `G.place(g,s,t,k)` (setup and reinforce), `G.trade(g,s,[3 territory cards])`, `G.attack(g,s,from,to,dice,rnd)`, `G.blitz`, `G.occupy(g,s,k)` after a conquest (g.conq), `G.endAttack`, `G.fortify(g,s,from,to,k)` (ends turn), `G.endTurn`, `G.think`. Map data: `G.TERR` (name, region, x, y on a 100x60 map), `G.NB` links, `G.REGIONS`. Stages: place (setup) then reinforce > attack > fortify.
+- Gotcha: the framework stamps every phone command with its own `k` (a unique key), so game commands must never use `k` as a field name (Realmwar uses `m` for an army count).
 - Run one engine test only, not the whole suite, to save time.
 - After each step: update this file, then `git commit` and push to main.
