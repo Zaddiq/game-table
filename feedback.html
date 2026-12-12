@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Table: Feedback notes</title><link rel="stylesheet" href="style.css">
+<body data-nofab>
+<main><h1>Feedback notes</h1>
+<p class="dim">Notes saved on this device, plus notes sent in by phones joined to a table you hosted. Copy them or email them to whoever is building the games.</p>
+<div class="row"><label>Game <select id="fgame"><option value="">All</option></select></label><label>Type <select id="fcat"><option value="">All</option></select></label></div>
+<div class="row"><button id="fcopy">Copy all</button><button id="fdown" class="plain">Download .txt</button><a class="btn plain" id="fmail" href="#">Email</a><button id="fclear" class="plain">Clear all</button><a class="btn plain" href="index.html">Menu</a></div>
+<p id="fmsg" class="dim" role="status"></p><div id="flist"></div></main>
+<script src="feedback.js"></script>
+<script>
+(function(){ const F=GTFeedback, $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const catName=k=>(F.CATS.find(c=>c[0]===k)||[0,k])[1];
+for(const [k,l] of F.CATS) $("fcat").add(new Option(l,k));
+let notes=[]; const shown=()=>notes.filter(n=>(!$("fgame").value||n.game===$("fgame").value)&&(!$("fcat").value||n.cat===$("fcat").value));
+const when=t=>{ const d=new Date(t); return d.toLocaleDateString()+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}); };
+const plain=list=>list.length?list.map(n=>"["+catName(n.cat)+"] "+(n.game||"general")+(n.phase?" ("+n.phase+")":"")+" - "+(n.who||"anonymous")+", "+when(n.t)+(n.device?", "+n.device:"")+"\n"+n.text).join("\n\n"):"No notes.";
+function draw(){ notes=F.load(); const games=[...new Set(notes.map(n=>n.game).filter(Boolean))].sort(), cur=$("fgame").value; $("fgame").length=1; for(const g of games) $("fgame").add(new Option(g,g)); $("fgame").value=cur;
+  const list=shown().slice().reverse(); $("flist").innerHTML=list.length?list.map(n=>'<div class="fnote"><b>'+esc(catName(n.cat))+'</b> · '+esc(n.game||"general")+(n.phase?" ("+esc(n.phase)+")":"")+' · <span class="dim">'+esc(n.who||"anonymous")+", "+esc(when(n.t))+'</span><p>'+esc(n.text)+'</p><button class="plain" data-del="'+n.t+'">Delete</button></div>').join(""):'<p>No notes yet. Use the Feedback button on any screen.</p>';
+  $("fmsg").textContent=notes.length+" note"+(notes.length===1?"":"s")+" saved"+(list.length!==notes.length?", showing "+list.length:"")+"."; $("fmail").href="mailto:?subject="+encodeURIComponent("Game table feedback")+"&body="+encodeURIComponent(plain(shown())); }
+$("fgame").onchange=$("fcat").onchange=draw;
+$("flist").onclick=e=>{ const b=e.target.closest("[data-del]"); if(!b) return; F.save(F.load().filter(n=>String(n.t)!==b.dataset.del)); draw(); };
+$("fcopy").onclick=async()=>{ const txt=plain(shown()); try{ await navigator.clipboard.writeText(txt); $("fmsg").textContent="Copied "+shown().length+" notes."; }catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); $("fmsg").textContent="Copied."; }catch(x){ $("fmsg").textContent="Could not copy; use Download."; } ta.remove(); } };
+$("fdown").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([plain(shown())],{type:"text/plain"})); a.download="game-table-feedback.txt"; a.click(); };
+$("fclear").onclick=()=>{ if(confirm("Delete every saved note on this device?")){ F.save([]); draw(); } };
+draw(); })();
+</script></html>

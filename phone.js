@@ -11,6 +11,7 @@ const say=text=>{ $("screen").innerHTML='<h1 id="status">'+text+'</h1>'; $("extr
 function render(){
   if(!pub) return say("The table is closed");
   if(!Packs.ready(pub.game)){ say("Loading the game…"); Packs.load(pub.game).then(()=>{ if(!$("game").hidden) render(); }).catch(fail); return; }
+  window.gtCtx={game:pub.game,phase:pub.phase,n:pub.n};
   const G=Games[pub.game].table;
   if(wait&&priv&&priv.ack===wait){ wait=null; clearTimeout(timer); if(G.answered) G.answered(asked,priv.ok,ui); }
   $("screen").innerHTML=G.phoneHtml(pub,Net.uid,ui,priv&&priv.mine);
@@ -45,6 +46,8 @@ $("join").onclick=join;
 /* a button either asks the tablet for something (data-cmd) or only changes this screen (the game's tap) */
 const press=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.cmd) return send(JSON.parse(b.dataset.cmd)); const G=pub&&Games[pub.game]; if(G&&G.table.tap){ G.table.tap(b.dataset,ui); render(); } };
 $("screen").onclick=$("extra").onclick=press;
+/* a feedback note also goes to the table's host (when no other command is waiting) */
+window.gtSendFeedback=note=>{ if(!wait&&code&&!$("game").hidden) send({a:"feedback",note:{cat:note.cat,text:String(note.text).slice(0,600),game:note.game,phase:note.phase,device:note.device}}); };
 $("tomenu").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){} location.href="index.html"+(/[?&]net=mem\b/.test(location.search)?"?net=mem":""); };
 $("leave").onclick=async()=>{ leaveScreen(); try{ await Net.leaveRoom(code); }catch(e){ fail(e); } };
 /* a phone that slept or lost signal sits back down when it wakes */

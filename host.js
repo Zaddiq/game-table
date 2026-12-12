@@ -10,7 +10,7 @@ let code=null, t=null, G=null, P=null, joins={}, offs=[], timer=null, left=0, th
 const fail=e=>{ $("err").textContent=e&&e.message||String(e); };
 const seated=()=>Object.entries(Object.assign({},joins,MINE&&Net.uid?{[Net.uid]:{name:myName,on:true,t:0}}:null)).filter(([,j])=>j&&j.name).sort((a,b)=>(a[1].t||0)-(b[1].t||0)).map(([id,j])=>({id,name:j.name,on:j.on!==false}));
 const people=()=>seated().filter(s=>s.on);   /* first come, first seated */
-const shared=()=>P.extend(t,G.table.view(t,people()));
+const shared=()=>{ window.gtCtx={game:t.id,phase:t.game&&t.game.phase,n:t.game&&t.game.n}; return P.extend(t,G.table.view(t,people())); };
 function stopTimer(){ clearInterval(timer); timer=null; }
 function runMain(){ stopTimer(); if(G.table.main.run(t,people())) sync(); }
 /* with automatic play on, count down to the next deal or roll; the first one is always started by hand */
@@ -53,6 +53,9 @@ function start(id){
 const keep=()=>{ t.games[t.id]=t.game; };
 function apply(id,c){
   t.seen[id]=c.k;
+  if(c.a==="feedback"){ const n=c.note||{}, who=(seated().find(p=>p.id===id)||{}).name||"";
+    if(window.GTFeedback&&n.text) GTFeedback.add({cat:String(n.cat||"idea").slice(0,12),text:String(n.text).slice(0,600),game:String(n.game||"").slice(0,20),phase:String(n.phase||"").slice(0,12),device:String(n.device||"").slice(0,30),who});
+    t.ok[id]=true; return true; }
   const own=P.command(t,id,c); t.ok[id]=own!==undefined?own:G.table.command(t,id,c,people());
   return t.ok[id];
 }

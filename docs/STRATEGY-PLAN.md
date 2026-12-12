@@ -37,6 +37,15 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 13. Screens: map drawn as SVG (nodes, links, owner colours, army counts), phone and tablet both show the map, tap-flow for place / attack / move / fortify, dice shown, cards panel, rules under the map. Test: `python3 tests/realm_test.py`
 - [x] 14. Polish: wild cards (2 in the deck), dice spin animation, computer picks targets that finish regions or knock players out and keeps 2 armies home when it blitzes. Not done: secret missions option, stronger computer (still plays about 10-round games).
 
+## Smarter computers (Dec 12 request, in this order)
+- [ ] 15. Go: group safety (atari, two eyes, simple life and death), proper dead-stone suggestion, fixes the agree-to-anything caveat.
+- [ ] 16. Hidden Army: remember revealed ranks, bluff and hunt the flag, fewer 2000-move draws.
+- [ ] 17. Realmwar: continent plans, hold borders, trade cards smartly.
+- [ ] 18. Backgammon: blot safety, priming, doubling by pip lead; Fiefdom: guard castle and use Archers.
+
+## Feedback page
+- [x] Done Dec 12: `feedback.js` button on every screen, `feedback.html` list/copy/email, phones send notes to the host.
+
 ## Ideas for later (not started)
 - Go: stronger computer (it is a beginner), the dead-stone caveat below, Japanese scoring, timers.
 - Backgammon: stronger computer, match-play Crawford rule, hint button.
