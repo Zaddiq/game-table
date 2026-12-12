@@ -95,7 +95,10 @@ G.resign=(g,s)=>g.phase==="playing"&&finish(g,1-s,g.cube,g.names[s]+" resigned."
 G.takeOver=(g,s)=>{ if(isCpu(g.seats[s])||g.phase!=="playing") return false; g.seats[s]="cpu1"; g.names[s]+=" (computer)"; g.n++; return true; };
 
 /* the computer: score every full play by where its checkers end up */
-function evalPos(st,s){
+let curLevel=2;
+const GC={blot:1,point:1,prime:1.4,attack:.9,anchor:2.5,bar:14,extra:14};
+G.GC=GC;
+function evalOld(st,s){
   let v=-pips(st,s)+pips(st,1-s)*1.0+st.off[s]*2;
   const enemyBack=[]; for(let i=0;i<24;i++) if(foe(st.pts,s,i)) enemyBack.push(i);
   const [ha,hb]=homeOf(s);
@@ -106,7 +109,41 @@ function evalPos(st,s){
       const race=pips(st,s)<70&&!enemyBack.some(e=>s?e>i:e<i); if(!race) v-=shots*1.5+(i>=ha&&i<=hb?2:0); } }
   v+=st.bar[1-s]*8;
   return v; }
-G.choose=(g,s)=>{ const all=plays(state(g),s,g.dice); let best=null,bv=-Infinity; for(const x of all){ const v=evalPos(x.end,s); if(v>bv){ bv=v; best=x; } } return best&&best.steps; };
+
+/* ---- the better computer: shots, made points, primes ---- */
+/* chance (out of 36) that side `by` hits a blot of side `s` at point i next turn */
+function hitRolls(st,by,i){
+  const p=st.pts; const dir=by?1:-1; /* by moves toward higher points if Black */
+  const reach=(from)=>{ /* distance from `from` (bar = entry) to i */ return by? i-from : from-i; };
+  const srcs=[]; if(st.bar[by]) srcs.push(by?-1:24); else for(let j=0;j<24;j++) if(own(p,by,j)) srcs.push(j);
+  let n=0;
+  for(let a=1;a<=6;a++) for(let b=1;b<=6;b++){ let hit=false;
+    for(const f of srcs){ const d=reach(f); if(d<=0) continue;
+      if(d===a||d===b){ hit=true; break; }
+      const step=by?1:-1, open=(x)=>foe(p,by,x)<2; /* can a stack of ours land there: not blocked by the owner of the blot's friends */
+      if(a+b===d){ const m1=f+step*a, m2=f+step*b; if((m1>=0&&m1<=23&&open(m1))||(m2>=0&&m2<=23&&open(m2))){ hit=true; break; } }
+      if(a===b&&d%a===0&&d/a<=4){ let ok=true; for(let q=1;q<d/a;q++){ const m=f+step*a*q; if(m<0||m>23||!open(m)){ ok=false; break; } } if(ok){ hit=true; break; } } }
+    if(hit) n++; }
+  return n; }
+function evalPos(st,s){
+  if(curLevel<2) return evalOld(st,s);
+  const o=1-s, p=st.pts, [ha,hb]=homeOf(s), [oa,ob]=homeOf(o);
+  const myPips=pips(st,s), opPips=pips(st,o); let v=(opPips-myPips)+st.off[s]*1.5-st.off[o]*1.5;
+  /* contact left? White at a higher point than some Black checker, or anyone on the bar */
+  let contact=st.bar[0]||st.bar[1]; if(!contact){ let hiW=-1, loB=99; for(let i=0;i<24;i++){ if(p[i]>0) hiW=Math.max(hiW,i); if(p[i]<0) loB=Math.min(loB,i); } contact=hiW>loB; }
+  if(!contact) return v;
+  v-=st.bar[s]*GC.bar; v+=st.bar[o]*GC.bar;
+  let run=0, bestRun=0, made=0;
+  for(let i=0;i<24;i++){ const mine=own(p,s,i), theirs=foe(p,s,i), dist=s?24-i:i+1; /* my pip distance of this point */
+    if(mine>=2){ made++; v+=(dist<=6?3.2:dist<=12?2.2:1.2)*GC.point; if(mine>=5) v-=(mine-4)*1.2; }
+    if(mine===1){ const rolls=hitRolls(st,o,i); v-=rolls/36*(dist+GC.extra)*GC.blot; }
+    if(theirs===1){ const rolls=hitRolls(st,s,i), odist=o?24-i:i+1; v+=rolls/36*(odist+GC.extra)*GC.attack; } }
+  /* primes: consecutive made points */
+  const pts=[...Array(24).keys()]; const seq=s?pts:pts.slice().reverse(); let cur=0; for(const i of seq){ if(own(p,s,i)>=2){ cur++; bestRun=Math.max(bestRun,cur); } else cur=0; } v+=bestRun>=3?(bestRun-2)*(bestRun-2)*GC.prime:0;
+  /* anchors in their home, and a closed-out checker on the bar facing a strong board */
+  for(let i=oa;i<=ob;i++) if(own(p,s,i)>=2) v+=GC.anchor;
+  return v; }
+G.choose=(g,s)=>{ curLevel=+g.opts.level||2; const all=plays(state(g),s,g.dice); let best=null,bv=-Infinity; for(const x of all){ const v=evalPos(x.end,s); if(v>bv){ bv=v; best=x; } } return best&&best.steps; };
 G.think=(g,rnd)=>{
   if(g.phase!=="playing") return false;
   if(g.offer!==null&&isCpu(g.seats[1-g.offer])){ const s=1-g.offer, lead=pips(state(g),g.offer)-pips(state(g),s); return G.answer(g,s,lead>-20); }
