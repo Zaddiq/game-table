@@ -227,7 +227,7 @@ T.phoneHtml=(v,id,ui)=>{
     btns='<div class="row two">'+(v.used.length?'<button id="undo" class="plain" '+cmd({a:"undo",n:v.n})+'>Undo</button>':"")+(v.turnDone?'<button id="done" '+cmd({a:"done",n:v.n})+'>'+(v.stage==="none"?"Pass":"Done")+'</button>':"")+'</div>'; }
   let h=head(title)+boardHtml(v,me,{sel,tgt,can:sel===null?froms:new Set([...froms]),mid:midHtml(v)})+btns+scoreHtml(v);
   if(v.phase==="playing"&&v.note) h+='<p class="dim" id="news">'+esc(v.note)+'</p>';
-  if(v.phase==="playing") h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign (lose '+v.cube+')</button>';
+  if(v.phase==="playing") h+='<button id="resign" class="plain" data-confirm="Resign this game and lose the stake?" '+cmd({a:"resign",n:v.n})+'>Resign (lose '+v.cube+')</button>';
   return h+KEY;
 };
 T.tap=(d,ui)=>{ const i=+d.sq; ui.sel=ui.sel===i?null:i; };

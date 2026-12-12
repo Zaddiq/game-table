@@ -18,7 +18,12 @@ function render(){
   $("extra").innerHTML=Packs.api[Packs.of(pub.game).id].phoneExtra(pub,Net.uid);
   if(G.drawn) G.drawn(pub,Net.uid,ui,priv&&priv.mine,$("screen"));
   if(wait) for(const b of $("game").querySelectorAll("[data-cmd]")) b.disabled=true;
+  turnAlert();
 }
+/* a gentle nudge when the turn comes round to you: a short buzz (where the phone allows) and a marked tab title */
+const baseTitle=document.title; let wasMine=false;
+function turnAlert(){ const mine=!!pub&&pub.phase==="playing"&&pub.turnId===Net.uid; document.title=mine?"\u25CF Your turn - "+baseTitle:baseTitle;
+  if(mine&&!wasMine&&document.hidden!==undefined){ try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){} } wasMine=mine; }
 function send(c){
   wait=Date.now().toString(36)+Math.random().toString(36).slice(2,6); asked=c;
   clearTimeout(timer); timer=setTimeout(()=>{ wait=null; fail(new Error("The tablet did not answer. Try again.")); render(); },6000);
@@ -44,7 +49,7 @@ $("name").value=store.get("gt-name")||""; $("code").value=store.get("gt-code")||
 { const q=Net.clean(new URLSearchParams(location.search).get("code")); if(q){ $("code").value=q; if(!$("name").value) $("name").focus(); } }   /* a scanned QR code brings the table name along */
 $("join").onclick=join;
 /* a button either asks the tablet for something (data-cmd) or only changes this screen (the game's tap) */
-const press=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.cmd) return send(JSON.parse(b.dataset.cmd)); const G=pub&&Games[pub.game]; if(G&&G.table.tap){ G.table.tap(b.dataset,ui); render(); } };
+const press=e=>{ const b=e.target.closest("button"); if(!b||b.disabled) return; if(b.dataset.confirm&&!confirm(b.dataset.confirm)) return; if(b.dataset.cmd) return send(JSON.parse(b.dataset.cmd)); const G=pub&&Games[pub.game]; if(G&&G.table.tap){ G.table.tap(b.dataset,ui); render(); } };
 $("screen").onclick=$("extra").onclick=press;
 /* a feedback note also goes to the table's host (when no other command is waiting) */
 window.gtSendFeedback=note=>{ if(!wait&&code&&!$("game").hidden) send({a:"feedback",note:{cat:note.cat,text:String(note.text).slice(0,600),game:note.game,phase:note.phase,device:note.device}}); };

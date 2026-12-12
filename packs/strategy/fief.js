@@ -248,7 +248,7 @@ T.phoneHtml=(v,id,ui,mine)=>{
   let h=head(title)+boardHtml(v,mine.board,mine.castle,Object.assign({sel,tgt,can:turn?from:null},o))+panHtml(ui)+logHtml(v)+takenHtml(v)+keyHtml(false);
   if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
   else { if(turn) h+='<button id="end" class="wide" '+(v.used.length||!mine.acts.length?cmd({a:"end",n:v.n}):"disabled")+'>End turn'+(v.used.length?" ("+v.used.length+" moved)":"")+'</button>';
-    h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>'; }
+    h+='<button id="resign" class="plain" data-confirm="Resign this game?" '+cmd({a:"resign",n:v.n})+'>Resign</button>'; }
   return h+keyHtml(false);
 };
 T.tap=(d,ui)=>{

@@ -245,7 +245,7 @@ T.phoneHtml=(v,id,ui,mine)=>{
   const title=v.phase==="done"?(v.winner===me?"You win!":v.winner===null?"Draw":"You lose"):turn?(sel==null?"Your move: tap a piece":"Tap where it goes"):esc(v.names[v.turn])+" is moving…";
   let h=head(title)+boardHtml(b,flip,{me,last:v.last,fight:v.fight&&v.fight.at,sel,tgt,can:turn?from:null,n:v.n})+'<p id="fight">'+esc(fightText(v.fight))+'</p>'+lostHtml(v);
   if(v.phase==="done") h+='<p id="news">'+esc(v.note)+'</p><button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>';
-  else h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
+  else h+='<button id="resign" class="plain" data-confirm="Resign this game?" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
   return h+keyHtml(false);
 };
 /* saved setup lives only in this phone's browser */

@@ -185,7 +185,7 @@ T.phoneHtml=(v,id,ui)=>{
   const title=mine?(sel==null?"Your move: tap a crossing":"Press Play to place it"):esc(v.names[v.turn])+" is thinking…";
   let h=head(title)+boardHtml(v,{tap:mine,sel,me})+capsHtml(v)+'<p id="fight" class="dim">'+esc(v.note)+'</p>';
   if(mine) h+='<div class="row two"><button id="play" '+(sel==null?"disabled":cmd({a:"play",i:sel,n:v.n}))+'>Play</button><button id="pass" class="plain" '+cmd({a:"pass",n:v.n})+'>Pass</button></div>';
-  h+='<button id="resign" class="plain" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
+  h+='<button id="resign" class="plain" data-confirm="Resign this game?" '+cmd({a:"resign",n:v.n})+'>Resign</button>';
   return h+KEY;
 };
 T.tap=(d,ui)=>{ const i=+d.sq; ui.sel=ui.sel===i?null:i; };
