@@ -24,7 +24,7 @@ const N=TERR.length, NAMES=TERR.map(t=>t[0]), REG=TERR.map(t=>t[1]);
 const COLORS=["#d9473d","#3f7fd9","#3fae5a","#e0a82e"], PNAMES=["Red","Blue","Green","Gold"];
 const SETVAL=[4,6,8,10,12,15];
 const setValue=k=>k<SETVAL.length?SETVAL[k]:15+5*(k-5);
-const symbol=t=>t%3; /* 0,1,2 */
+const symbol=t=>t>=N?3:t%3; /* 0,1,2; 3 = wild (cards 30 and 31) */
 
 const G={id:"realm",name:"Realmwar",maxPlayers:4,REGIONS,TERR,EDGES,NB,NAMES,REG,COLORS,PNAMES,setValue,symbol};
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu"); G.isCpu=isCpu;
@@ -37,7 +37,7 @@ G.start=(g,people,rnd)=>{
   const P=seats.length; g.seats=seats.map(s=>s.id); g.names=seats.map(s=>s.name);
   const start=P===2?40:P===3?35:30, order=shuffle([...Array(N).keys()],rnd);
   Object.assign(g,{owner:Array(N).fill(-1),armies:Array(N).fill(0),hands:seats.map(()=>[]),alive:seats.map(()=>true),sets:0,round:1,roll:null,last:null,log:[],winner:null,note:"",conq:null,conquered:false,fortified:false,
-    deck:shuffle([...Array(N).keys()],rnd),discard:[],n:g.n+1});
+    deck:shuffle([...Array(N+2).keys()],rnd),discard:[],n:g.n+1});
   order.forEach((t,k)=>{ g.owner[t]=k%P; g.armies[t]=1; });
   const left=[...Array(P).keys()].map(p=>start-g.owner.filter(o=>o===p).length); g.left=left;
   g.phase="place"; g.turn=0; g.stage="place"; g.pool=Math.min(3,left[0]); g.note="Place your armies, 3 at a time."; return true; };
@@ -55,8 +55,8 @@ G.place=(g,s,t,k)=>{ k=k||1; if(!(g.phase==="place"||(g.phase==="playing"&&g.sta
   g.n++; return true; };
 function startTurn(g){ const p=g.turn; g.stage="reinforce"; g.conquered=false; g.fortified=false; g.conq=null; g.roll=null; g.pool=baseArmies(g,p); g.note=g.hands[p].length>=5?"You hold 5 cards: trade a set first.":""; }
 /* cards: indices into hand; returns armies gained */
-const isSet=(cs)=>cs.length===3&&(cs.every(c=>symbol(c)===symbol(cs[0]))||new Set(cs.map(symbol)).size===3);
-G.findSet=hand=>{ for(let a=0;a<hand.length;a++) for(let b=a+1;b<hand.length;b++) for(let c=b+1;c<hand.length;c++) if(isSet([hand[a],hand[b],hand[c]])) return [hand[a],hand[b],hand[c]]; return null; };
+const isSet=(cs)=>{ if(cs.length!==3) return false; const r=cs.filter(c=>c<N); return r.length<=2||r.every(c=>symbol(c)===symbol(r[0]))||new Set(r.map(symbol)).size===3; };
+G.findSet=hand=>{ let best=null; for(let a=0;a<hand.length;a++) for(let b=a+1;b<hand.length;b++) for(let c=b+1;c<hand.length;c++){ const t=[hand[a],hand[b],hand[c]]; if(isSet(t)&&(!best||t.filter(x=>x>=N).length<best.filter(x=>x>=N).length)) best=t; } return best; };
 G.trade=(g,s,cards)=>{ if(g.phase!=="playing"||g.turn!==s||g.stage!=="reinforce") return false; const h=g.hands[s];
   if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(c=>h.includes(c))||!isSet(cards)) return false;
   g.hands[s]=h.filter(c=>!cards.includes(c)); g.discard.push(...cards); const v=setValue(g.sets++); g.pool+=v;
@@ -79,7 +79,7 @@ G.attack=(g,s,from,to,dice,rnd)=>{ if(g.phase!=="playing"||g.turn!==s||g.stage!=
 G.occupy=(g,s,k)=>{ const c=g.conq; if(g.phase!=="playing"||g.turn!==s||!c) return false; k=Math.floor(+k); const max=g.armies[c.from]-1; if(!(k>=Math.min(c.min,max)&&k<=max)) return false;
   g.armies[c.from]-=k; g.armies[c.to]=k; g.conq=null; g.n++; return true; };
 /* blitz: keep attacking with the most dice until the target falls or the attacker cannot attack */
-G.blitz=(g,s,from,to,rnd)=>{ let any=false; while(g.armies[from]>=2&&g.owner[to]!==s&&!g.conq&&g.phase==="playing"){ if(!G.attack(g,s,from,to,3,rnd)) break; any=true; if(g.armies[from]<=1) break; } return any; };
+G.blitz=(g,s,from,to,rnd,keep)=>{ keep=keep||1; let any=false; while(g.armies[from]>keep&&g.owner[to]!==s&&!g.conq&&g.phase==="playing"){ if(!G.attack(g,s,from,to,3,rnd)) break; any=true; } return any; };
 G.endAttack=(g,s)=>{ if(g.phase!=="playing"||g.turn!==s||g.stage!=="attack"||g.conq) return false; g.stage="fortify"; g.roll=null; g.note=""; g.n++; return true; };
 /* a fortify move needs a path of your own territories */
 G.connected=(g,s,from,to)=>{ if(from===to||g.owner[from]!==s||g.owner[to]!==s) return false; const seen=new Set([from]), st=[from];
@@ -102,9 +102,13 @@ function cpuReinforce(g,s,rnd){ /* put armies where they are most useful: border
     /* finishing a region */ const r=REG[t]; const mine=TERR.filter((x,k)=>x[1]===r&&g.owner[k]===s).length, tot=TERR.filter(x=>x[1]===r).length; if(mine>=tot-2) v+=3; if(v>bv){ bv=v; best=t; } }
   if(best<0) best=owned(g,s)[0]; return best; }
 function cpuAttack(g,s){ let best=null,bv=0; const lvl=+g.opts.level||2;
-  for(const f of owned(g,s)){ if(g.armies[f]<2) continue; for(const t of NB[f]){ if(g.owner[t]===s) continue; const a=g.armies[f]-1, d=g.armies[t]; let v=(a-d)+ (a>=d*1.5?2:0);
-      const r=REG[t]; if(TERR.every((x,k)=>x[1]!==r||g.owner[k]===s||k===t)) v+=6; if(!g.owner.some((o,k)=>o===g.owner[t]&&k!==t)) v+=5;
-      const need=lvl>=2?1:3; if(a-d>=need&&v>bv){ bv=v; best=[f,t]; } } }
+  for(const f of owned(g,s)){ if(g.armies[f]<3&&lvl>=2) continue; if(g.armies[f]<2) continue; for(const t of NB[f]){ if(g.owner[t]===s) continue; const a=g.armies[f]-1, d=g.armies[t];
+      const margin=lvl>=2?Math.max(1,Math.ceil(d*0.4)):0; if(a-d<margin) continue; let v=(a-d)+(a>=d*1.5?2:0);
+      const r=REG[t]; const left=TERR.filter((x,k)=>x[1]===r&&g.owner[k]!==s).length; if(left===1) v+=7; else if(left<=2) v+=2;
+      if(!g.owner.some((o,k)=>o===g.owner[t]&&k!==t)) v+=8; /* knocks a player out */
+      if(g.armies[t]===1) v+=1; /* easy grab */
+      if(enemyNb(g,t).length<=1&&lvl>=2) v+=1; /* fewer enemies behind it */
+      if(v>bv){ bv=v; best=[f,t]; } } }
   return best; }
 G.think=(g,rnd)=>{
   if(g.phase!=="place"&&g.phase!=="playing") return false; const s=g.turn; if(!isCpu(g.seats[s])) return false;
@@ -112,7 +116,7 @@ G.think=(g,rnd)=>{
   if(g.conq){ return G.occupy(g,s,g.armies[g.conq.from]-1>=3&&enemyNb(g,g.conq.from).length===0?g.armies[g.conq.from]-1:Math.max(g.conq.min,Math.floor((g.armies[g.conq.from]-1)*0.7))); }
   if(g.stage==="reinforce"){ if(g.hands[s].length>=3){ const set=G.findSet(g.hands[s]); if(set&&(g.hands[s].length>=5||g.pool<6)&&G.trade(g,s,set)) return true; }
     if(g.pool>0) return G.place(g,s,cpuReinforce(g,s,rnd),Math.min(g.pool,2)); g.stage="attack"; return true; }
-  if(g.stage==="attack"){ const a=cpuAttack(g,s); if(a) return G.blitz(g,s,a[0],a[1],rnd); return G.endAttack(g,s); }
+  if(g.stage==="attack"){ const a=cpuAttack(g,s); if(a){ const last=!g.owner.some((o,k)=>o===g.owner[a[1]]&&k!==a[1]); return G.blitz(g,s,a[0],a[1],rnd,(+g.opts.level>=2&&!last)?2:1); } return G.endAttack(g,s); }
   if(g.stage==="fortify"){ /* move spare armies from a safe territory toward the front */
     let from=-1,fv=1; for(const t of owned(g,s)){ if(!enemyNb(g,t).length&&g.armies[t]-1>fv){ fv=g.armies[t]-1; from=t; } }
     if(from>=0){ let to=-1,tv=-1; for(const t of owned(g,s)) if(enemyNb(g,t).length&&G.connected(g,s,from,t)){ const v=threat(g,t)-g.armies[t]+rnd(3); if(v>tv){ tv=v; to=t; } }
@@ -124,7 +128,7 @@ G.think=(g,rnd)=>{
 if(!root.document){ (root.Games=root.Games||{}).realm=G; return; }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
-const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,4), SYM=["▲","●","■"], DICE="⚀⚁⚂⚃⚄⚅";
+const T={}, rnd=n=>root.Cards.randInt(n), seats=p=>p.slice(0,4), SYM=["▲","●","■","★"], DICE="⚀⚁⚂⚃⚄⚅";
 T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id)) return false;
   if(c.a==="start") return c.n===g.n&&G.start(g,seats(people),rnd);
   const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false;
@@ -156,7 +160,7 @@ const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">
   '<li>Each region you hold completely gives bonus armies: '+REG_KEY+'.</li>'+
   '<li>Turn: 1 Reinforce: place new armies on your lands (territories ÷ 3, at least 3, plus bonuses and any card set). 2 Attack: pick your land with 2+ armies, then a neighbour you want. Attacker rolls up to 3 dice, defender 2; highest vs highest, ties to the defender. 3 Fortify: once, move armies between two of your lands joined by your own lands. That ends the turn.</li>'+
   '<li>After you win a land, move armies in (at least as many as dice you rolled). Take a land this turn and you draw a card.</li>'+
-  '<li>Cards: three alike or one of each symbol trade for armies (4, 6, 8, 10, 12, 15, then +5). With 5 cards you must trade. If your card matches a land you own, it gets +2.</li>'+
+  '<li>Cards: three alike, one of each symbol, or any set with a ★ wild card (two in the deck) trade for armies (4, 6, 8, 10, 12, 15, then +5). With 5 cards you must trade. If your card matches a land you own, it gets +2.</li>'+
   '<li>Knock a player out and you take their cards. Last player standing wins.</li></ul></details>';
 T.tableHtml=v=>v.phase==="waiting"?'<p>Realmwar for 2 to 4 players. Computers fill empty seats. Pick the number of players in the options.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
   :'<div class="big">'+mapHtml(v,{})+diceHtml(v)+'<p id="news">'+esc(v.note)+'</p>'+legend(v)+KEY+'</div>';
@@ -196,7 +200,7 @@ T.phoneHtml=(v,id,ui,mine)=>{
     ctl+='<button id="end" class="plain" '+cmd({a:"end",n:v.n})+'>End turn (no move)</button>';
   }
   if(!ui.cardsOpen&&false) ctl+="";
-  const hand=mine.hand.length?'<p class="dim" id="hand">Your cards: '+mine.hand.map(c=>SYM[G.symbol(c)]+" "+esc(NAMES[c])).join(" · ")+'</p>':"";
+  const hand=mine.hand.length?'<p class="dim" id="hand">Your cards: '+mine.hand.map(c=>SYM[G.symbol(c)]+" "+(c>=N?"Wild":esc(NAMES[c]))).join(" · ")+'</p>':"";
   return head(title)+mapHtml(v,{sel,sel2,act})+diceHtml(v)+ctl+'<p class="dim" id="news">'+esc(v.note)+'</p>'+hand+legend(v)+KEY;
 };
 T.tap=(d,ui)=>{ if(d.amt){ ui.amt=d.amt==="all"?"all":+d.amt; return; } const i=+d.sq; if(d.role==="from"){ ui.sel=i; ui.sel2=null; } else if(d.role==="to"){ ui.sel2=i; } };

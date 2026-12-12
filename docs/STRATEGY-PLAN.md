@@ -35,7 +35,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 ## Realmwar (`packs/strategy/realm.js`, Risk-style, original map)
 - [x] 12. Engine: 30 territories in 6 regions (original names and graph, x/y coordinates for drawing), 2-4 players (computer fills seats), random deal then 3-at-a-time reinforcement, turn = reinforce (territories/3, min 3, region bonuses, card sets) > attack (up to 3 dice vs 2, ties to defender, blitz, move-in) > fortify once > end (card if conquered), elimination takes cards, last player wins, computer player. Test: `node tests/realm_engine_test.js`
 - [x] 13. Screens: map drawn as SVG (nodes, links, owner colours, army counts), phone and tablet both show the map, tap-flow for place / attack / move / fortify, dice shown, cards panel, rules under the map. Test: `python3 tests/realm_test.py`
-- [ ] 14. Polish: smarter computer, dice roll flash, secret missions option, wild cards.
+- [x] 14. Polish: wild cards (2 in the deck), dice spin animation, computer picks targets that finish regions or knock players out and keeps 2 armies home when it blitzes. Not done: secret missions option, stronger computer (still plays about 10-round games).
 
 ## Ideas for later (not started)
 - Go: stronger computer (it is a beginner), the dead-stone caveat below, Japanese scoring, timers.

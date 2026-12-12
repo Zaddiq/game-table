@@ -44,3 +44,7 @@ for(const pl of ["2","3","4","3","4","2"]) for(let k=0;k<3;k++){ const g=G.newGa
   if(g.phase==="done"){ w[g.winner]++; rounds+=g.round; } }
 console.log("wins",w.join(","),"draws/timeouts",draws,"average rounds",Math.round(rounds/Math.max(1,18-draws)));
 console.log("realm engine ok");
+// wild cards: a wild plus any two cards is a set; the deck has 32 cards
+{ const g=G.newGame(); G.start(g,[{id:"a",name:"A"}],rnd); A.strictEqual(g.deck.length,32);
+  g.phase="playing"; g.turn=0; g.stage="reinforce"; g.pool=3; g.hands=[[0,1,30],[],[]]; A.deepStrictEqual(G.findSet(g.hands[0]).sort((a,b)=>a-b),[0,1,30]); A(G.trade(g,0,[0,1,30])); A.strictEqual(G.findSet([0,3,6,30]).includes(30),false,"prefers no wild"); }
+console.log("wild cards ok");
