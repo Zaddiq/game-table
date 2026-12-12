@@ -33,7 +33,7 @@ function view(t,people){
 const PIPS=["","\u2680","\u2681","\u2682","\u2683","\u2684","\u2685"];
 const names={pass:"Pass line",dont:"Don't pass",come:"Come",dontcome:"Don't come",field:"Field",place:"Place"};
 const label=b=>names[b.type]+(b.type==="place"?" "+b.num:(b.type==="come"||b.type==="dontcome")&&b.num?" on "+b.num:"");
-const dice=v=>'<div class="dice" aria-label="'+(v.dice?"dice "+v.dice.join(" and "):"no roll yet")+'">'+(v.dice?v.dice.map(d=>"<span>"+PIPS[d]+"</span>").join(""):"")+'</div><b>'+(v.call||"Come-out roll")+'</b>';
+const dice=v=>'<div class="dice" aria-label="'+(v.dice?"dice "+v.dice.join(" and "):"no roll yet")+'">'+(v.dice?v.dice.map(d=>{ const a=root.Cards.spin("craps",v.n); return '<span class="'+a.c.trim()+'"'+a.s+">"+PIPS[d]+"</span>"; }).join(""):"")+'</div><b>'+(v.call||"Come-out roll")+'</b>';
 const puck=v=>v.point?'<span class="puck on">ON '+v.point+'</span>':'<span class="puck">OFF</span>';
 const netText=x=>x>0?"+"+$m(x):x<0?"\u2212"+$m(-x):"";
 function tableHtml(v){

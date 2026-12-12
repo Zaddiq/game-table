@@ -193,7 +193,8 @@ function boardHtml(v,me,o){
   return h+'</div>';
 }
 function diceHtml(v){ if(!v.dice) return ""; const d=v.dice[0]===v.dice[1]?[v.dice[0],v.dice[0],v.dice[0],v.dice[0]]:v.dice.slice(), used=v.used.slice();
-  return d.map(x=>{ const j=used.indexOf(x); const u=j>=0; if(u) used.splice(j,1); return '<span class="die '+CLS[v.turn]+(u?" used":"")+'">'+PIPS[x-1]+'</span>'; }).join(""); }
+  const a=root.Cards.spin("gammon",v.turn+":"+v.dice.join("")+":"+(v.stage||""));
+  return d.map(x=>{ const j=used.indexOf(x); const u=j>=0; if(u) used.splice(j,1); return '<span class="die '+CLS[v.turn]+(u?" used":"")+a.c+'"'+a.s+'>'+PIPS[x-1]+'</span>'; }).join(""); }
 const cubeHtml=v=>v.cubeOn?'<span class="cube" title="doubling cube">'+(v.cube===1?64:v.cube)+'</span>':"";
 const midHtml=v=>diceHtml(v)+cubeHtml(v);
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';

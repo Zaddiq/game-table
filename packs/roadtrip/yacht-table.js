@@ -34,7 +34,7 @@ function tableHtml(v){
   if(root.Theme) root.Theme.use("yacht",v);
   if(v.phase==="waiting") return '<p>Waiting to start.</p>';
   const p=v.players.find(x=>x.id===v.turn);
-  return (p&&v.dice.length?'<div class="seat"><div class="dice">'+v.dice.map(d=>"<span>"+PIPS[d]+"</span>").join("")+'</div></div>':"")+'<div id="seats">'+scores(v)+'</div>'+best(v);
+  return (p&&v.dice.length?'<div class="seat"><div class="dice">'+v.dice.map((d,i)=>{ const a=v.held[i]?{c:"",s:""}:root.Cards.spin("yacht",v.turn+":"+v.rolls+":"+v.dice.join("")); return '<span class="'+a.c.trim()+'"'+a.s+">"+PIPS[d]+"</span>"; }).join("")+'</div></div>':"")+'<div id="seats">'+scores(v)+'</div>'+best(v);
 }
 function status(t,v){ if(v.phase==="waiting") return "Tap Start game when everyone has joined."; if(v.phase==="over") return winners(v)+(v.winners.length>1?" tie.":" wins."); return v.players.find(p=>p.id===v.turn).name+" is rolling."; }
 const head=text=>'<h1 id="status" role="status" class="tight">'+text+'</h1>';
@@ -56,7 +56,7 @@ function phoneHtml(v,id,ui){
   if(ui.box&&!(ui.box in open)) ui.box=null;
   if(v.phase==="over") return head(v.winners.includes(id)?(v.winners.length>1?"You tie!":v.players.length>1?"You win!":"Final score "+me.total):winners(v)+" wins")+'<p>'+news(v)+'</p>'+scores(v)+best(v)+startBtn("Play again")+(me?card(me,{},null,false):"");
   const held=i=>turn?!!ui.hold[i]:!!v.held[i];
-  const dice='<div class="five">'+[0,1,2,3,4].map(i=>'<button class="die'+(held(i)?" held":"")+'" data-die="'+i+'" aria-pressed="'+held(i)+'" aria-label="die '+(i+1)+(v.dice.length?" showing "+v.dice[i]:"")+'"'+(turn&&v.rolls>0&&v.rolls<3?"":" disabled")+'>'+(v.dice.length?PIPS[v.dice[i]]:"")+'</button>').join("")+'</div>';
+  const dice='<div class="five">'+[0,1,2,3,4].map(i=>{ const a=v.held[i]||!v.dice.length?{c:"",s:""}:root.Cards.spin("yachtp",v.turn+":"+v.rolls+":"+v.dice.join("")); return '<button class="die'+(held(i)?" held":"")+a.c+'"'+a.s+' data-die="'+i+'" aria-pressed="'+held(i)+'" aria-label="die '+(i+1)+(v.dice.length?" showing "+v.dice[i]:"")+'"'+(turn&&v.rolls>0&&v.rolls<3?"":" disabled")+'>'+(v.dice.length?PIPS[v.dice[i]]:"")+'</button>'; }).join("")+'</div>';
   let h=head(!me?"You're in on the next game":turn?(v.rolls===0?"Your turn":v.rolls<3?"Tap dice to hold":"Pick a box"):esc(p.name)+"'s turn")+'<p id="news">'+news(v)+'&nbsp;</p>'+dice;
   if(!me) return h+scores(v);
   if(turn) h+='<div class="row two"><button id="roll" '+(v.rolls<3?cmd({a:"roll",hold:[0,1,2,3,4].map(i=>!!ui.hold[i]),n:v.n}):"disabled")+'>'+(v.rolls<3?"Roll ("+(3-v.rolls)+" left)":"No rolls left")+'</button>'+

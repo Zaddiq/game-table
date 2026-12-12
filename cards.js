@@ -8,5 +8,9 @@ function shoe(decks){ const out=[]; for(let d=0;d<decks;d++) for(const s of SUIT
 /* one card as HTML; null is a face-down card */
 function html(c){ if(!c) return '<span class="card back" aria-label="face-down card"></span>';
   return '<span class="card'+(c.s==="♥"||c.s==="♦"?" red":"")+'"><b>'+c.r+'</b><i>'+c.s+'</i></span>'; }
-root.Cards={shoe,shuffle,html,randInt};
+/* dice tumble: Cards.spin(scope,key) says whether this roll is still fresh, so a redraw of the same roll does not restart the tumble.
+   Returns {c:" spin",s:' style="animation-delay:-120ms"'} while fresh, else empty strings. */
+const clocks={};
+function spin(scope,key){ key=String(key); let k=clocks[scope]; if(!k||k.key!==key) k=clocks[scope]={key,at:Date.now()}; const el=Date.now()-k.at; return el<600?{c:" spin",s:' style="animation-delay:-'+el+'ms"'}:{c:"",s:""}; }
+root.Cards={shoe,shuffle,html,randInt,spin};
 })(typeof window!=="undefined"?window:globalThis);

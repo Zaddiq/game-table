@@ -69,7 +69,7 @@ G.attack=(g,s,from,to,dice,rnd)=>{ if(g.phase!=="playing"||g.turn!==s||g.stage!=
   const a=Math.min(+dice||3,3,g.armies[from]-1); if(a<1) return false; const d=Math.min(2,g.armies[to]);
   const ar=Array.from({length:a},()=>d6(rnd)).sort((x,y)=>y-x), dr=Array.from({length:d},()=>d6(rnd)).sort((x,y)=>y-x); let al=0, dl=0;
   for(let i=0;i<Math.min(a,d);i++){ if(ar[i]>dr[i]) dl++; else al++; }
-  g.armies[from]-=al; g.armies[to]-=dl; g.roll={from,to,a:ar,d:dr,al,dl,by:s}; g.last=[from,to];
+  g.armies[from]-=al; g.armies[to]-=dl; g.roll={from,to,a:ar,d:dr,al,dl,by:s,q:(g.rollSeq=(g.rollSeq||0)+1)}; g.last=[from,to];
   g.note=NAMES[from]+" attacks "+NAMES[to]+": "+ar.join(" ")+" vs "+dr.join(" ")+" - attacker loses "+al+", defender loses "+dl+".";
   if(g.armies[to]<=0){ const prev=g.owner[to]; g.owner[to]=s; g.conquered=true; g.conq={from,to,min:a}; g.armies[to]=0; g.note+=" "+NAMES[to]+" falls!";
     if(!owned(g,prev).length){ g.alive[prev]=false; const taken=g.hands[prev]; g.hands[s].push(...taken); g.hands[prev]=[]; g.note+=" "+g.names[prev]+" is eliminated"+(taken.length?" and "+g.names[s]+" takes "+taken.length+" cards":"")+".";
@@ -173,7 +173,7 @@ function mapHtml(v,o){
 }
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
 const legend=v=>'<p class="dim" id="score">'+v.names.map((n,i)=>'<span class="pd" style="background:'+COLORS[i]+'"></span> '+esc(n)+(v.alive[i]?" "+v.owner.filter(o=>o===i).length+" land, "+v.armies.reduce((a,x,t)=>a+(v.owner[t]===i?x:0),0)+" armies, "+v.cards[i]+" cards":" (out)")).join(" · ")+'</p>';
-const diceHtml=v=>{ const r=v.roll; return r?'<p id="fight" class="rolls">'+r.a.map(x=>'<span class="rd at">'+DICE[x-1]+'</span>').join("")+' <i>vs</i> '+r.d.map(x=>'<span class="rd df">'+DICE[x-1]+'</span>').join("")+'</p>':'<p id="fight"></p>'; };
+const diceHtml=v=>{ const r=v.roll, a=r?root.Cards.spin("realm",r.q+":"+r.from+":"+r.to):{c:"",s:""}; return r?'<p id="fight" class="rolls">'+r.a.map(x=>'<span class="rd at'+a.c+'"'+a.s+'>'+DICE[x-1]+'</span>').join("")+' <i>vs</i> '+r.d.map(x=>'<span class="rd df'+a.c+'"'+a.s+'>'+DICE[x-1]+'</span>').join("")+'</p>':'<p id="fight"></p>'; };
 const REG_KEY=REGIONS.map((r,i)=>'<span class="pd" style="background:'+r.color+'"></span> '+r.name+' +'+r.bonus).join(" · ");
 const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
   '<li>Each region you hold completely gives bonus armies: '+REG_KEY+'.</li>'+
