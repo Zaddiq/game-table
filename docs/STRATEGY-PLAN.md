@@ -40,7 +40,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 ## Smarter computers (Dec 12 request, in this order)
 - [x] 15. Go: Normal computer uses an influence (territory) estimate plus tactics (captures, rescues, no self-atari, never fills its own eye, passes when nothing is worth playing); Easy keeps the old simple player. Suggest dead stones button; the computer only agrees to marks that match its own estimate, otherwise plays on. Win rate vs Easy on 9x9: 19 of 20. About 50 ms a move on 19x19.
 - [x] 16. Hidden Army: Normal and Careful count which enemy ranks are still unseen and play the odds (expected material, probing with cheap pieces, hunting known weaker pieces, Miners go for unmoved pieces); Wild keeps the old simple player. Beats the old one 23 to 1 with 6 draws in 30; computer vs computer draws about 1 in 30 (was about 1 in 3).
-- [ ] 17. Realmwar: continent plans, hold borders, trade cards smartly.
+- [x] 17. Realmwar: the Normal computer picks a target region each turn (best bonus for the fewest enemy armies), splits reinforcements between that front and its most exposed border, and attacks with tuned margins. Tuned by self-play (about 10% more wins than the step 14 computer, with dice making most of the difference); settings are in `CFG` at the top of the computer section of realm.js. Easy (level 1) is the old cautious player.
 - [ ] 18. Backgammon: blot safety, priming, doubling by pip lead; Fiefdom: guard castle and use Archers.
 
 ## Feedback page

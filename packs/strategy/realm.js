@@ -96,27 +96,46 @@ G.takeOver=(g,s)=>{ if(isCpu(g.seats[s])||g.phase==="done"||g.phase==="waiting")
 /* the computer */
 const enemyNb=(g,t)=>NB[t].filter(y=>g.owner[y]!==g.owner[t]);
 function threat(g,t){ let m=0; for(const y of enemyNb(g,t)) m=Math.max(m,g.armies[y]); return m; }
-function cpuReinforce(g,s,rnd){ /* put armies where they are most useful: borders next to weak enemy targets and threatened territories */
+const CFG={front:.6,keep:1,margin:0.2,minA:3,occ:0.5,expo:0.5,elim:8,plan:6};
+const cfgOf=g=>g.cfg||CFG;
+const lvlOf=(g,s)=>g.cpuLevel&&g.cpuLevel[s]!=null?g.cpuLevel[s]:(+g.opts.level||2);
+function cpuReinforceOld(g,s,rnd){ /* put armies where they are most useful: borders next to weak enemy targets and threatened territories */
   let best=-1,bv=-Infinity; for(const t of owned(g,s)){ const en=enemyNb(g,t); if(!en.length) continue; let v=rnd(100)/100;
     const weakest=Math.min(...en.map(y=>g.armies[y])); v+=g.armies[t]*0.2+(threat(g,t)-g.armies[t])*0.6+(g.armies[t]>weakest?3:0)-weakest*0.3;
     /* finishing a region */ const r=REG[t]; const mine=TERR.filter((x,k)=>x[1]===r&&g.owner[k]===s).length, tot=TERR.filter(x=>x[1]===r).length; if(mine>=tot-2) v+=3; if(v>bv){ bv=v; best=t; } }
   if(best<0) best=owned(g,s)[0]; return best; }
-function cpuAttack(g,s){ let best=null,bv=0; const lvl=+g.opts.level||2;
-  for(const f of owned(g,s)){ if(g.armies[f]<3&&lvl>=2) continue; if(g.armies[f]<2) continue; for(const t of NB[f]){ if(g.owner[t]===s) continue; const a=g.armies[f]-1, d=g.armies[t];
-      const margin=lvl>=2?Math.max(1,Math.ceil(d*0.4)):0; if(a-d<margin) continue; let v=(a-d)+(a>=d*1.5?2:0);
-      const r=REG[t]; const left=TERR.filter((x,k)=>x[1]===r&&g.owner[k]!==s).length; if(left===1) v+=7; else if(left<=2) v+=2;
-      if(!g.owner.some((o,k)=>o===g.owner[t]&&k!==t)) v+=8; /* knocks a player out */
-      if(g.armies[t]===1) v+=1; /* easy grab */
-      if(enemyNb(g,t).length<=1&&lvl>=2) v+=1; /* fewer enemies behind it */
-      if(v>bv){ bv=v; best=[f,t]; } } }
+
+/* ---- the better computer: pick one front and stack it ---- */
+function planRegion(g,s){ let best=-1,bv=-Infinity; REGIONS.forEach((R,i)=>{ let own=0,en=0,miss=0; TERR.forEach((x,k)=>{ if(x[1]!==i) return; if(g.owner[k]===s) own++; else{ miss++; en+=g.armies[k]; } });
+    const v=R.bonus*3+own*1.5-miss*0.8-en*0.25; if(v>bv){ bv=v; best=i; } }); return best; }
+function attackValue(g,s,f,t,armiesF){
+  const a=armiesF-1, d=g.armies[t]; if(a<1) return -99; let v=(a-d)*1.0;
+  const r=REG[t], left=TERR.filter((x,k)=>x[1]===r&&g.owner[k]!==s).length;
+  if(left===1) v+=8+REGIONS[r].bonus*2; else if(left===2) v+=3+REGIONS[r].bonus;
+  const prev=g.owner[t], theirs=owned(g,prev).length; if(theirs===1) v+=cfgOf(g).elim+g.hands[prev].length*2;
+  /* breaking another player's region is worth something too */
+  if(TERR.every((x,k)=>x[1]!==r||g.owner[k]===prev)) v+=REGIONS[r].bonus*1.5;
+  v-=Math.max(0,enemyNb(g,t).length-1)*0.4; /* a target with few enemy neighbours is easier to hold */
+  if(cfgOf(g).plan&&REG[t]===(g._plan&&g._plan.s===s&&g._plan.n===g.round?g._plan.r:(g._plan={s,n:g.round,r:planRegion(g,s)}).r)) v+=cfgOf(g).plan;
+  return v; }
+function planFront(g,s,pool,rnd){ let best=null,bv=-Infinity;
+  for(const f of owned(g,s)){ const en=enemyNb(g,f); if(!en.length) continue;
+    for(const t of en){ let v=attackValue(g,s,f,t,g.armies[f]+pool); v+=rnd(100)/200; const exposed=threat(g,f)-g.armies[f]; if(exposed>0) v-=Math.min(exposed,6)*cfgOf(g).expo; if(v>bv){ bv=v; best=f; } } }
+  return best; }
+function cpuReinforce(g,s,rnd){ if(lvlOf(g,s)<2) return cpuReinforceOld(g,s,rnd); const f=planFront(g,s,g.pool,rnd); return f==null?owned(g,s)[0]:f; }
+function cpuAttack(g,s){ const lvl=lvlOf(g,s); let best=null,bv=lvl>=2?0.5:0;
+  for(const f of owned(g,s)){ if(g.armies[f]<2) continue; if(lvl>=2&&g.armies[f]<cfgOf(g).minA) continue; for(const t of NB[f]){ if(g.owner[t]===s) continue; const a=g.armies[f]-1, d=g.armies[t];
+      if(lvl>=2){ const margin=Math.max(1,Math.ceil(d*cfgOf(g).margin)); if(a-d<margin) continue; const v=attackValue(g,s,f,t,g.armies[f]); if(v>bv){ bv=v; best=[f,t]; } continue; }
+      let v=(a-d)+(a>=d*1.5?2:0); const r=REG[t]; if(TERR.every((x,k)=>x[1]!==r||g.owner[k]===s||k===t)) v+=6; if(!g.owner.some((o,k)=>o===g.owner[t]&&k!==t)) v+=5;
+      const need=lvl>=2?1:3; if(a-d>=need&&v>bv){ bv=v; best=[f,t]; } } }
   return best; }
 G.think=(g,rnd)=>{
   if(g.phase!=="place"&&g.phase!=="playing") return false; const s=g.turn; if(!isCpu(g.seats[s])) return false;
   if(g.phase==="place"){ let ok=false; while(g.phase==="place"&&g.turn===s&&g.pool>0){ if(!G.place(g,s,cpuReinforce(g,s,rnd),1)) break; ok=true; } return ok; }
-  if(g.conq){ return G.occupy(g,s,g.armies[g.conq.from]-1>=3&&enemyNb(g,g.conq.from).length===0?g.armies[g.conq.from]-1:Math.max(g.conq.min,Math.floor((g.armies[g.conq.from]-1)*0.7))); }
+  if(g.conq){ return G.occupy(g,s,g.armies[g.conq.from]-1>=3&&enemyNb(g,g.conq.from).length===0?g.armies[g.conq.from]-1:Math.max(g.conq.min,Math.floor((g.armies[g.conq.from]-1)*cfgOf(g).occ))); }
   if(g.stage==="reinforce"){ if(g.hands[s].length>=3){ const set=G.findSet(g.hands[s]); if(set&&(g.hands[s].length>=5||g.pool<6)&&G.trade(g,s,set)) return true; }
-    if(g.pool>0) return G.place(g,s,cpuReinforce(g,s,rnd),Math.min(g.pool,2)); g.stage="attack"; return true; }
-  if(g.stage==="attack"){ const a=cpuAttack(g,s); if(a){ const last=!g.owner.some((o,k)=>o===g.owner[a[1]]&&k!==a[1]); return G.blitz(g,s,a[0],a[1],rnd,(+g.opts.level>=2&&!last)?2:1); } return G.endAttack(g,s); }
+    if(g.pool>0){ if(lvlOf(g,s)>=2){ const fr=cfgOf(g).front, k=fr>=1?g.pool:Math.max(1,Math.ceil(g.pool*fr)); return G.place(g,s,cpuReinforce(g,s,rnd),k); } return G.place(g,s,cpuReinforce(g,s,rnd),Math.min(g.pool,2)); } g.stage="attack"; return true; }
+  if(g.stage==="attack"){ const a=cpuAttack(g,s); if(a){ const last=!g.owner.some((o,k)=>o===g.owner[a[1]]&&k!==a[1]); return G.blitz(g,s,a[0],a[1],rnd,(lvlOf(g,s)>=2&&!last)?cfgOf(g).keep:1); } return G.endAttack(g,s); }
   if(g.stage==="fortify"){ /* move spare armies from a safe territory toward the front */
     let from=-1,fv=1; for(const t of owned(g,s)){ if(!enemyNb(g,t).length&&g.armies[t]-1>fv){ fv=g.armies[t]-1; from=t; } }
     if(from>=0){ let to=-1,tv=-1; for(const t of owned(g,s)) if(enemyNb(g,t).length&&G.connected(g,s,from,t)){ const v=threat(g,t)-g.armies[t]+rnd(3); if(v>tv){ tv=v; to=t; } }
