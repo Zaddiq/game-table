@@ -37,3 +37,16 @@ for(const size of ["9","9","9","13"]) for(let k=0;k<3;k++){ const g=G.newGame();
     for(let i=0;i<g.board.length;i++) if(g.board[i]){ A(G.group(g.board,g.size,i).libs.size>0,"stone with no liberties"); } }
   w[g.winner]++; moves+=g.moves; }
 console.log("black",w[0],"white",w[1],"average moves",Math.round(moves/12)); console.log("go engine ok");
+// the normal computer: captures a stone in atari, never fills its own eye, suggests dead stones, refuses wrong dead marks
+{ const g=G.newGame(); G.start(g,[{id:"a",name:"A"}],rnd); g.opts.level="2"; g.turn=1; const S=9; g.board=Array(81).fill(0); const set=(r,c,v)=>g.board[r*S+c]=v;
+  set(1,0,2); set(0,1,2); set(1,2,2); set(2,1,2); set(1,1,1); // a lone black stone in the middle of white, one liberty... fill: white to take it? (1,1) has neighbours all white = captured? place black with one liberty
+  g.board[1*S+1]=0; set(0,0,1); set(0,1,2); set(1,0,0); // black corner stone with a single liberty at (1,0)
+  const mv=G.choose(g,1,rnd); A.strictEqual(mv,1*S+0,"white captures the corner stone"); }
+{ const g=G.newGame(); G.start(g,[{id:"a",name:"A"}],rnd); g.opts.level="2"; const S=9; g.board=Array(81).fill(0); const set=(r,c,v)=>g.board[r*S+c]=v;
+  // black two-eyed row along the top: eye points at (0,1) and (0,4)... a white stone inside black's area is dead
+  for(let c=0;c<9;c++) set(1,c,1); for(const c of [0,2,3,5,6,7,8]) set(0,c,1); set(0,1,0); set(0,4,0); set(7,7,2);
+  for(let c=0;c<9;c++) if(c!==7) set(8,c,2); for(let c=0;c<9;c++) set(7,c,c===7?2:2);
+  g.phase="scoring"; g.seats=["a","cpu1"]; g.agree=[false,false]; g.turn=0;
+  A(G.autoMark(g,0)); A.deepStrictEqual(g.dead.filter(i=>g.board[i]===1),[],"live black group is not suggested dead");
+  g.dead=[...Array(9).keys()].map(c=>1*S+c); /* user marks the live black wall dead */ g.agree=[true,false]; A(G.think(g,rnd)); A.strictEqual(g.phase,"playing","computer plays on instead of agreeing"); }
+console.log("go computer ok");

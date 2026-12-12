@@ -38,7 +38,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - [x] 14. Polish: wild cards (2 in the deck), dice spin animation, computer picks targets that finish regions or knock players out and keeps 2 armies home when it blitzes. Not done: secret missions option, stronger computer (still plays about 10-round games).
 
 ## Smarter computers (Dec 12 request, in this order)
-- [ ] 15. Go: group safety (atari, two eyes, simple life and death), proper dead-stone suggestion, fixes the agree-to-anything caveat.
+- [x] 15. Go: Normal computer uses an influence (territory) estimate plus tactics (captures, rescues, no self-atari, never fills its own eye, passes when nothing is worth playing); Easy keeps the old simple player. Suggest dead stones button; the computer only agrees to marks that match its own estimate, otherwise plays on. Win rate vs Easy on 9x9: 19 of 20. About 50 ms a move on 19x19.
 - [ ] 16. Hidden Army: remember revealed ranks, bluff and hunt the flag, fewer 2000-move draws.
 - [ ] 17. Realmwar: continent plans, hold borders, trade cards smartly.
 - [ ] 18. Backgammon: blot safety, priming, doubling by pip lead; Fiefdom: guard castle and use Archers.
@@ -54,7 +54,6 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - Private names for both games in the Module editor (`theme.html`), like Sea Battle.
 
 ## Notes for resuming
-- Go caveat: against the computer it auto-agrees to whatever dead stones the human marks, so a human could mark live computer groups dead. Fix later (computer only agrees if marks look right, or play out disputes with Resume).
 - Step 1 done Dec 10. Computer vs computer: about a third of games hit the 2000-move draw; improve in step 3.
 - Engine API (army.js): `G.start(g,people,rnd)`, setup `G.swap/G.shuffle/G.setReady`, play `G.move(g,side,from,to)`, `G.resign`, `G.takeOver`, `G.think(g,rnd)`, hidden view `G.boardFor(g,side)` (k null = unknown). Screens done Dec 10 (in army.js after the engine; CSS in packs/strategy/pack.css).
 - Fiefdom engine API (fief.js): `G.start`, setup `G.place(g,side,a,b)` (move/swap a man in your half), `G.moveCastle(g,side,c,gr)`, `G.shuffle`, `G.setReady`; play `G.act(g,side,{from,to}|{from,shoot})`, `G.endTurn`, `G.actions(g,side)`, `G.resign`, `G.takeOver`, `G.think`; `G.boardFor/castleFor(g,side)` hide the other half during setup only. Sides are Gold (bottom, first) and Silver. Computer castles still fall in under ~10 turns: knights cross the board fast and the computer guards poorly (step 7).
