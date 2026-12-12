@@ -124,8 +124,46 @@ function scoreMove(vb,side,m,level,rnd,hist){
   if(mobile(p.k)&&p.k<=7) s+=(near(m.from)-near(m.to))*1.5;
   return s;
 }
-G.choose=(g,side,rnd)=>{ const vb=G.boardFor(g,side), mv=genMoves(g.board,side,g.hist[side]); if(!mv.length) return null;
+G.chooseOld=(g,side,rnd)=>{ const vb=G.boardFor(g,side), mv=genMoves(g.board,side,g.hist[side]); if(!mv.length) return null;
   let best=null, bv=-Infinity; for(const m of mv){ const v=scoreMove(vb,side,m,g.opts.level,rnd,g.hist[side]); if(v>bv){ bv=v; best=m; } } return best; };
+
+/* ---- the better computer: it counts which enemy ranks are still unseen and plays the odds ---- */
+const VAL={0:300,1:22,2:4,3:12,4:6,5:9,6:14,7:22,8:35,9:60,10:100,11:8};
+function enemyOdds(g,side){ /* how many of each rank the enemy still has hidden from us */
+  const me=1-side, left={}; for(const [k,n] of RANKS) left[k]=n; for(const k of g.lost[me]) left[k]--;
+  const vb=G.boardFor(g,side); let unk=0, unkMoved=0; for(let i=0;i<100;i++){ const p=vb[i]; if(!p||p.s!==me) continue; if(p.k!==null) left[p.k]--; else{ unk++; if(p.m) unkMoved++; } }
+  for(const k in left) if(left[k]<0) left[k]=0; return {left,unk,unkMoved}; }
+function dist(left,moved){ /* probability of each rank for one unknown piece */
+  const w={}; let tot=0; for(const k in left){ let x=left[k]; if(moved&&(+k===FLAG||+k===BOMB)) x=0; else if(!moved&&(+k===FLAG||+k===BOMB)) x*=1.6; w[k]=x; tot+=x; }
+  if(!tot) return {[SCOUT]:1}; for(const k in w) w[k]/=tot; return w; }
+const valOf=(k,odds)=>k===SPY?(odds.left[MARSHAL]>0?22:2):VAL[k];
+/* expected material gain of attacking an unknown piece with rank a */
+function evAttack(a,d,odds){ let ev=0; for(const k in d){ const r=+k, w=d[k]; if(!w) continue; const res=battle(a,r); const gain=res==="a"?valOf(r,odds):res==="d"?-valOf(a,odds):valOf(r,odds)-valOf(a,odds); ev+=w*gain; } return ev; }
+function pLose(a,d){ let p=0; for(const k in d){ const r=+k; if(battle(r,a)==="a") p+=d[k]; } return p; } /* chance an unknown piece beats a rank a that it attacks */
+function scoreMove2(g,vb,side,m,odds,rnd,hist,flagGuess){
+  const p=vb[m.from], q=vb[m.to], level=+g.opts.level; let s=rnd(100)/100*(level>=3?0.4:1.2);
+  const [fr,fc]=rc(m.from), [tr,tc]=rc(m.to), fwd=side?tr-fr:fr-tr; s+=fwd*0.35;
+  const late=g.moves>400?(g.moves-400)/150:0; /* the longer the game, the more it takes chances */
+  if(q){ if(q.k!==null){ const w=battle(p.k,q.k); s+=w==="a"?valOf(q.k,odds)+8:w==="both"?valOf(q.k,odds)-valOf(p.k,odds):-valOf(p.k,odds)-4; }
+    else { const d=dist(odds.left,q.m); let ev=evAttack(p.k,d,odds); ev+=p.k===SCOUT?5:p.k<=4?2:0; /* information is worth something */
+      if(!q.m){ const flagP=odds.left[FLAG]>0?(d[FLAG]||0):0; ev+=flagP*valOf(FLAG,odds)*0.5; if(p.k===MINER) ev+=3; if(p.k>=8) ev-=4; }
+      s+=ev*(1+late*0.3); } }
+  /* danger on the target square from neighbours: known stronger, or likely stronger unknown movers */
+  for(const [dr,dc] of DIRS){ const t=at(tr+dr,tc+dc); if(t<0||t===m.from) continue; const e=vb[t]; if(!e||e.s===side) continue;
+    if(e.k!==null){ if(mobile(e.k)&&battle(e.k,p.k)==="a") s-=valOf(p.k,odds)*0.8; else if(mobile(e.k)&&battle(p.k,e.k)==="a"&&!q) s+=valOf(e.k,odds)*0.25; }
+    else if(e.m){ const pl=pLose(p.k,dist(odds.left,true)); s-=pl*valOf(p.k,odds)*0.5; } }
+  if(hist&&hist.length&&hist[hist.length-1].to===m.from&&hist[hist.length-1].from===m.to) s-=5;
+  /* hunt: a strong piece heads for the nearest enemy it can beat; Miners for unmoved pieces; Scouts toward unknowns */
+  if(mobile(p.k)){ const goal=i=>{ const e=vb[i]; if(!e||e.s===side) return -1; if(e.k!==null) return mobile(e.k)&&battle(p.k,e.k)==="a"?valOf(e.k,odds):-1;
+        if(p.k===MINER) return e.m?0:6; if(p.k===SCOUT) return 4; return e.m&&p.k>=5?8:p.k>=7?2:1; };
+    const bestD=sq=>{ const [a,c]=rc(sq); let bd=99; for(let i=0;i<100;i++){ const w=goal(i); if(w<0) continue; const [er,ec]=rc(i); const d=Math.abs(er-a)+Math.abs(ec-c)-w*0.12; if(d<bd) bd=d; } return bd; };
+    if(p.k!==SCOUT) s+=(bestD(m.from)-bestD(m.to))*1.4; else s+=(bestD(m.from)-bestD(m.to))*0.8+(Math.abs(tr-fr)+Math.abs(tc-fc)>2?1:0); }
+  if(p.k===MARSHAL||p.k===9) s-=0.8;
+  /* guard: keep a piece or two near the Flag if we know where our Flag is */
+  return s; }
+G.choose=(g,side,rnd)=>{ if(+g.opts.level===1) return G.chooseOld(g,side,rnd);
+  const vb=G.boardFor(g,side), mv=genMoves(g.board,side,g.hist[side]); if(!mv.length) return null; const odds=enemyOdds(g,side);
+  let best=null,bv=-Infinity; for(const m of mv){ const v=scoreMove2(g,vb,side,m,odds,rnd,g.hist[side]); if(v>bv){ bv=v; best=m; } } return best; };
 G.think=(g,rnd)=>{
   if(g.phase==="setup"){ const s=g.seats.findIndex((id,i)=>isCpu(id)&&!g.ready[i]); return s>=0&&G.setReady(g,s); }
   if(g.phase!=="playing"||!isCpu(g.seats[g.turn])) return false;

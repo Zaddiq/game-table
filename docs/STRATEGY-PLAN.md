@@ -39,7 +39,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 
 ## Smarter computers (Dec 12 request, in this order)
 - [x] 15. Go: Normal computer uses an influence (territory) estimate plus tactics (captures, rescues, no self-atari, never fills its own eye, passes when nothing is worth playing); Easy keeps the old simple player. Suggest dead stones button; the computer only agrees to marks that match its own estimate, otherwise plays on. Win rate vs Easy on 9x9: 19 of 20. About 50 ms a move on 19x19.
-- [ ] 16. Hidden Army: remember revealed ranks, bluff and hunt the flag, fewer 2000-move draws.
+- [x] 16. Hidden Army: Normal and Careful count which enemy ranks are still unseen and play the odds (expected material, probing with cheap pieces, hunting known weaker pieces, Miners go for unmoved pieces); Wild keeps the old simple player. Beats the old one 23 to 1 with 6 draws in 30; computer vs computer draws about 1 in 30 (was about 1 in 3).
 - [ ] 17. Realmwar: continent plans, hold borders, trade cards smartly.
 - [ ] 18. Backgammon: blot safety, priming, doubling by pip lead; Fiefdom: guard castle and use Archers.
 
@@ -50,7 +50,7 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 - Go: stronger computer (it is a beginner), the dead-stone caveat below, Japanese scoring, timers.
 - Backgammon: stronger computer, match-play Crawford rule, hint button.
 - Fiefdom: teams and the 4-player game; a choice of terrain layouts; stronger computer (cpu vs cpu games still often end by turn 10-20).
-- Hidden Army: smarter computer (cpu vs cpu draws about a third of games).
+- Hidden Army: smarter computer (done in step 16).
 - Private names for both games in the Module editor (`theme.html`), like Sea Battle.
 
 ## Notes for resuming
