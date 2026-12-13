@@ -102,3 +102,9 @@ p.small{font-size:.75rem}
 .bgb .pt.top .pn{bottom:3px}.bgb .pt.bot .pn{top:3px}
 .big .bgb .pn{font-size:13px}
 .fb.wide .fs{font-size:min(2.4vw,9px)}.big .fb.wide .fs{font-size:clamp(12px,1.9vh,18px)}
+/* Hidden Army: a pattern as well as a colour, so the sides can be told apart without seeing red or green */
+.as.red{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 2px,transparent 2px 7px)}
+.as.blue{background-image:radial-gradient(circle,rgba(255,255,255,.28) 0 1.5px,transparent 2px);background-size:7px 7px}
+.as.shown{background-blend-mode:normal}
+.as.hid.red{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 2px,transparent 2px 7px)}
+.as.hid.blue{background-image:radial-gradient(circle,rgba(255,255,255,.22) 0 1.5px,transparent 2px);background-size:7px 7px}
