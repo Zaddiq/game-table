@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     p.select_option('select[data-s="3"][data-f="p"]',"0"); p.select_option('select[data-s="3"][data-f="r"]',"2")   # piece 1 bottom right, upside down
     p.click("#save"); s=json.loads(p.evaluate("localStorage.getItem('gt-fief-q')")); assert len(s["q"])==4 and s["a"][3]=={"p":0,"r":2}
     w=p.evaluate("whole().join('')"); assert w[:4]=="2222" and w[575]=="2" and w[575-3]=="2" and w[575-4]=="0", "arrangement"   # top left upright; bottom right turned half a turn
+    blk="\n".join(["m"+"."*11]+["."*12]*11); p.fill("#all","\n\n".join([blk]*4)); p.click("#loadall"); assert p.evaluate("Q.every(q=>q[0]===2&&q.filter(x=>x).length===1)"),"load all four"
+    p.fill("#all","nope"); p.click("#loadall"); assert "four blocks" in p.inner_text("#msg")
     p.fill("#txt","x"); p.click("#load"); assert "12 lines" in p.inner_text("#msg")
     s["raw"]=json.dumps({"q":s["q"],"a":s["a"]}); b.close(); print("errors",errs); assert not errs
 js="""globalThis.localStorage={getItem:()=>@@S}; require("@@R/packs/strategy/fief.js"); const G=Games.fief; const g=G.newGame(); let n=7; const rnd=k=>(n=(n*1103515245+12345)%2147483648)%k;

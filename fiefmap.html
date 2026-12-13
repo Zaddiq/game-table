@@ -22,6 +22,10 @@ textarea{width:100%;box-sizing:border-box;height:110px;font:12px monospace;backg
 <div id="prev" class="g" aria-label="whole board preview"></div>
 <div><button id="save" class="on">Save</button><button id="forget">Remove my saved board</button></div>
 <p id="msg" role="status"></p>
+<h2>All four pieces as text</h2>
+<p><small>Four blocks of 12 lines, with a blank line between blocks. This replaces all four pieces; press Save afterwards.</small></p>
+<textarea id="all" spellcheck="false" aria-label="all four pieces as text" style="height:150px"></textarea>
+<div><button id="loadall">Load all four pieces</button></div>
 <h2>Piece as text</h2>
 <p><small>12 lines of 12 characters: <b>.</b> open, <b>r</b> rough, <b>m</b> mountain.</small></p>
 <textarea id="txt" spellcheck="false" aria-label="piece as text"></textarea>
@@ -45,6 +49,7 @@ $("grid").onpointerdown=ev=>{ down=true; paint(ev); }; $("grid").onpointermove=e
 [0,1,2].forEach(b=>{ $("b"+b).onclick=()=>{ brush=b; [0,1,2].forEach(x=>$("b"+x).classList.toggle("on",x===b)); }; });
 $("turn").onclick=()=>{ Q[cur]=turn(Q[cur],1); draw(); }; $("clear").onclick=()=>{ Q[cur]=Array(M*M).fill(0); draw(); };
 $("load").onclick=()=>{ const rows=$("txt").value.split("\n").map(s=>s.trim()).filter(Boolean); if(rows.length!==M||rows.some(s=>!/^[.rm]{12}$/.test(s))){ $("msg").textContent="Needs 12 lines of 12 characters (. r m)."; return; } Q[cur]=rows.join("").split("").map(c=>CH.indexOf(c)); draw(); $("msg").textContent="Loaded. Press Save to keep it."; };
+$("loadall").onclick=()=>{ const blocks=$("all").value.trim().split(/\n\s*\n/).map(b=>b.split("\n").map(x=>x.trim()).filter(Boolean)); if(blocks.length!==4||blocks.some(b=>b.length!==M||b.some(r=>!/^[.rm]{12}$/.test(r)))){ $("msg").textContent="Needs four blocks of 12 lines of 12 characters (. r m), with a blank line between blocks."; return; } Q=blocks.map(b=>b.join("").split("").map(c=>CH.indexOf(c))); draw(); $("msg").textContent="Loaded all four. Check the preview, then press Save."; };
 $("save").onclick=()=>{ try{ localStorage.setItem(KEY,JSON.stringify({q:Q.map(x=>x.join("")),a:A})); $("msg").textContent="Saved in this browser."; }catch(e){ $("msg").textContent="Could not save here (private browsing or blocked storage)."; } };
 $("forget").onclick=()=>{ try{ localStorage.removeItem(KEY); }catch(e){} $("msg").textContent="Removed. Fiefdom will use a random board."; };
 try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.q.length===4&&s.q.every(x=>/^[012]{144}$/.test(x))){ Q=s.q.map(x=>x.split("").map(Number)); if(s.a&&s.a.length===4) A=s.a; } }catch(e){}
