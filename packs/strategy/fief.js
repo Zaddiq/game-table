@@ -267,6 +267,15 @@ T.tap=(d,ui)=>{
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>500; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===1&&old.terrain&&old.castle?old:G.newGame();
 T.options=[{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]},{key:"map",label:"Board",choices:[["rand","Random board"],["mine","My pieces, as arranged"],["shuffled","My pieces, shuffled"]]}];
+/* private names: this device's own names for the game, the men and the two sides (set in theme.html, kept only in this browser).
+   The engine keeps the plain names; only what is drawn on this screen is changed. */
+const CANON=["Fiefdom","King","Prince","Duke","Knight","Archer","Sergeant","Pikeman","Squire","Gold","Silver"], LAB0=Object.assign({},LAB), KEYS="KPDNASIQ";
+let nameMap=null;
+function prepNames(){ nameMap=null; Object.assign(LAB,LAB0); const th=root.Theme&&root.Theme.get&&root.Theme.get("fief"); if(!th) return;
+  const mine=[th.title].concat(th.pieces,th.sides), m={}; let any=false; CANON.forEach((o,i)=>{ if(mine[i]&&mine[i]!==o){ m[o]=mine[i]; any=true; } });
+  th.pieces.forEach((n,i)=>{ if(n!==CANON[i+1]) LAB[KEYS[i]]=n.slice(0,2).replace(/^./,c=>c.toUpperCase()); }); if(any) nameMap=m; }
+const loc=h=>nameMap&&typeof h==="string"?h.replace(new RegExp("\\b("+CANON.join("|")+")(s?)\\b","g"),(x,w,pl)=>nameMap[w]?nameMap[w]+pl:x):h;
+for(const f of ["tableHtml","phoneHtml","status"]){ const inner=T[f]; T[f]=(...a)=>{ prepNames(); return loc(inner(...a)); }; }
 G.table=T;
 (root.Games=root.Games||{}).fief=G;
 })(typeof window!=="undefined"?window:globalThis);

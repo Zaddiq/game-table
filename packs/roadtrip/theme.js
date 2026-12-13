@@ -10,6 +10,9 @@ const DEFS={
   seabattle:{title:"Sea Battle",label:"Sea Battle (ships on a grid)",lists:[
     {key:"ships",label:"Ships, in the order they are placed (5)",n:5,defaults:["Carrier","Cruiser","Submarine","Destroyer","Patrol boat"]},
     {key:"terms",label:"Words: a hit, a miss, and the phrase before a sunk ship's name (3)",n:3,defaults:["HIT!","miss.","sunk the"]}]},
+  fief:{title:"Fiefdom",label:"Fiefdom (siege and conquest board game)",lists:[
+    {key:"pieces",label:"Men, in this order: King, Prince, Duke, Knight, Archer, Sergeant, Pikeman, Squire (8)",n:8,defaults:["King","Prince","Duke","Knight","Archer","Sergeant","Pikeman","Squire"]},
+    {key:"sides",label:"The two sides, first mover first (2)",n:2,defaults:["Gold","Silver"]}]},
   yacht:{title:"Yacht Sea Dice",label:"Yacht Sea Dice (five dice, thirteen boxes)",lists:[
     {key:"boxes",label:"Score boxes, in the order on the card (13)",n:13,defaults:["Ones","Twos","Threes","Fours","Fives","Sixes","3 of a kind","4 of a kind","Full house","Small straight","Large straight","Yacht","Chance"]}]}
 };
