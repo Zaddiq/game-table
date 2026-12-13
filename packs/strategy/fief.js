@@ -76,10 +76,16 @@ const G={id:"fief",name:"Fiefdom",maxPlayers:2,N,OPEN,ROUGH,MOUNT,KINDS,ARMY,SID
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu"); G.isCpu=isCpu;
 G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:2},seats:[null,null],names:["",""],terrain:Array(SQ).fill(OPEN),board:Array(SQ).fill(null),castle:[null,null],
   ready:[false,false],turn:0,turnNo:0,used:[],log:[],taken:[[],[]],winner:null,note:"",last:[]});
+/* four 12x12 pieces painted in fiefmap.html, kept only in this browser; "mine" uses the saved order and turns, "shuffled" mixes them up each game */
+function myBoard(how,rnd){ try{ const s=JSON.parse(root.localStorage&&root.localStorage.getItem("gt-fief-q")||"null"); if(!s||s.q.length!==4||!s.q.every(x=>/^[012]{144}$/.test(x))) return null;
+    let A=(s.a&&s.a.length===4)?s.a.map(a=>({p:+a.p,r:+a.r})):[0,1,2,3].map(i=>({p:i,r:0}));
+    if(how==="shuffled"){ const o=[0,1,2,3]; for(let i=3;i>0;i--){ const j=rnd(i+1); [o[i],o[j]]=[o[j],o[i]]; } A=o.map(p=>({p,r:rnd(4)})); }
+    const t=Array(SQ).fill(OPEN); A.forEach((a,k)=>{ let q=s.q[a.p].split("").map(Number); for(let n=0;n<a.r%4;n++){ const y=Array(144); for(let r=0;r<12;r++) for(let c=0;c<12;c++) y[r*12+c]=q[(11-c)*12+r]; q=y; }
+      const r0=(k>>1)*12, c0=(k&1)*12; for(let r=0;r<12;r++) for(let c=0;c<12;c++) t[(r0+r)*N+c0+c]=q[r*12+c]; }); return t; }catch(e){ return null; } }
 G.start=(g,people,rnd)=>{
   if(g.phase==="setup"||g.phase==="playing"||!people.length) return false; const h=people.slice(0,2);
   g.seats=h.length===2?[h[0].id,h[1].id]:[h[0].id,"cpu1"]; g.names=h.length===2?[h[0].name,h[1].name]:[h[0].name,"Computer"];
-  Object.assign(g,{phase:"setup",terrain:makeTerrain(rnd),board:Array(SQ).fill(null),castle:[null,null],ready:[false,false],turn:0,turnNo:1,used:[],log:[],taken:[[],[]],winner:null,note:"",last:[],n:g.n+1});
+  Object.assign(g,{phase:"setup",terrain:((g.opts.map==="mine"||g.opts.map==="shuffled")&&myBoard(g.opts.map,rnd))||makeTerrain(rnd),board:Array(SQ).fill(null),castle:[null,null],ready:[false,false],turn:0,turnNo:1,used:[],log:[],taken:[[],[]],winner:null,note:"",last:[],n:g.n+1});
   deploy(g,0,rnd); deploy(g,1,rnd); g.seats.forEach((s,i)=>{ if(isCpu(s)) g.ready[i]=true; }); return true;
 };
 /* setup: move one of your men to another square of your half (swapping with a man there), move the castle, a new random layout, ready */
@@ -218,7 +224,7 @@ const keyHtml=open=>'<details class="amkey"'+(open?" open":"")+'><summary>Piece 
   '<li>Win: stop a man (not the Squire) on the enemy green, then next turn move into the castle; or capture the enemy King, Prince and Duke.</li>'+
   '<li>Deploy in secret in your own half. Gold moves first. Tap a man, then a gold dot to move it; a red ring means an Archer shot.</li>'+
   '<li>Phone: the arrows move your view around the board; Whole board shows all of it.</li></ul></details>';
-T.tableHtml=v=>v.phase==="waiting"?'<p>Fiefdom for two, or one against the computer. Each side deploys in secret on their own phone; then take the enemy castle, or capture King, Prince and Duke.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
+T.tableHtml=v=>v.phase==="waiting"?'<p>Fiefdom for two, or one against the computer. Each side deploys in secret on their own phone; then take the enemy castle, or capture King, Prince and Duke.</p><p><a href="fiefmap.html" target="_blank" rel="noopener">Paint my own board (private to this device)</a></p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
   :'<div class="big">'+boardHtml(v,v.board,v.castle,{})+logHtml(v)+takenHtml(v)+keyHtml(true)+'</div>';
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="setup"?"Deploying: "+[0,1].map(s=>esc(v.names[s])+(v.ready[s]?" ready":" arranging")).join(", ")+".":v.phase==="done"?v.note:"Turn "+v.turnNo+": "+esc(v.names[v.turn])+" ("+SIDES[v.turn]+") is moving.";
 /* the phone shows a 12x12 window (pan with the arrows) or the whole board */
@@ -260,7 +266,7 @@ T.tap=(d,ui)=>{
   const i=+d.sq; ui.sel=ui.sel===i?null:i; };
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>500; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===1&&old.terrain&&old.castle?old:G.newGame();
-T.options=[{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]}];
+T.options=[{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]},{key:"map",label:"Board",choices:[["rand","Random board"],["mine","My pieces, as arranged"],["shuffled","My pieces, shuffled"]]}];
 G.table=T;
 (root.Games=root.Games||{}).fief=G;
 })(typeof window!=="undefined"?window:globalThis);
