@@ -98,3 +98,6 @@ p.small{font-size:.75rem}
 .amtrow{display:flex;gap:6px;align-items:center;margin:4px 0}.amtrow button{flex:none;padding:6px 12px;min-height:0}.amtrow button.on{background:var(--gold);color:#222}
 .rolls .rd{display:inline-block}
 @keyframes rdpop{0%{transform:rotate(-200deg) scale(.4);opacity:0}70%{transform:rotate(15deg) scale(1.2)}100%{transform:none;opacity:1}}
+.bgb .pn{position:absolute;left:0;right:0;text-align:center;font-size:9px;line-height:1;font-weight:700;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;z-index:3;pointer-events:none;opacity:.9}
+.bgb .pt.top .pn{bottom:3px}.bgb .pt.bot .pn{top:3px}
+.big .bgb .pn{font-size:13px}

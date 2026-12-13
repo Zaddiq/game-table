@@ -181,7 +181,7 @@ function boardHtml(v,me,o){
   const cell=(i,top)=>{ const n=v.pts[i], side=n>0?0:1, cnt=Math.abs(n); let cls="pt "+(top?"top":"bot")+((i%2)?" pa":" pb"), attr="";
     if(last.has(i)) cls+=" lastm"; if(o.sel===i) cls+=" sel";
     if(o.tgt&&o.tgt.has(i)){ cls+=" tgt"; attr=o.tgt.get(i); } else if(o.can&&o.can.has(i)){ cls+=" can"; attr=' data-sq="'+i+'"'; }
-    return '<button class="'+cls+'" id="p'+i+'" '+(attr||"disabled")+' aria-label="point '+((me?23-i:i)+1)+(cnt?", "+cnt+" "+SIDES[side]:"")+'">'+stack(cnt,CLS[side],top)+'</button>'; };
+    return '<button class="'+cls+'" id="p'+i+'" '+(attr||"disabled")+' aria-label="point '+((me?23-i:i)+1)+(cnt?", "+cnt+" "+SIDES[side]:"")+'"><span class="pn">'+((me?23-i:i)+1)+'</span>'+stack(cnt,CLS[side],top)+'</button>'; };
   const bar=(s,top)=>{ let cls="barc "+(top?"top":"bot"), attr=""; if(o.sel===BAR&&s===me) cls+=" sel"; if(s===me&&o.can&&o.can.has(BAR)){ cls+=" can"; attr=' data-sq="-1"'; }
     return '<button class="'+cls+'" id="bar'+s+'" '+(attr||"disabled")+' aria-label="bar, '+v.bar[s]+' '+SIDES[s]+'">'+stack(v.bar[s],CLS[s],top)+'</button>'; };
   const off=(s,top)=>{ let cls="offc "+(top?"top":"bot"), attr=""; if(s===me&&o.tgt&&o.tgt.has(OFF)){ cls+=" tgt"; attr=o.tgt.get(OFF); }
