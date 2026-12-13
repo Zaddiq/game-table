@@ -1,6 +1,6 @@
 /* Strategy games: the Hidden Army board */
 .amb{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:1px;width:min(100%,360px);aspect-ratio:1;background:#2d4a1e;border:3px solid #1c2e12;border-radius:6px;margin:4px 0}
-.big .amb{width:min(100%,560px)}
+.big .amb{width:min(100%,80vh,760px)}
 .as,.as:disabled{opacity:1;padding:0;min-height:0;min-width:0;border:0;border-radius:2px;background:#6f9a4c;color:#fff;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:min(3.6vw,15px);position:relative}
 .amb .as,.big .amb .as{padding:0;flex:none;width:100%;height:100%}
 .big .amb .as{font-size:20px}
@@ -25,7 +25,7 @@
 .amkey ul{padding-left:18px;margin:6px 0}.amkey li{margin:3px 0}
 /* Fiefdom */
 .fb{display:grid;gap:1px;width:min(100%,380px);aspect-ratio:1;background:#3a3020;border:3px solid #2a2014;border-radius:6px;margin:4px 0}
-.big .fb{width:min(100%,700px)}
+.big .fb{width:min(100%,82vh,900px)}
 .fb .fs,.big .fb .fs{opacity:1;padding:0;flex:none;width:100%;height:100%;min-height:0;min-width:0;border:0;border-radius:1px;box-shadow:none;background:#8fb36a;color:#111;font-size:min(3.2vw,13px);font-weight:800;display:flex;align-items:center;justify-content:center;position:relative;line-height:1}
 .big .fb .fs{font-size:12px}
 .fb .fs.t1,.big .fb .fs.t1{background:#a08a5c repeating-linear-gradient(45deg,transparent 0 3px,rgba(60,40,10,.35) 3px 4px)}
@@ -50,7 +50,7 @@ p.small{font-size:.75rem}
 .amgrid .fs.key.green{box-shadow:inset 0 0 0 2px #e7f5c8}
 /* Backgammon */
 .bgb{display:grid;grid-template-columns:repeat(6,1fr) .8fr repeat(6,1fr) .9fr;grid-template-rows:1fr 34px 1fr;gap:0;width:min(100%,400px);aspect-ratio:1/1.05;background:#3b2414;border:4px solid #2a170b;border-radius:6px;padding:2px;margin:4px 0}
-.big .bgb{width:min(100%,640px)}
+.big .bgb{width:min(100%,78vh,780px)}
 .bgb button,.big .bgb button{opacity:1;padding:0;flex:none;min-height:0;min-width:0;border:0;border-radius:0;box-shadow:none;background:transparent;display:flex;flex-direction:column;align-items:center;position:relative;width:100%;height:100%;overflow:visible}
 .bgb .pt.top{justify-content:flex-start}.bgb .pt.bot{justify-content:flex-end}
 .bgb .pt::before{content:"";position:absolute;left:6%;right:6%;top:0;bottom:0;z-index:0}
@@ -69,7 +69,7 @@ p.small{font-size:.75rem}
 .bgb .tgt::after{content:"";position:absolute;left:30%;right:30%;aspect-ratio:1;top:40%;border-radius:50%;background:var(--gold);z-index:3}
 /* Go */
 .gob{display:grid;gap:0;width:min(100%,400px);aspect-ratio:1;background:#d9a85a;border:3px solid #7a5420;border-radius:4px;margin:4px 0}
-.big .gob{width:min(100%,640px)}
+.big .gob{width:min(100%,80vh,820px)}
 .gob .gp,.big .gob .gp{opacity:1;padding:0;flex:none;min-width:0;min-height:0;border:0;border-radius:0;box-shadow:none;background:transparent;position:relative;width:100%;height:100%;display:block}
 .gob .gp::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#3a2a10}
 .gob .gp::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#3a2a10}
@@ -83,7 +83,7 @@ p.small{font-size:.75rem}
 .gob .sel{outline:2px solid #e02424;outline-offset:-2px;z-index:3}
 /* Realmwar */
 .rmap{position:relative;width:min(100%,420px);aspect-ratio:100/66;background:#1d4a6e;border:3px solid #0f2c44;border-radius:8px;margin:4px 0}
-.big .rmap{width:min(100%,820px)}
+.big .rmap{width:min(100%,128vh,1000px)}
 .rmap svg{position:absolute;inset:0;width:100%;height:100%}
 .rmap line{stroke:#e8f1f8;stroke-opacity:.55;stroke-width:.35}.rmap line.x{stroke-dasharray:1.2 .8;stroke-opacity:.8}
 .rmap .rt,.big .rmap .rt{opacity:1;position:absolute;transform:translate(-50%,-50%);width:8.2%;aspect-ratio:1;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:800;font-size:min(3.4vw,14px);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.6);line-height:1;text-shadow:0 1px 2px #000}

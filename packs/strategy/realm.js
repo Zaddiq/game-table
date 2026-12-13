@@ -172,7 +172,7 @@ function mapHtml(v,o){
   return h+'</div>';
 }
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
-const legend=v=>'<p class="dim" id="score">'+v.names.map((n,i)=>'<span class="pd" style="background:'+COLORS[i]+'"></span> '+esc(n)+(v.alive[i]?" "+v.owner.filter(o=>o===i).length+" land, "+v.armies.reduce((a,x,t)=>a+(v.owner[t]===i?x:0),0)+" armies, "+v.cards[i]+" cards":" (out)")).join(" · ")+'</p>';
+const legend=v=>'<p class="dim" id="score">'+v.names.map((n,i)=>'<span class="pd" style="background:'+COLORS[i]+'"></span> '+esc(n)+(v.alive[i]?" "+v.owner.filter(o=>o===i).length+" land, "+v.armies.reduce((a,x,t)=>a+(v.owner[t]===i?x:0),0)+" armies, "+v.cards[i]+(v.cards[i]===1?" card":" cards"):" (out)")).join(" · ")+'</p>';
 const diceHtml=v=>{ const r=v.roll, a=r?root.Cards.spin("realm",r.q+":"+r.from+":"+r.to):{c:"",s:""}; return r?'<p id="fight" class="rolls">'+r.a.map(x=>'<span class="rd at'+a.c+'"'+a.s+'>'+DICE[x-1]+'</span>').join("")+' <i>vs</i> '+r.d.map(x=>'<span class="rd df'+a.c+'"'+a.s+'>'+DICE[x-1]+'</span>').join("")+'</p>':'<p id="fight"></p>'; };
 const REG_KEY=REGIONS.map((r,i)=>'<span class="pd" style="background:'+r.color+'"></span> '+r.name+' +'+r.bonus).join(" · ");
 const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
