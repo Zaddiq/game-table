@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     assert r[-1].count("done")==12 and "stuck" not in r[-1],r[-1]
     def st(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-FKL')).game")
     p.click("#start"); shot=False; banks=0; farkles=0
-    for step in range(700):
+    for step in range(1500):
         g=st()
         if g["phase"]=="done" or banks>=2: break
         v=lambda s:p.evaluate(f"!!document.querySelector('{s}:not([disabled])')")
@@ -48,17 +48,22 @@ with sync_playwright() as pw:
             # tap scoring dice one by one until Keep is enabled
             vals=p.evaluate("[...document.querySelectorAll('.die')].map(d=>d.getAttribute('aria-label'))")
             for i in range(len(vals)):
-                if v("#take"): break
                 if "die "+str(i+1)+": 1" in vals[i] or "die "+str(i+1)+": 5" in vals[i]: p.click(f".die[data-die='{i}']")
             if v("#take"): p.click("#take")
             else:
-                # three of a kind or a pattern: select all and take if valid
-                p.evaluate("document.querySelectorAll('.die').forEach(d=>d.click())")
+                # no 1s or 5s: take a three of a kind, or all the dice for a straight / three pairs
+                nums=[int(x.split(": ")[1].split()[0]) for x in vals]
+                trip=next((n for n in set(nums) if nums.count(n)>=3),None)
+                if trip is not None:
+                    for i,n in enumerate(nums):
+                        if n==trip and not v("#take"): p.click(f".die[data-die='{i}']")
+                else:
+                    p.evaluate("document.querySelectorAll('.die').forEach(d=>d.click())")
                 if v("#take"): p.click("#take")
         p.wait_for_timeout(250)
     g=st(); print("done?",g["phase"],"scores",[x["score"] for x in g["p"]],"banks",banks)
     box=p.evaluate("(()=>{const b=document.querySelector('#roll,#take,#bank,#start');if(!b)return [0,0];const r=b.getBoundingClientRect();return [r.right,r.bottom]})()"); assert box[0]<=375 and box[1]<=667,box
-    assert banks>=1 and g["p"][0]["score"]>=500
+    assert banks>=1 and g["p"][0]["score"]>=500, (banks,g["p"][0]["score"],g["phase"],g["turn"],g.get("pts"),p.inner_text("body")[:300],p.evaluate("[...document.querySelectorAll('button')].map(b=>b.id+(b.disabled?'(x)':'')).join()"))
     print("errors",errors); assert not errors
     b.close()
 print("farkle_test passed")
