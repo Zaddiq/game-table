@@ -189,7 +189,7 @@ T.privateView=(t,id)=>{ const g=t.game, s=g.seats.indexOf(id); if(s<0||g.phase==
 /* the board, or a window of it: rows r0..r0+h-1, cols c0..c0+w-1, flipped for Silver */
 function boardHtml(v,b,castle,o){
   o=o||{}; const r0=o.r0||0, c0=o.c0||0, h=o.h||N, w=o.w||N, flip=!!o.flip, last=new Set(v.last||[]), used=new Set(v.used||[]);
-  let out='<div class="fb" id="board" style="grid-template-columns:repeat('+w+',1fr);grid-template-rows:repeat('+h+',1fr)">';
+  let out='<div class="fb'+(w>12?" wide":"")+'" id="board" style="grid-template-columns:repeat('+w+',1fr);grid-template-rows:repeat('+h+',1fr)">';
   for(let rr=0;rr<h;rr++) for(let cc=0;cc<w;cc++){ const r=flip?N-1-(r0+rr):r0+rr, c=flip?N-1-(c0+cc):c0+cc, i=r*N+c, p=b[i];
     let cls="fs t"+v.terrain[i], attr="", txt="";
     castle.forEach((k,s)=>{ if(k&&k.c===i) cls+=" keep "+CLS[s]+"k"; if(k&&k.gr===i) cls+=" green "+CLS[s]+"g"; });
