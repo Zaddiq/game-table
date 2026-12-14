@@ -149,10 +149,40 @@ G.cpuBuild=(opts,rnd,effort)=>{ opts=opts||{}; const year=opts.year||0, budget=o
   let best=null, tries=0; while(!best&&tries++<400){ const body=pick(avail(BODIES)), eng=pick(avail(ENGINES).filter(e=>e.size<=body.max&&(body.drive!=="fwd"||e.size===1))), tr=pick(avail(TRANS)),
       tire=pick(avail(TIRES).filter(t=>!body.slicks||SLICKS.has(t.id)));
     if(!eng||!tr||!tire) continue; const cand={body:body.id,engine:eng.id,cam:"stock",intake:"stock",exhaust:"stock",adder:"none",fuel:"pump",trans:tr.id,stall:2200,launch:3500,axle:pick(AXLES.slice(3,10)),tires:tire.id,shift:0}; if(ok(cand)) best=cand; }
-  if(!best) return G.startBuild(); best.shift=G.bestShift(best); let bt=G.sim(best).et; const keys=[["cam",CAMS],["intake",INTAKES],["exhaust",EXHAUSTS],["adder",ADDERS],["fuel",FUELS],["trans",TRANS],["tires",TIRES],["engine",ENGINES],["body",BODIES]];
+  if(!best){ best=G.starterBuild(year); if(G.price(best)>budget) return best; } best.shift=G.bestShift(best); let bt=G.sim(best).et; const keys=[["cam",CAMS],["intake",INTAKES],["exhaust",EXHAUSTS],["adder",ADDERS],["fuel",FUELS],["trans",TRANS],["tires",TIRES],["engine",ENGINES],["body",BODIES]];
   for(let i=0;i<(effort||40);i++){ const c=Object.assign({},best); const r=rnd(10);
     if(r<2) c.axle=pick(AXLES); else if(r<3&&by(TRANS,c.trans).auto) c.stall=pick(STALLS); else if(r<4&&!by(TRANS,c.trans).auto) c.launch=1500+250*rnd(16); else { const [k,l]=pick(keys); const x=pick(avail(l)); c[k]=x.id; }
     if(!ok(c)) continue; c.shift=0; c.shift=G.bestShift(c); const et=G.sim(c).et; if(et<bt){ best=c; bt=et; } }
   const bl=G.bestLaunch(best); Object.assign(best,bl); if(G.sim(best).et>bt) return best; return best; };
+
+/* ---- season mode: a career with cash, owned parts, upgrades, resale and a ladder of opponents ---- */
+const OWN=[["bodies","body",BODIES],["engines","engine",ENGINES],["cams","cam",CAMS],["intakes","intake",INTAKES],["exhausts","exhaust",EXHAUSTS],["adders","adder",ADDERS],["fuels","fuel",FUELS],["trans","trans",TRANS],["tires","tires",TIRES]];
+const SEASON={weeks:10,fee:100,resale:.6,jobs:100,start:2500};
+G.SEASON=SEASON;
+/* the starter car: the quickest legal car that is cheap, so every career begins modestly */
+G.starterBuild=(year)=>{ let best=null; for(const body of BODIES) for(const eng of ENGINES) for(const tr of TRANS) for(const ti of TIRES){
+  const b={body:body.id,engine:eng.id,cam:"stock",intake:"stock",exhaust:"stock",adder:"none",fuel:"pump",trans:tr.id,stall:2200,launch:3500,axle:3.55,tires:ti.id,shift:5500};
+  if(G.price(b)>2800||G.problems(b,year).length) continue; const et=G.sim(b).et; if(!best||et<best.et) best={et,b}; }
+  const b=best.b; b.shift=G.bestShift(b); Object.assign(b,G.bestLaunch(b)); return b; };
+G.careerNew=(year,cash)=>{ const build=G.starterBuild(year||0), owned={}; for(const [cat,key,list] of OWN){ owned[cat]=list.filter(x=>x.price===0&&(!year||x.y<=year)).map(x=>x.id); if(!owned[cat].includes(build[key])) owned[cat].push(build[key]); }
+  return {v:1,year:year||0,cash:cash==null?SEASON.start:cash,week:1,wins:0,losses:0,earned:0,owned,build,log:[]}; };
+const catOf=cat=>OWN.find(o=>o[0]===cat);
+G.partPrice=(cat,id)=>{ const o=catOf(cat); const x=o&&by(o[2],id); return x?x.price:null; };
+G.buy=(c,cat,id)=>{ const o=catOf(cat), x=o&&by(o[2],id); if(!x||c.owned[cat].includes(id)||(c.year&&x.y>c.year)||x.price>c.cash) return false; c.cash-=x.price; c.owned[cat].push(id); return true; };
+/* selling gets back a share of the price; a part on the car, or one that came free, cannot be sold */
+G.sellValue=(cat,id)=>Math.round(G.partPrice(cat,id)*SEASON.resale);
+G.sell=(c,cat,id)=>{ const o=catOf(cat); if(!o||!c.owned[cat].includes(id)||c.build[o[1]]===id||!G.partPrice(cat,id)) return false; c.cash+=G.sellValue(cat,id); c.owned[cat]=c.owned[cat].filter(x=>x!==id); return true; };
+G.equip=(c,cat,id)=>{ const o=catOf(cat); if(!o||!c.owned[cat].includes(id)) return false; c.build[o[1]]=id; c.build.shift=0; c.build.shift=G.bestShift(c.build); Object.assign(c.build,G.bestLaunch(c.build)); return true; };
+G.carValue=c=>Math.round(G.price(c.build)*SEASON.resale);
+G.canEnter=c=>c.cash>=SEASON.fee&&G.problems(c.build,c.year).length===0;
+G.oddJobs=c=>{ if(c.cash>=SEASON.fee) return false; c.cash+=SEASON.jobs; return true; };
+/* the opponent is built to a price near the player's car, so races stay close; harder levels spend more and search harder */
+G.opponent=(c,level,rnd)=>{ const f={1:.9,2:1.08,3:1.25}[level]||1, eff={1:8,2:30,3:70}[level]||30, week=1+(c.week-1)*.04;
+  const budget=Math.max(2800,Math.round(G.price(c.build)*f*week)); return {budget,build:G.cpuBuild({year:c.year,budget},rnd,eff)}; };
+G.prize=c=>400+60*c.week;
+/* one race: pays the prize for a win; a loss costs only the entry fee and the car stays as it is */
+G.settle=(c,won)=>{ c.cash-=SEASON.fee; if(won){ const p=G.prize(c); c.cash+=p; c.earned+=p; c.wins++; c.week++; } else c.losses++; return won?G.prize(c)-(0):0; };
+G.seasonOver=c=>c.week>SEASON.weeks;
+G.score=c=>c.cash+G.carValue(c);
 (root.Games=root.Games||{}).drag=G;
 })(typeof window!=="undefined"?window:globalThis);

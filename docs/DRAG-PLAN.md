@@ -14,3 +14,8 @@ Steps (resume at the first unticked one)
 - [x] 4. Computer opponent (builds within the budget, three strengths) and 2 to 4 players with a bracket.
 - [x] 5. Private names for bodies, engines, trains (Module editor `theme.html`), README entry.
 - [ ] 6. Later ideas: engine blow-ups when over-tuned (nitro, blower), launch-timing mini game, track and weather conditions, save a favourite build.
+
+Season mode (asked Dec 14): start with a set amount of money, win cash, spend it on upgrades, sell spare parts, keep the car and try again after a loss. Races stay competitive: the computer's car is built to a price near the player's own car.
+- [x] 7a. Career engine in `drag.js` (`G.careerNew`, `buy`, `sell` at 60%, `equip`, `opponent`, `settle`, `oddJobs`, `seasonOver`, `score`). 10 races, $100 entry, prize 400+60 per week, $2,500 start plus a starter car. Test: `node tests/drag_career_test.js`
+- [ ] 7b. Season screens: Mode option (Single race / Season), career saved on the host under the player's name, shop (buy/sell/fit) on the phone, a race against a ladder opponent, "Try again" after a loss (costs the entry fee), season-end summary.
+- [ ] 7c. Several people in one season (each their own career, weekly pairing), season standings, README entry.
