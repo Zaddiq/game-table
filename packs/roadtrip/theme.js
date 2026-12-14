@@ -13,9 +13,15 @@ const DEFS={
   fief:{title:"Fiefdom",label:"Fiefdom (siege and conquest board game)",lists:[
     {key:"pieces",label:"Men, in this order: King, Prince, Duke, Knight, Archer, Sergeant, Pikeman, Squire (8)",n:8,defaults:["King","Prince","Duke","Knight","Archer","Sergeant","Pikeman","Squire"]},
     {key:"sides",label:"The two sides, first mover first (2)",n:2,defaults:["Gold","Silver"]}]},
-  drag:{title:"Drag Racing",label:"Drag Racing (car bodies and engines)",lists:[
+  drag:{cap:2000,title:"Drag Racing",label:"Drag Racing (bodies, engines, carburettors, gearboxes, tyres)",lists:[
     {key:"bodies",label:"Car bodies, in the garage order (14)",n:14,defaults:["Featherweight roadster", "Rear-engine economy sedan", "Front-drive mini hatch", "Pony coupe", "Compact coupe", "Mid-size muscle coupe", "Full-size sedan", "Fibreglass sports coupe", "Roadster with a big engine bay", "Hot-rod gasser coupe", "Compact pickup", "Light 1980s coupe", "Late-1990s sports coupe", "Front-engine dragster"]},
-    {key:"engines",label:"Engines, in the garage order (19)",n:19,defaults:["1.6 L twin-cam four", "1.6 L air-cooled flat-four", "1.3 L transverse four", "225 cu in slant six", "289 V8, two-barrel", "289 V8, high performance", "302 V8, high-winder", "327 V8, hot", "350 V8, solid-lifter", "350 V8, emissions era", "5.0 L V8, fuel-injected", "5.7 L aluminium V8", "428 V8, street big-block", "429 V8, ram-air", "440 V8, triple two-barrel", "426 V8, hemispherical heads", "427 V8, competition", "454 V8, high-compression", "Blown race V8, alcohol"]}]},
+    {key:"engines",label:"Engines, in the garage order (19)",n:19,defaults:["1.6 L twin-cam four", "1.6 L air-cooled flat-four", "1.3 L transverse four", "225 cu in slant six", "289 V8, two-barrel", "289 V8, high performance", "302 V8, high-winder", "327 V8, hot", "350 V8, solid-lifter", "350 V8, emissions era", "5.0 L V8, fuel-injected", "5.7 L aluminium V8", "428 V8, street big-block", "429 V8, ram-air", "440 V8, triple two-barrel", "426 V8, hemispherical heads", "427 V8, competition", "454 V8, high-compression", "Blown race V8, alcohol"]},
+    {key:"cams",label:"Camshafts, in the garage order (4)",n:4,defaults:["Stock camshaft", "Mild performance cam", "Hot street cam", "Full race cam"]},
+    {key:"intakes",label:"Carburettors and intakes, in the garage order (4)",n:4,defaults:["Stock carburettor and manifold", "Performance four-barrel and manifold", "Dual carbs or tunnel-ram", "Fuel injection"]},
+    {key:"exhausts",label:"Exhausts, in the garage order (4)",n:4,defaults:["Stock exhaust", "Free-flow mufflers", "Headers and dual pipes", "Open race headers"]},
+    {key:"adders",label:"Power adders, in the garage order (4)",n:4,defaults:["Naturally aspirated", "Roots supercharger", "Turbocharger", "Nitrous oxide (+125 hp)"]},
+    {key:"trans",label:"Gearboxes, in the garage order (7)",n:7,defaults:["Three-speed manual", "Four-speed manual, wide ratio", "Four-speed manual, close ratio", "Five-speed manual, overdrive", "Two-speed automatic", "Three-speed automatic", "Four-speed automatic, overdrive"]},
+    {key:"tires",label:"Tyres, in the garage order (7)",n:7,defaults:["Bias-ply street tyres", "Wide performance tyres", "Performance radials", "Cheater slicks", "Drag radials", "Drag slicks, 28 in", "Drag slicks, 32 in"]}]},
   yacht:{title:"Yacht Sea Dice",label:"Yacht Sea Dice (five dice, thirteen boxes)",lists:[
     {key:"boxes",label:"Score boxes, in the order on the card (13)",n:13,defaults:["Ones","Twos","Threes","Fours","Fives","Sixes","3 of a kind","4 of a kind","Full house","Small straight","Large straight","Yacht","Chance"]}]}
 };
@@ -24,7 +30,7 @@ function stored(id){ try{ const o=JSON.parse(root.localStorage.getItem(KEY(id))|
 /* build() is the one gate every name passes through, from this device or from a table's host: short plain strings only, no links, a total size cap */
 function build(id,obj){ const d=DEFS[id]; if(!d||!obj||typeof obj!=="object") return null; const out={title:clean(obj.title)||d.title}; let total=out.title.length;
   for(const l of d.lists){ const a=Array.isArray(obj[l.key])?obj[l.key]:[]; out[l.key]=l.defaults.map((x,i)=>{ let s=clean(a[i]); if(/https?:|www\.|\.(com|net|org)\b/i.test(s)) s=""; total+=s.length; return s||x; }); }
-  return total>900?null:out; }
+  return total>(d.cap||900)?null:out; }
 const get=id=>build(id,stored(id)||{});
 const defaultsOf=id=>build(id,{});
 const hasCustom=id=>!!stored(id)&&JSON.stringify(get(id))!==JSON.stringify(defaultsOf(id));
