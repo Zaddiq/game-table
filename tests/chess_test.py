@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#s11:not([disabled])"); p.screenshot(path=SHOTS+"chess-black.png")   # Black's own pawns sit at the bottom
     assert p.evaluate("document.querySelector('#board').firstElementChild.id")=="s63", "the board is turned round for Black"
     p.once("dialog",lambda d:d.accept()); p.click("#resign"); p.wait_for_selector("#startW")
-    cont=p.locator("button:has-text('Continue:')"); assert cont.count()==0, "the saved game was cleared when its game finished"; t.screenshot(path=SHOTS+"chess-table.png")
+    cont=p.locator("button:has-text('Continue:')"); assert cont.count()>=1, "the save is still there after the game ended, to load again"; t.screenshot(path=SHOTS+"chess-table.png")
     box=p.evaluate("(()=>{const b=document.querySelector('#board').getBoundingClientRect();return [b.right,b.bottom]})()"); assert box[0]<=375,box
     # save, then pick the game up on a brand new table
     p.click("#startW"); p.wait_for_selector("#s52"); p.click("#s52"); p.click("#s36")

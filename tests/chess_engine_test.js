@@ -55,6 +55,11 @@ const sv=G.newGame(); G.start(sv,ppl,rnd,{who:"a",col:0}); play(sv,[["e2","e4"],
 const fresh=G.newGame(); assert(!G.load(fresh,"nope",ppl)); const view=T.view({game:fresh},ppl); assert(view.saves.length>=1,"the save is offered"); assert(view.saves[0].label.includes("Cat vs Dan"));
 assert(!G.load(fresh,view.saves[0].id,[ppl[0]]),"both players must be present"); assert(T.command({game:fresh},"a",{a:"load",id:view.saves[0].id,n:fresh.n},ppl));
 assert.strictEqual(fresh.fen,fen); assert.deepStrictEqual(fresh.list,moves); assert.strictEqual(fresh.phase,"playing"); assert.strictEqual(fresh.seats[0],"a"); assert.strictEqual(fresh.seats[1],"b");
-G.resign(fresh,1); assert.strictEqual(T.view({game:G.newGame()},ppl).saves.length,0,"finishing the game clears its save");
+G.resign(fresh,1); const again=G.newGame(); assert.strictEqual(T.view({game:again},ppl).saves.length,1,"the save survives the game ending, so it can be loaded again");
+assert(T.command({game:again},"a",{a:"load",id:view.saves[0].id,n:again.n},ppl)); assert.strictEqual(again.fen,fen,"loaded a second time");
+G.resign(again,0); const third=G.newGame(); play(third.phase==="waiting"?(G.start(third,ppl,rnd,{who:"a",col:0}),third):third,[["d2","d4"]]); assert(G.save(third)); assert.strictEqual(T.view({game:G.newGame()},ppl).saves.length,2,"a different position is a second save");
+assert(G.save(third)&&T.view({game:G.newGame()},ppl).saves.length===2,"saving the same position again does not add a copy");
+const gone=G.newGame(); const idv=T.view({game:gone},ppl).saves; assert(idv.length===2); assert(!T.command({game:gone},"zzz",{a:"delsave",id:idv[0].id,n:gone.n},ppl),"strangers cannot delete");
+assert(T.command({game:gone},"a",{a:"delsave",id:idv[0].id,n:gone.n},ppl)); assert.strictEqual(T.view({game:G.newGame()},ppl).saves.length,1,"delete removes exactly one save");
 console.log("record, colours and saves ok");
 console.log("chess engine ok");
