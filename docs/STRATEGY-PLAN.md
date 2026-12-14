@@ -46,6 +46,10 @@ Pack: `packs/strategy/` (listed in `packs.js` as "Strategy games"). Each game: `
 ## Feedback page
 - [x] Done Dec 12: `feedback.js` button on every screen, `feedback.html` list/copy/email, phones send notes to the host.
 
+## Chess (`packs/strategy/chess.js`, standard rules; shelved Dec 12, finished Dec 14)
+- [x] 19. Engine: legal moves, check/checkmate/stalemate, castling, en passant, promotion, draws (50 moves, repetition, insufficient material), alpha-beta computer at 3 levels. Test: `node tests/chess_engine_test.js` (perft matches the published counts)
+- [x] 20. Screens: board, tap piece then dot (one tap sends the move), promotion picker, last move, check marker, lost pieces, move list, draw offer, resign, how-to-play key. Test: `python3 tests/chess_test.py`
+
 ## Ideas for later (not started)
 - Go: stronger computer (it is a beginner), the dead-stone caveat below, Japanese scoring, timers.
 - Backgammon: stronger computer, match-play Crawford rule, hint button.

@@ -108,3 +108,26 @@ p.small{font-size:.75rem}
 .as.shown{background-blend-mode:normal}
 .as.hid.red{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 2px,transparent 2px 7px)}
 .as.hid.blue{background-image:radial-gradient(circle,rgba(255,255,255,.22) 0 1.5px,transparent 2px);background-size:7px 7px}
+/* Chess */
+.chb{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,440px);aspect-ratio:1;margin:8px auto;border:3px solid #4a3320;border-radius:6px;overflow:hidden;container-type:inline-size}
+.big .chb{width:min(100%,80vh,760px)}
+.chb .cs{position:relative;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:0;min-height:0;min-width:0;font:inherit;cursor:pointer}
+.chb .cs.lt{background:#ecd9b0}.chb .cs.dk{background:#a9754a}
+.chb .cs:disabled{opacity:1;cursor:default}
+.chb .pc{font-size:10cqw;line-height:1;pointer-events:none}
+.chb .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 1px #000}
+.chb .pb{color:#17120f;text-shadow:0 0 2px rgba(255,255,255,.55)}
+.chb .cs.lastm{box-shadow:inset 0 0 0 100cqw rgba(255,225,80,.38)}
+.chb .cs.sel{box-shadow:inset 0 0 0 .8cqw #2f7de1}
+.chb .cs.chk{background:radial-gradient(circle,#e23 0,#e23 25%,transparent 75%),#ecd9b0}
+.chb .cs.dk.chk{background:radial-gradient(circle,#e23 0,#e23 25%,transparent 75%),#a9754a}
+.chb .dot{position:absolute;width:3.4cqw;height:3.4cqw;border-radius:50%;background:rgba(30,100,50,.65);pointer-events:none}
+.chb .cs.cap{box-shadow:inset 0 0 0 .9cqw rgba(30,100,50,.8)}
+.chb .rk,.chb .fl{position:absolute;font:700 2.1cqw system-ui;opacity:.7;pointer-events:none}
+.chb .rk{left:.5cqw;top:.3cqw}.chb .fl{right:.6cqw;bottom:.3cqw}
+.chb .lt .rk,.chb .lt .fl{color:#7a5230}.chb .dk .rk,.chb .dk .fl{color:#f1e3c4}
+.row.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.row.four .pick{font-size:34px;padding:6px 0;background:#c9a56d}
+.row.four .pick .pc{font-size:38px;line-height:1}
+.moves{word-break:break-word}
+@media (prefers-reduced-motion:no-preference){.chb .cs{transition:background-color .12s}}

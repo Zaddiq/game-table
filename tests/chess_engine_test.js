@@ -1,0 +1,37 @@
+"use strict";
+require("../packs/strategy/chess.js"); const G=Games.chess, assert=require("assert");
+/* perft: counts of every legal line of play to a depth; the numbers are the well known published ones, so a match proves the move rules */
+const P=[["start",G.START,[20,400,8902,197281]],
+ ["kiwipete","r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",[48,2039,97862]],
+ ["endgame","8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",[14,191,2812,43238]],
+ ["promotions","r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",[6,264,9467]],
+ ["position5","rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",[44,1486,62379]]];
+for(const [n,fen,want] of P){ want.forEach((w,i)=>{ const got=G.perft(G.fromFen(fen),i+1); assert.strictEqual(got,w,n+" depth "+(i+1)+": got "+got+" want "+w); }); }
+console.log("perft ok");
+/* game flow */
+const rnd=k=>Math.floor(Math.random()*k), sqi=s=>(8-+s[1])*8+"abcdefgh".indexOf(s[0]);
+const mk=()=>{ const g=G.newGame(); G.start(g,[{id:"a",name:"Ann"},{id:"b",name:"Bob"}],rnd); return g; };
+let g=mk(); assert.strictEqual(g.phase,"playing"); assert(!G.move(g,1,sqi("e7"),sqi("e5")),"not black's turn");
+assert(!G.move(g,0,sqi("e2"),sqi("e5")),"illegal pawn jump"); assert(G.move(g,0,sqi("e2"),sqi("e4"))); assert.strictEqual(g.list[0],"e4");
+/* fool's mate */
+g=mk(); for(const [a,b] of [["f2","f3"],["e7","e5"],["g2","g4"],["d8","h4"]]) assert(G.move(g,g.list.length%2,sqi(a),sqi(b)),a+b); assert.strictEqual(g.phase,"done"); assert.strictEqual(g.winner,1); assert(g.list[3]==="Qh4#","san "+g.list[3]);
+/* stalemate */
+g=mk(); g.fen="7k/5Q2/6K1/8/8/8/8/8 w - - 0 1"; g.keys=[]; assert(G.move(g,0,sqi("f7"),sqi("f7")-0)===false); assert(G.move(g,0,sqi("f7"),sqi("g6"))===false,"own king there");
+g.fen="k7/8/1K6/8/8/8/8/2Q5 w - - 0 1"; assert(G.move(g,0,sqi("c1"),sqi("c7"))); assert.strictEqual(g.phase,"done"); assert.strictEqual(g.winner,null); assert(/Stalemate/.test(g.result),g.result);
+/* castling, en passant, promotion */
+g=mk(); g.fen="r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"; assert(G.move(g,0,sqi("e1"),sqi("g1"))); assert(g.fen.startsWith("r3k2r/8/8/8/8/8/8/R4RK1 b kq"),g.fen); assert(g.list[0]==="O-O");
+g=mk(); g.fen="4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"; assert(G.move(g,0,sqi("e5"),sqi("d6"))); assert(g.fen.startsWith("4k3/8/3P4/8/8/8/8/4K3"),g.fen); assert.strictEqual(g.lost[1].length,1);
+g=mk(); g.fen="8/P6k/8/8/8/8/8/K7 w - - 0 1"; assert(G.needsPromo(g,sqi("a7"),sqi("a8"))); assert(G.move(g,0,sqi("a7"),sqi("a8"),"n")); assert(g.fen.startsWith("N7/"),g.fen);
+/* draws */
+assert(G.insufficient(G.fromFen("8/8/4k3/8/8/3K4/8/8 w - - 0 1").b)); assert(G.insufficient(G.fromFen("8/8/4k3/8/8/3KB3/8/8 w - - 0 1").b)); assert(!G.insufficient(G.fromFen("8/8/4k3/8/8/3KR3/8/8 w - - 0 1").b));
+g=mk(); for(let i=0;i<2;i++) for(const [a,b] of [["g1","f3"],["g8","f6"],["f3","g1"],["f6","g8"]]) { if(g.phase==="done") break; G.move(g,g.list.length%2,sqi(a),sqi(b)); } assert.strictEqual(g.phase,"done"); assert(/repetition/.test(g.result),g.result);
+g=mk(); g.fen="4k3/8/8/8/8/8/8/R3K3 w - - 99 80"; G.move(g,0,sqi("a1"),sqi("a2")); assert.strictEqual(g.phase,"done"); assert(/fifty/.test(g.result));
+g=mk(); assert(G.offerDraw(g,0)); assert(!G.answerDraw(g,0,true)); assert(G.answerDraw(g,1,true)); assert.strictEqual(g.phase,"done");
+g=mk(); assert(G.resign(g,1)); assert.strictEqual(g.winner,0);
+console.log("rules ok");
+/* the computer: finds mate in one, takes a free queen, and finishes whole games */
+g=mk(); g.seats[1]="cpu1"; g.fen="6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"; for(const lv of ["1","2","3"]){ g.opts.level=lv; const m=G.choose(g,0,rnd); assert(m&&m.from===sqi("a1")&&m.to===sqi("a8"),"mate in one at level "+lv+": "+(m&&G.sqName(m.from)+G.sqName(m.to))); }
+g.fen="4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"; g.opts.level="2"; const m=G.choose(g,0,rnd); assert(m.from===sqi("d1")&&m.to===sqi("d5"),"takes the queen");
+for(const lv of ["1","2","3"]){ const t0=Date.now(); g=G.newGame(); g.opts.level=lv; g.seats=["cpu0","cpu1"]; g.names=["A","B"]; G.start(g,[{id:"x",name:"X"}],rnd); g.seats=["cpu0","cpu1"]; let n=0; while(g.phase==="playing"&&n++<60) assert(G.think(g,rnd),"think failed");
+  console.log("level",lv,"played",n,"plies in",Date.now()-t0,"ms; phase",g.phase); }
+console.log("chess engine ok");
