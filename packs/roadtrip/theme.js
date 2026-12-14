@@ -13,6 +13,9 @@ const DEFS={
   fief:{title:"Fiefdom",label:"Fiefdom (siege and conquest board game)",lists:[
     {key:"pieces",label:"Men, in this order: King, Prince, Duke, Knight, Archer, Sergeant, Pikeman, Squire (8)",n:8,defaults:["King","Prince","Duke","Knight","Archer","Sergeant","Pikeman","Squire"]},
     {key:"sides",label:"The two sides, first mover first (2)",n:2,defaults:["Gold","Silver"]}]},
+  drag:{title:"Drag Racing",label:"Drag Racing (car bodies and engines)",lists:[
+    {key:"bodies",label:"Car bodies, in the garage order (14)",n:14,defaults:["Featherweight roadster", "Rear-engine economy sedan", "Front-drive mini hatch", "Pony coupe", "Compact coupe", "Mid-size muscle coupe", "Full-size sedan", "Fibreglass sports coupe", "Roadster with a big engine bay", "Hot-rod gasser coupe", "Compact pickup", "Light 1980s coupe", "Late-1990s sports coupe", "Front-engine dragster"]},
+    {key:"engines",label:"Engines, in the garage order (19)",n:19,defaults:["1.6 L twin-cam four", "1.6 L air-cooled flat-four", "1.3 L transverse four", "225 cu in slant six", "289 V8, two-barrel", "289 V8, high performance", "302 V8, high-winder", "327 V8, hot", "350 V8, solid-lifter", "350 V8, emissions era", "5.0 L V8, fuel-injected", "5.7 L aluminium V8", "428 V8, street big-block", "429 V8, ram-air", "440 V8, triple two-barrel", "426 V8, hemispherical heads", "427 V8, competition", "454 V8, high-compression", "Blown race V8, alcohol"]}]},
   yacht:{title:"Yacht Sea Dice",label:"Yacht Sea Dice (five dice, thirteen boxes)",lists:[
     {key:"boxes",label:"Score boxes, in the order on the card (13)",n:13,defaults:["Ones","Twos","Threes","Fours","Fives","Sixes","3 of a kind","4 of a kind","Full house","Small straight","Large straight","Yacht","Chance"]}]}
 };

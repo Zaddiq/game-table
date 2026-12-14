@@ -89,7 +89,7 @@ function listHtml(v,own,ui){ const F=FIELDS.find(f=>f[0]===ui.tab); const b=own.
     '<span class="dim">'+(x.note?esc(x.note)+' · ':"")+(ok?(x.price?money(x.price):"included"):"not built until "+x.y)+'</span></button>'; }).join("")+'</div>'; }
 T.phoneHtml=(v,id,ui,own)=>{
   const here=v.seatsHere.some(s=>s.id===id);
-  if(v.phase==="waiting") return head("Drag Racing")+'<p class="dim">Build a car from period parts and race it down the quarter mile. Shortest time wins.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Open the garage</button>':'<p>The table is full.</p>');
+  if(v.phase==="waiting") return head("Drag Racing")+'<p class="dim">Build a car from period parts and race it down the quarter mile. Shortest time wins.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Open the garage</button>':'<p>The table is full.</p>')+'<p class="dim"><a href="theme.html" target="_blank" rel="noopener">Use real car and engine names (private to this device)</a></p>';
   if(v.phase==="done") return head("The race")+raceHtml(v)+slipWrap(v,id)+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New race</button>':"");
   if(!own||!own.in) return head("Watching")+'<p>'+v.names.map((n,i)=>esc(n)+(v.locked[i]?" ✓":"…")).join(" · ")+'</p>';
   if(ui.tab==null) ui.tab="engine";
@@ -111,5 +111,11 @@ let tmr=null;
 T.drawn=(v,id,ui,own,el)=>{ clearTimeout(tmr); if(v.phase!=="done"||v.rounds.length<2||skipped[v.n]) return; const sc=sched(v), e=elapsed(v);
   const next=sc.offs.find(o=>o>e); if(next===undefined) return;
   tmr=setTimeout(()=>{ const r=document.getElementById("race"); if(r) r.outerHTML=raceHtml(v); T.drawn(v,id,ui,own,el); },(next-e)*1000+50); };
+/* private names: this device swaps the generic part names for the ones saved in theme.html, only in what it draws */
+function swapNames(){ const Th=root.Theme; if(!Th||!Th.hasCustom||!Th.hasCustom("drag")) return null; const th=Th.get("drag"), pairs=[];
+  CAT.bodies.forEach((x,i)=>{ if(th.bodies[i]&&th.bodies[i]!==x.name) pairs.push([esc(x.name),esc(th.bodies[i])]); }); CAT.engines.forEach((x,i)=>{ if(th.engines[i]&&th.engines[i]!==x.name) pairs.push([esc(x.name),esc(th.engines[i])]); });
+  pairs.sort((a,b)=>b[0].length-a[0].length); return pairs; }
+const loc=h=>{ const m=swapNames(); if(!m||typeof h!=="string") return h; for(const [a,b] of m) h=h.split(a).join(b); return h; };
+for(const f of ["tableHtml","phoneHtml","status"]){ const inner=T[f]; T[f]=(...a)=>loc(inner(...a)); }
 G.table=T;
 })(typeof window!=="undefined"?window:globalThis);
