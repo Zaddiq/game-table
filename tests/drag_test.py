@@ -34,7 +34,11 @@ with sync_playwright() as pw:
     p.click("#tab-body"); p.click("#p-body-mini"); p.wait_for_timeout(300)
     assert p.is_disabled("#lock") and p.query_selector("#warn"), "fwd mini with the 302 should be refused"
     p.click("#p-body-roadster"); p.wait_for_timeout(300); assert p.is_enabled("#lock")
-    p.click("#lock"); p.wait_for_selector("#again",timeout=20000)
+    p.click("#lock"); p.wait_for_selector("#race",timeout=20000); p.wait_for_timeout(3500)
+    p.screenshot(path=SHOTS+"drag-race-mid.png"); t.screenshot(path=SHOTS+"drag-race-table.png")
+    assert p.is_visible("#skiprace"); assert p.evaluate("getComputedStyle(document.querySelector('.dslipwrap')).opacity")=="0"
+    p.click("#skiprace"); p.wait_for_selector("#again",timeout=5000); p.wait_for_timeout(600)
+    assert p.evaluate("getComputedStyle(document.querySelector('.dslipwrap')).opacity")=="1"
     g=st(); assert g["phase"]=="done" and len(g["results"])==2,g["phase"]
     p.screenshot(path=SHOTS+"drag-slip.png"); t.screenshot(path=SHOTS+"drag-table.png")
     ets=[r["et"] for r in g["results"]]; assert ets==sorted(ets) and all(5<x<40 for x in ets),ets
