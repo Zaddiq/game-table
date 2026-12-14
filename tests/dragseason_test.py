@@ -18,10 +18,10 @@ with sync_playwright() as pw:
     assert "Start the season" in p.inner_text("#start")
     p.click("#start"); p.wait_for_selector("#cash",timeout=60000)
     assert money(p.inner_text("#cash"))==2500
-    e0=float(p.inner_text("#est")); p.screenshot(path=SHOTS+"season-garage.png")
+    p.screenshot(path=SHOTS+"season-garage.png")
     p.click("#tab-cam"); p.click("#p-cams-hot"); p.wait_for_timeout(500)
     cash1=money(p.inner_text("#cash")); assert cash1<2500,cash1
-    e1=float(p.inner_text("#est")); assert e1<e0,(e0,e1)
+    p.click("#testpass"); p.wait_for_selector("#tests"); assert money(p.inner_text("#cash"))==cash1-20,"a test pass costs $20 in season"
     assert p.is_disabled("#p-cams-hot") and "On car" in p.inner_text("#p-cams-hot")
     p.click("#p-cams-mild"); p.wait_for_timeout(400); cash2=money(p.inner_text("#cash"))   # buy and fit the mild cam, so the hot one is a spare
     p.click("#s-cams-hot"); p.wait_for_timeout(400); assert money(p.inner_text("#cash"))>cash2,"selling a spare part pays cash"

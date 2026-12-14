@@ -27,3 +27,4 @@
 .dp2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}
 .dpi{display:flex;flex-direction:column;gap:2px;min-width:0}.dpi .dim{font-size:.78rem}.dpb{display:flex;flex-direction:column;gap:4px;flex:none}.dpb button{min-height:34px;padding:4px 10px;font-size:.85rem}
 #cashbar{margin:6px 0}
+.dtest{margin:8px 0}.drow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.dpb2{display:flex;gap:6px;flex:none}.dtune h3{margin:12px 0 2px}

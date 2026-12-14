@@ -14,17 +14,20 @@ with sync_playwright() as pw:
     t=page("table.html",1024,900); t.fill("#code","drg"); t.select_option("#pick","drag"); t.click("#open")
     p=page("phone.html"); p.fill("#name","Ann"); p.fill("#code","drg"); p.click("#join"); p.wait_for_selector("#start")
     def st(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-DRG')).game")
-    p.click("#start"); p.wait_for_selector("#est")
-    e0=float(p.inner_text("#est")); assert 10<e0<30,e0
+    p.click("#start"); p.wait_for_selector("#testpass")
+    assert p.query_selector("#est") is None,"the garage does not show the time"
+    p.click("#testpass"); p.wait_for_selector("#tests"); e0=float(p.inner_text("#tests tr:nth-child(2) td:nth-child(4)")); assert 10<e0<30,e0
     p.screenshot(path=SHOTS+"drag-garage.png")
     p.click("#tab-body"); p.click("#p-body-roadster"); p.wait_for_timeout(400)
     p.click("#tab-engine"); p.wait_for_selector("#p-engine-v302")
     assert p.is_enabled("#p-engine-v302")
     p.click("#p-engine-v302"); p.wait_for_timeout(500)
-    e1=float(p.inner_text("#est")); assert e1<e0-0.5,(e0,e1)
+    p.click("#testpass"); p.wait_for_timeout(300); e1=float(p.inner_text("#tests tr:nth-child(2) td:nth-child(4)")); assert e1<e0-0.5,(e0,e1)
     assert "Featherweight" in p.inner_text("#stats")
-    p.click("#tab-tune"); p.wait_for_selector("#vshift"); s0=int(p.inner_text("#vshift")); p.click("button:has-text('+250')"); p.wait_for_timeout(300); assert int(p.inner_text("#vshift"))==s0+250
-    p.click("#auto"); p.wait_for_timeout(300)
+    p.click("#tab-tune"); p.wait_for_selector("#sh0"); s0=int(p.inner_text("#sh0")); p.click("#shp0"); p.wait_for_timeout(300); assert int(p.inner_text("#sh0"))==s0+250
+    d0=p.inner_text("#drop0"); p.click("#shp0"); p.wait_for_timeout(300); assert p.inner_text("#drop0")!=d0,"landing rpm changes with the shift point"
+    g0=float(p.inner_text("#gr0")); p.click("#grp0"); p.wait_for_timeout(300); assert float(p.inner_text("#gr0"))>g0,"lower gear"
+    assert p.query_selector("#auto") is None
     p.click("#tab-axle"); p.click("button:has-text('4.10')"); p.wait_for_timeout(300)
     p.click("#tab-tires"); p.click("#p-tires-slick28"); p.wait_for_timeout(300)
     p.screenshot(path=SHOTS+"drag-parts.png")

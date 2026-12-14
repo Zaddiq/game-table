@@ -101,7 +101,21 @@ G.torqueAt=torqueAt;
 G.peakPower=b=>{ const pf=powerFactor(b); let best=0,at=0; for(let r=1500;r<=pf.redline;r+=100){ const hp=torqueAt(b,r,pf)*r/5252; if(hp>best){ best=hp; at=r; } } return {hp:best,rpm:at,redline:pf.redline}; };
 G.weight=b=>{ const body=by(BODIES,b.body), eng=by(ENGINES,b.engine), tr=by(TRANS,b.trans), ad=by(ADDERS,b.adder||"none"); return body.wt+eng.wt+tr.wt+ad.wt+100; /* axle and wheels */ };
 G.price=b=>{ let p=0; for(const [list,key] of [[BODIES,"body"],[ENGINES,"engine"],[CAMS,"cam"],[INTAKES,"intake"],[EXHAUSTS,"exhaust"],[ADDERS,"adder"],[FUELS,"fuel"],[TRANS,"trans"],[TIRES,"tires"]]){ const x=by(list,b[key]||(key==="adder"?"none":null)); if(x) p+=x.price; }
-  p+=(STALLS.indexOf(b.stall)>0&&by(TRANS,b.trans).auto?150*(STALLS.indexOf(b.stall)):0)+60; return Math.round(p); };
+  p+=(STALLS.indexOf(b.stall)>0&&by(TRANS,b.trans).auto?150*(STALLS.indexOf(b.stall)):0)+60+G.gearCost(b); return Math.round(p); };
+
+/* ---- gear ratios and shift points, one per gear ---- */
+const GSTEP=[.88,.92,.96,1,1.04,1.08,1.12];
+G.GSTEP=GSTEP;
+G.gearsOf=b=>{ const tr=by(TRANS,b.trans); return (!tr.auto&&b.gears&&b.gears.length===tr.r.length)?b.gears:tr.r; };
+G.gearCost=b=>{ const tr=by(TRANS,b.trans); if(!tr||tr.auto||!b.gears||b.gears.length!==tr.r.length) return 0; let n=0; b.gears.forEach((g,i)=>{ if(g!==tr.r[i]) n++; }); return 40*n; };
+G.redline=b=>powerFactor(b).redline;
+G.defaultShift=b=>{ const pf=powerFactor(b), hp=G.peakPower(b); return Math.min(pf.redline-50,b.shift||Math.round(hp.rpm*1.06/100)*100); };
+G.shiftsOf=b=>{ const N=by(TRANS,b.trans).r.length, d=G.defaultShift(b), top=powerFactor(b).redline-50, o=[]; for(let i=0;i<N-1;i++) o.push(Math.min(top,(b.shifts&&b.shifts[i])||d)); return o; };
+G.setShift=(b,i,rpm)=>{ const N=by(TRANS,b.trans).r.length; if(!(i>=0&&i<N-1)) return false; rpm=Math.round(+rpm/50)*50; if(!(rpm>=3000&&rpm<=9500)) return false; const a=G.shiftsOf(b); a[i]=rpm; b.shifts=a; return true; };
+G.setGear=(b,i,dir)=>{ const tr=by(TRANS,b.trans); if(tr.auto||!(i>=0&&i<tr.r.length-1)) return false; const g=G.gearsOf(b).slice(); let k=GSTEP.findIndex(f=>+(tr.r[i]*f).toFixed(2)===g[i]); if(k<0) k=3; k+=dir; if(k<0||k>=GSTEP.length) return false;
+  const nv=+(tr.r[i]*GSTEP[k]).toFixed(2), prev=i>0?g[i-1]:Infinity, next=g[i+1]; if(!(nv<prev&&nv>next)) return false; g[i]=nv; b.gears=g; return true; };
+/* where the engine lands after each shift */
+G.shiftDrops=b=>{ const g=G.gearsOf(b), sh=G.shiftsOf(b); return sh.map((at,i)=>({from:i+1,to:i+2,at,drop:Math.round(at*g[i+1]/g[i])})); };
 
 /* ---- is this build allowed? ---- */
 G.problems=(b,year)=>{ const out=[], body=by(BODIES,b.body), eng=by(ENGINES,b.engine), tr=by(TRANS,b.trans), tire=by(TIRES,b.tires), fu=by(FUELS,b.fuel);
@@ -120,13 +134,14 @@ G.sim=(b,o)=>{ o=o||{}; const pf=powerFactor(b), body=pf&&by(BODIES,b.body), tr=
   const W=G.weight(b), m=W/g0, rt=tire.dia/24, cda=body.cd*body.area, fwd=body.drive==="fwd", red=pf.redline, hp=G.peakPower(b);
   const shiftRpm=Math.min(red-50,b.shift||Math.round(hp.rpm*1.06/100)*100), launch=Math.max(1000,Math.min(red-500,b.launch||3500)), stall=b.stall||2200;
   const conv=Math.max(1.15,2.2-.2*stall/1000), N=tr.r.length, dt=.004, trace=[], mark={}; const mu=tire.mu*(o.grip||1), power=o.power||1;
+  const ratios=(!tr.auto&&b.gears&&b.gears.length===N)?b.gears:tr.r, shiftAt=b.shifts||[];
   let t=0,x=0,v=0,gear=0,shifting=0,rpm=launch,spin=0, nextSample=0, blown=false;
   const take=(key,dist)=>{ if(mark[key]===undefined&&x>=dist){ mark[key]=t; mark[key+"v"]=v*.681818; } };
-  while(x<1320&&t<40){ const G1=tr.r[gear]*ax, kin=v/rt*60/(2*Math.PI)*G1; let mult=1, rp;
+  while(x<1320&&t<40){ const G1=ratios[gear]*ax, kin=v/rt*60/(2*Math.PI)*G1; let mult=1, rp;
     if(tr.auto){ rp=Math.max(kin,stall); mult=1+(conv-1)*Math.max(0,1-kin/stall); } else { rp=Math.max(kin,launch); }
     rpm=rp; let Fe=0;
     if(shifting>0){ shifting-=dt; if(shifting<=0){ gear=Math.min(gear+1,N-1); } }
-    else { if(rp<=red) Fe=torqueAt(b,rp,pf)*power*mult*G1*tr.eff/rt; if(rp>=shiftRpm&&gear<N-1){ shifting=tr.shift; } }
+    else { if(rp<=red) Fe=torqueAt(b,rp,pf)*power*mult*G1*tr.eff/rt; if(rp>=Math.min(red-50,shiftAt[gear]||shiftRpm)&&gear<N-1){ shifting=tr.shift; } }
     const D=.5*RHO*cda*v*v+CRR*W, rot=1.04+ROTA*G1*G1; let aEng=(Fe-D)/(m*rot);
     const load=body.load, aTrac=fwd?(mu*W*load-D)/(m*(1+mu*body.hl)):(mu*W*load-D)/(m*(1-mu*body.hl));
     let a=aEng; spin=0; if(Fe>0&&aEng>aTrac&&aTrac>0){ const over=Math.min(1,aEng/aTrac-1); a=aTrac*(1-.14*over); spin=over; } else if(Fe===0) a=-D/m;
@@ -164,7 +179,7 @@ G.starterBuild=(year)=>{ let best=null; for(const body of BODIES) for(const eng 
   const b={body:body.id,engine:eng.id,cam:"stock",intake:"stock",exhaust:"stock",adder:"none",fuel:"pump",trans:tr.id,stall:2200,launch:3500,axle:3.55,tires:ti.id,shift:5500};
   if(G.price(b)>2800||G.problems(b,year).length) continue; const et=G.sim(b).et; if(!best||et<best.et) best={et,b}; }
   const b=best.b; b.shift=G.bestShift(b); Object.assign(b,G.bestLaunch(b)); return b; };
-G.careerNew=(year,cash)=>{ const build=G.starterBuild(year||0), owned={}; for(const [cat,key,list] of OWN){ owned[cat]=list.filter(x=>x.price===0&&(!year||x.y<=year)).map(x=>x.id); if(!owned[cat].includes(build[key])) owned[cat].push(build[key]); }
+G.careerNew=(year,cash)=>{ const build=G.starterBuild(year||0), owned={}; build.shift=0; build.launch=3500; build.stall=2200; for(const [cat,key,list] of OWN){ owned[cat]=list.filter(x=>x.price===0&&(!year||x.y<=year)).map(x=>x.id); if(!owned[cat].includes(build[key])) owned[cat].push(build[key]); }
   return {v:1,year:year||0,cash:cash==null?SEASON.start:cash,week:1,wins:0,losses:0,earned:0,owned,build,log:[]}; };
 const catOf=cat=>OWN.find(o=>o[0]===cat);
 G.partPrice=(cat,id)=>{ const o=catOf(cat); const x=o&&by(o[2],id); return x?x.price:null; };
@@ -172,7 +187,7 @@ G.buy=(c,cat,id)=>{ const o=catOf(cat), x=o&&by(o[2],id); if(!x||c.owned[cat].in
 /* selling gets back a share of the price; a part on the car, or one that came free, cannot be sold */
 G.sellValue=(cat,id)=>Math.round(G.partPrice(cat,id)*SEASON.resale);
 G.sell=(c,cat,id)=>{ const o=catOf(cat); if(!o||!c.owned[cat].includes(id)||c.build[o[1]]===id||!G.partPrice(cat,id)) return false; c.cash+=G.sellValue(cat,id); c.owned[cat]=c.owned[cat].filter(x=>x!==id); return true; };
-G.equip=(c,cat,id)=>{ const o=catOf(cat); if(!o||!c.owned[cat].includes(id)) return false; c.build[o[1]]=id; c.build.shift=0; c.build.shift=G.bestShift(c.build); Object.assign(c.build,G.bestLaunch(c.build)); return true; };
+G.equip=(c,cat,id)=>{ const o=catOf(cat); if(!o||!c.owned[cat].includes(id)) return false; c.build[o[1]]=id; if(o[1]==='trans'){ delete c.build.gears; delete c.build.shifts; } return true; };
 G.carValue=c=>Math.round(G.price(c.build)*SEASON.resale);
 G.canEnter=c=>c.cash>=SEASON.fee&&G.problems(c.build,c.year).length===0;
 G.oddJobs=c=>{ if(c.cash>=SEASON.fee) return false; c.cash+=SEASON.jobs; return true; };

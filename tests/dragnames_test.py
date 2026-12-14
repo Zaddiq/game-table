@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     p=page("phone.html"); p.fill("#name","Ann"); p.fill("#code","drn"); p.click("#join"); p.wait_for_selector("#start")
     names=p.evaluate("(()=>{const d=Theme.defs.drag; const th={title:'Drag Racing',bodies:d.lists[0].defaults.slice(),engines:d.lists[1].defaults.slice()}; th.bodies[0]='Lotus Elan'; th.engines[Theme.defs.drag.lists[1].defaults.indexOf('302 V8, high-winder')]='Boss 302'; th.intakes=Theme.defs.drag.lists[3].defaults.slice(); th.intakes[1]='Holley 4150 four-barrel'; localStorage.setItem('gt-theme-drag',JSON.stringify(th)); return th.engines.indexOf('Boss 302')})()")
     assert names>=0
-    p.click("#start"); p.wait_for_selector("#est"); p.click("#tab-body"); p.click("#p-body-roadster"); p.click("#tab-engine"); p.click("#p-engine-v302"); p.wait_for_timeout(500)
+    p.click("#start"); p.wait_for_selector("#testpass"); p.click("#tab-body"); p.click("#p-body-roadster"); p.click("#tab-engine"); p.click("#p-engine-v302"); p.wait_for_timeout(500)
     txt=p.inner_text("#screen"); assert "Lotus Elan" in txt and "Boss 302" in txt,txt[:300]
     assert "Featherweight roadster" not in txt
     p.click("#tab-intake"); p.wait_for_selector("#p-intake-perf"); assert "Holley 4150" in p.inner_text("#p-intake-perf"),"intake renamed"

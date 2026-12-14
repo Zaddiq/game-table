@@ -34,3 +34,11 @@ console.log("physics ok");
 let seed=7; const rnd=k=>(seed=(seed*1103515245+12345)%2147483648)%k, avg=effort=>{ let tot=0; for(let i=0;i<6;i++){ const b=G.cpuBuild({year:1969,budget:6000},rnd,effort); assert.deepStrictEqual(G.problems(b,1969),[],JSON.stringify(b)); assert(G.price(b)<=6000,"price "+G.price(b)); tot+=G.sim(b).et; } return tot/6; };
 const lo=avg(0), hi=avg(60); console.log("computer builder: effort 0 ->",lo.toFixed(2),"effort 60 ->",hi.toFixed(2)); assert(hi<lo+.1,"more effort should not be slower");
 console.log("drag engine ok");
+/* gear ratios and per-gear shift points */
+{ const b={body:"roadster",engine:"v302",cam:"stock",intake:"stock",exhaust:"stock",adder:"none",fuel:"pump",trans:"m4c",stall:2200,launch:3500,axle:4.10,tires:"slick28",shift:0};
+  const et0=G.sim(b).et, d0=G.shiftDrops(b); assert.strictEqual(d0.length,3); assert(d0[0].drop<d0[0].at);
+  assert.strictEqual(G.gearCost(b),0); const c=JSON.parse(JSON.stringify(b)); assert(G.setGear(c,0,1)); assert(c.gears[0]>G.CAT.trans.find(x=>x.id==="m4c").r[0]); assert.strictEqual(G.gearCost(c),40); assert(G.price(c)===G.price(b)+40);
+  assert(G.sim(c).et!==et0,"gear change alters time"); assert(!G.setGear(c,3,1),"top gear is fixed"); const a=JSON.parse(JSON.stringify(b)); a.trans="a3"; assert(!G.setGear(a,0,1),"autos have fixed gears");
+  const s=JSON.parse(JSON.stringify(b)); assert(G.setShift(s,0,5000)); assert.strictEqual(G.shiftsOf(s)[0],5000); assert(G.shiftsOf(s)[1]===G.shiftsOf(b)[1]); assert(G.sim(s).et>et0,"an early 1-2 shift is slower"); assert(!G.setShift(s,3,5000)&&!G.setShift(s,0,500));
+  let best=Infinity; for(let r=5500;r<=7000;r+=250){ const q=JSON.parse(JSON.stringify(b)); G.setShift(q,0,r); best=Math.min(best,G.sim(q).et); } assert(best<=et0+1e-9,"some first shift point is at least as good as the default");
+  console.log("gears ok"); }
