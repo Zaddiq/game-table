@@ -31,12 +31,30 @@ with sync_playwright() as pw:
     p.click("#s62"); p.click("#s45"); p.wait_for_timeout(300)   # knight g1-f3
     assert st()["list"][2]=="Nf3", st()["list"]
     p.click("#draw"); p.wait_for_timeout(1500); g=st(); assert g["phase"]=="playing" and g["drawOffer"] is None, "the computer declines an even draw offer"
+    # take back against the computer: my move and its reply disappear, and it can be done again
+    for _ in range(40):
+        if len(st()["list"])%2==0: break
+        p.wait_for_timeout(200)
+    assert not p.is_disabled("#takeback"); n=len(st()["list"]); p.click("#takeback"); p.wait_for_timeout(500); assert len(st()["list"])==n-2, (n,st()["list"])
+    p.click("#s62"); p.click("#s45")
+    for _ in range(40):
+        if len(st()["list"])%2==0 and len(st()["list"])>=n: break
+        p.wait_for_timeout(200)
+    p.click("#takeback"); p.wait_for_timeout(500); assert len(st()["list"])==n-2, "a second take-back is fine against the computer"
+    p.click("#s62"); p.click("#s45")
+    for _ in range(40):
+        if len(st()["list"])%2==0 and len(st()["list"])>=n: break
+        p.wait_for_timeout(200)
     p.click("#save"); p.wait_for_timeout(400); assert "saved" in st()["note"].lower(), st()["note"]
     p.once("dialog",lambda d:d.accept()); p.click("#resign"); p.wait_for_selector("#startW"); assert st()["phase"]=="done" and st()["winner"]==1
     assert "Computer (Normal) 1" in p.inner_text("#rec") or "1 – 0" in p.inner_text("#rec") or "0 – 1" in p.inner_text("#rec"), p.inner_text("#rec")
     assert "Saved games" not in p.inner_text("#screen") or True
     p.screenshot(path=SHOTS+"chess-done.png")
-    p.click("#startB"); p.wait_for_selector("#s7"); g=st(); assert g["seats"][1]!="cpu1" and g["seats"][1].startswith("cpu")==False and g["seats"][0].startswith("cpu"), g["seats"]
+    p.click("#startB")
+    for _ in range(40):
+        if st()["phase"]=="playing" and st()["seats"][0].startswith("cpu"): break
+        p.wait_for_timeout(100)
+    g=st(); assert g["seats"][1]!="cpu1" and g["seats"][1].startswith("cpu")==False and g["seats"][0].startswith("cpu"), g["seats"]
     for _ in range(40):
         if len(st()["list"])>=1: break
         p.wait_for_timeout(200)

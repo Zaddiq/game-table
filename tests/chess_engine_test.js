@@ -62,4 +62,25 @@ assert(G.save(third)&&T.view({game:G.newGame()},ppl).saves.length===2,"saving th
 const gone=G.newGame(); const idv=T.view({game:gone},ppl).saves; assert(idv.length===2); assert(!T.command({game:gone},"zzz",{a:"delsave",id:idv[0].id,n:gone.n},ppl),"strangers cannot delete");
 assert(T.command({game:gone},"a",{a:"delsave",id:idv[0].id,n:gone.n},ppl)); assert.strictEqual(T.view({game:G.newGame()},ppl).saves.length,1,"delete removes exactly one save");
 console.log("record, colours and saves ok");
+/* take-backs */
+{ const P2=[{id:"e",name:"Eve"},{id:"f",name:"Fay"}], T=G.table;
+  const mkg=(kind,people,o)=>{ const g=G.newGame(); g.opts.kind=kind; G.start(g,people,rnd,o||{who:people[0].id,col:0}); return g; };
+  const mv=(g,list)=>{ for(const [a,b] of list) assert(G.move(g,fromTurn(g),sqi(a),sqi(b)),a+b); }; const fromTurn=g=>G.state(g).turn;
+  /* standard game between two people: none */
+  let g=mkg("standard",P2); mv(g,[["e2","e4"]]); assert(!G.takeBack(g,0)&&!G.canTakeBack(g,0),"no take-backs in a standard game");
+  /* friendly: ask, the other agrees, once each */
+  g=mkg("friendly",P2); mv(g,[["e2","e4"],["d7","d5"],["e4","d5"]]); assert.strictEqual(g.lost[1].length,1); const fenBefore=g.hist[g.hist.length-2];
+  assert(G.canTakeBack(g,0)); assert(G.takeBack(g,0)); assert.strictEqual(g.tbOffer,0,"it is only a request so far"); assert.strictEqual(g.list.length,3);
+  assert(!G.answerTakeBack(g,0,true),"you cannot agree to your own request"); assert(G.answerTakeBack(g,1,false)); assert.strictEqual(g.list.length,3,"declined, nothing changes"); assert(G.canTakeBack(g,0),"a refusal does not use it up");
+  assert(G.takeBack(g,0)); assert(G.answerTakeBack(g,1,true)); assert.strictEqual(g.list.length,2,"it was Black's turn: only White's last move is undone"); assert.strictEqual(g.lost[1].length,0,"the captured pawn is back"); assert.strictEqual(g.fen,fenBefore); assert.deepStrictEqual(g.last,[sqi("d7"),sqi("d5")]);
+  assert(!G.canTakeBack(g,0),"White used theirs"); mv(g,[["g1","f3"]]); assert(G.canTakeBack(g,1)); assert(G.takeBack(g,1)); assert(G.answerTakeBack(g,0,true)); assert.strictEqual(g.list.length,1,"Black on move: undoes Black's last move and the reply");
+  mv(g,[["d7","d6"],["f1","c4"]]); assert(!G.canTakeBack(g,1),"each person has one");
+  /* a request lapses when a move is played */
+  g=mkg("friendly",P2); mv(g,[["e2","e4"]]); G.takeBack(g,0); mv(g,[["e7","e5"]]); assert.strictEqual(g.tbOffer,null);
+  /* against the computer: as many as you like, at once, even in a standard game */
+  g=G.newGame(); g.opts.kind="standard"; G.start(g,[{id:"x",name:"Xan"}],rnd,{who:"x",col:0}); for(let i=0;i<3;i++){ mv(g,[["e2","e4"]]); G.think(g,rnd); assert.strictEqual(g.list.length,2); assert(G.canTakeBack(g,0)); assert(T.command({game:g},"x",{a:"takeback",n:g.n},[{id:"x",name:"Xan"}])); assert.strictEqual(g.list.length,0,"my move and the reply are gone"); assert.strictEqual(g.fen,G.START); }
+  mv(g,[["e2","e4"]]); assert(G.takeBack(g,0)); assert.strictEqual(g.list.length,0,"computer has not replied yet: only my move"); assert(!G.canTakeBack(g,0),"nothing left to take back");
+  /* a loaded save can still be taken back */
+  g=G.newGame(); G.start(g,[{id:"x",name:"Xan"}],rnd,{who:"x",col:0}); mv(g,[["e2","e4"]]); G.think(g,rnd); G.save(g); const g3=G.newGame(); const sv=T.view({game:g3},[{id:"x",name:"Xan"}]).saves; assert(sv.length>=1); assert(G.load(g3,sv[0].id,[{id:"x",name:"Xan"}])); assert(G.canTakeBack(g3,0)); G.takeBack(g3,0); assert.strictEqual(g3.list.length,0);
+  console.log("take-backs ok"); }
 console.log("chess engine ok");
