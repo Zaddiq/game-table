@@ -24,3 +24,6 @@
 .dfin{position:absolute;right:6px;top:1px;font-size:.78rem;font-weight:700;color:#ffe066;text-shadow:0 0 3px #000;opacity:0;background:rgba(0,0,0,.45);padding:0 4px;border-radius:4px}
 .dmk{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.4);font-size:.65rem;color:#fff;padding-left:2px;z-index:1;pointer-events:none}
 .big .dlane{height:64px}.big .dcar{top:20px;width:70px;height:24px}.big .dwho{font-size:.95rem}.big .dfin{font-size:1.2rem}.big .dtree .lt{width:34px;height:34px}
+.dp2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}
+.dpi{display:flex;flex-direction:column;gap:2px;min-width:0}.dpi .dim{font-size:.78rem}.dpb{display:flex;flex-direction:column;gap:4px;flex:none}.dpb button{min-height:34px;padding:4px 10px;font-size:.85rem}
+#cashbar{margin:6px 0}
