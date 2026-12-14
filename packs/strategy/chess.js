@@ -69,15 +69,29 @@ const san=(st,m)=>{ const p=st.b[m.from], t=p.toUpperCase(); if(m.flag==="c") re
   let s=t==="P"?(cap?"abcdefgh"[fileOf(m.from)]:""):t; if(t!=="P"){ const same=legal(st).filter(x=>x!==m&&x.to===m.to&&st.b[x.from]===p&&x.from!==m.from); if(same.length){ s+=same.some(x=>fileOf(x.from)===fileOf(m.from))?(same.some(x=>rankOf(x.from)===rankOf(m.from))?name(m.from):String(8-rankOf(m.from))):"abcdefgh"[fileOf(m.from)]; } }
   s+=(cap?"x":"")+name(m.to)+(m.promo?"="+m.promo.toUpperCase():""); const u=make(st,m); const chk=inCheck(st,st.turn), any=legal(st).length; unmake(st,u); return s+(chk?(any?"+":"#"):""); };
 G.san=san;
-G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:"2"},seats:[null,null],names:["",""],fen:START,keys:[],list:[],last:null,winner:null,result:null,note:"",drawOffer:null,lost:[[],[]],check:false});
+/* what is kept on the host device between games: the head-to-head record and saved games (the browser's own storage; nothing leaves the device) */
+const mem={}; const store={ get:k=>{ try{ const t=root.localStorage&&root.localStorage.getItem(k); return t?JSON.parse(t):(mem[k]||null); }catch(e){ return mem[k]||null; } },
+  set:(k,v)=>{ mem[k]=v; try{ if(root.localStorage) root.localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+const RECKEY="gt-chess-rec", SAVEKEY="gt-chess-saves", LV={"1":"Easy","2":"Normal","3":"Strong"};
+const recName=(g,s)=>isCpu(g.seats[s])?"Computer ("+LV[g.opts.level||"2"]+")":g.names[s];
+const recKey=g=>[recName(g,0),recName(g,1)].sort().join(" | ");
+function recView(g){ const r=(store.get(RECKEY)||{})[recKey(g)]||{w:{},d:0}; return {names:[recName(g,0),recName(g,1)],w:[r.w[recName(g,0)]||0,r.w[recName(g,1)]||0],d:r.d||0}; }
+function recAdd(g,winner){ const all=store.get(RECKEY)||{}, k=recKey(g), r=all[k]||(all[k]={w:{},d:0}); if(winner===null) r.d=(r.d||0)+1; else r.w[recName(g,winner)]=(r.w[recName(g,winner)]||0)+1; store.set(RECKEY,all); }
+G.newGame=()=>({v:1,n:0,picker:null,rec:null,phase:"waiting",opts:{level:"2"},seats:[null,null],names:["",""],fen:START,keys:[],list:[],last:null,winner:null,result:null,note:"",drawOffer:null,lost:[[],[]],check:false});
 const stOf=g=>fromFen(g.fen);
 G.state=stOf;
-G.start=(g,people)=>{
-  if(g.phase==="playing"||!people.length) return false; const a=people[0], b=people[1]||{id:"cpu1",name:"Computer"};
-  let two=[a,b]; if(g.phase==="done"&&g.seats[0]===a.id) two=[b,a]; /* a rematch swaps colours */
+G.start=(g,people,rnd,o)=>{
+  if(g.phase==="playing"||!people.length) return false; o=o||{}; const a=people[0], b=people[1]||{id:"cpu1",name:"Computer"}; let two;
+  if(o.who&&(o.who===a.id||o.who===b.id)&&(o.col===0||o.col===1)){ const me=o.who===a.id?a:b, other=me===a?b:a; two=o.col===0?[me,other]:[other,me]; } /* the player asked for a colour */
+  else if(g.phase==="done") two=g.seats[0]===a.id?[b,a]:[a,b]; /* otherwise a rematch swaps colours */
+  else two=rnd&&rnd(2)?[b,a]:[a,b]; /* the first game is a coin toss */
   g.seats=two.map(x=>x.id); g.names=two.map(x=>x.name);
-  Object.assign(g,{phase:"playing",fen:START,keys:[posKey(fromFen(START))],list:[],last:null,winner:null,result:null,note:"",drawOffer:null,lost:[[],[]],check:false,n:g.n+1}); return true; };
-function finish(g,w,res){ g.phase="done"; g.winner=w; g.result=res; g.note=res; g.drawOffer=null; g.n++; return true; }
+  Object.assign(g,{phase:"playing",fen:START,keys:[posKey(fromFen(START))],list:[],last:null,winner:null,result:null,note:"",drawOffer:null,picker:null,lost:[[],[]],check:false,n:g.n+1}); g.rec=recView(g); return true; };
+function finish(g,w,res){ g.phase="done"; g.winner=w; g.result=res; g.note=res; g.drawOffer=null; g.n++;
+  recAdd(g,w); g.rec=recView(g); const humans=g.seats.filter(x=>!isCpu(x));
+  g.picker=humans.length===1?humans[0]:(w!==null?g.seats[1-w]:null); /* the player who lost chooses colours next; against the computer the person does; a drawn game between two people swaps */
+  const hn=g.names.join("|"); store.set(SAVEKEY,(store.get(SAVEKEY)||[]).filter(x=>x.names.join("|")!==hn));
+  return true; }
 function afterMove(g,st){
   g.fen=toFen(st); g.keys.push(posKey(st)); if(g.keys.length>400) g.keys.shift(); const side=st.turn, moves=legal(st); g.check=inCheck(st,side);
   const mover=1-side; if(!moves.length){ if(g.check) return finish(g,mover,"Checkmate. "+g.names[mover]+" ("+SIDES[mover]+") wins!"); return finish(g,null,"Stalemate: a draw."); }
@@ -92,6 +106,14 @@ G.needsPromo=(g,from,to)=>{ const st=stOf(g); return legal(st).some(m=>m.from===
 G.resign=(g,s)=>g.phase==="playing"&&finish(g,1-s,g.names[s]+" resigned. "+g.names[1-s]+" wins!");
 G.offerDraw=(g,s)=>{ if(g.phase!=="playing"||g.drawOffer!==null) return false; g.drawOffer=s; g.note=g.names[s]+" offers a draw."; g.n++; return true; };
 G.answerDraw=(g,s,yes)=>{ if(g.phase!=="playing"||g.drawOffer===null||g.drawOffer===s) return false; if(yes) return finish(g,null,"Draw agreed."); g.drawOffer=null; g.note=g.names[s]+" declined the draw."; g.n++; return true; };
+G.save=(g)=>{ if(g.phase!=="playing") return false; const hn=g.names.join("|"), list=(store.get(SAVEKEY)||[]).filter(x=>x.names.join("|")!==hn);
+  list.unshift({id:Date.now().toString(36),at:Date.now(),names:g.names.slice(),cpu:g.seats.map(isCpu),fen:g.fen,keys:g.keys.slice(),list:g.list.slice(),lost:g.lost.map(x=>x.slice()),last:g.last,check:g.check,level:g.opts.level});
+  store.set(SAVEKEY,list.slice(0,10)); g.note="Game saved. Pick it up again from the start screen."; g.n++; return true; };
+const mySaves=people=>(store.get(SAVEKEY)||[]).filter(x=>{ const humans=x.names.filter((n,i)=>!x.cpu[i]); return humans.length&&humans.every(n=>people.some(p=>p.name===n)); });
+G.load=(g,id,people)=>{ if(g.phase==="playing") return false; const sv=mySaves(people).find(x=>x.id===id); if(!sv) return false; const seats=[null,null];
+  for(let i=0;i<2;i++){ if(sv.cpu[i]) seats[i]="cpu"+i; else { const p=people.find(p=>p.name===sv.names[i]&&!seats.includes(p.id)); if(!p) return false; seats[i]=p.id; } }
+  g.opts.level=sv.level||g.opts.level;
+  Object.assign(g,{phase:"playing",seats,names:sv.names.slice(),fen:sv.fen,keys:sv.keys.slice(),list:sv.list.slice(),lost:sv.lost.map(x=>x.slice()),last:sv.last,check:sv.check,winner:null,result:null,note:"Continuing a saved game.",drawOffer:null,picker:null,n:g.n+1}); g.rec=recView(g); return true; };
 G.takeOver=(g,s)=>{ if(isCpu(g.seats[s])||g.phase!=="playing") return false; g.seats[s]="cpu"+s; g.names[s]+=" (computer)"; g.n++; return true; };
 
 /* ---- the computer: alpha-beta search over material and piece-square tables ---- */
@@ -131,16 +153,17 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const cmd=o=>"data-cmd='"+JSON.stringify(o)+"'";
 const FILLED={p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"}, PNAME={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
 const glyph=p=>FILLED[p.toLowerCase()]+"︎";
-const seats2=p=>p.slice(0,2);
+const seats2=p=>p.slice(0,2), rnd=k=>root.Cards.randInt(k);
 const T={};
 T.command=(t,id,c,people)=>{ const g=t.game; if(!seats2(people).some(p=>p.id===id)) return false;
-  if(c.a==="start") return c.n===g.n&&G.start(g,seats2(people));
-  const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false;
+  if(c.a==="start"){ if(c.n!==g.n) return false; if(g.phase==="done"&&g.picker&&g.picker!==id) return false; return G.start(g,seats2(people),rnd,(c.col===0||c.col===1)?{who:id,col:c.col}:{}); }
+  if(c.a==="load") return c.n===g.n&&G.load(g,c.id,seats2(people));
+  const s=g.seats.indexOf(id); if(s<0||c.n!==g.n) return false; if(c.a==="save") return G.save(g);
   if(c.a==="move") return G.move(g,s,c.from,c.to,c.p); if(c.a==="resign") return G.resign(g,s); if(c.a==="offerdraw") return G.offerDraw(g,s);
   if(c.a==="yes") return G.answerDraw(g,s,true); if(c.a==="no") return G.answerDraw(g,s,false); return false; };
-T.main={label:t=>t.game.phase==="done"?"Play again":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats2(people)),auto:()=>false};
+T.main={label:t=>t.game.phase==="done"?"Play again (swap colours)":"Start the game",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats2(people),rnd),auto:()=>false};
 T.skip={label:"Let the computer take this seat",confirm:"Hand this player's pieces to the computer?",can:t=>t.game.phase==="playing"&&!isCpu(t.game.seats[stOf(t.game).turn]),run:t=>G.takeOver(t.game,stOf(t.game).turn)};
-T.view=(t,people)=>{ const g=t.game; return {game:"chess",n:g.n,phase:g.phase,fen:g.fen,last:g.last,check:g.check,list:g.list.slice(-40),total:g.list.length,lost:g.lost,names:g.names,ids:g.seats,winner:g.winner,result:g.result,note:g.note,drawOffer:g.drawOffer,
+T.view=(t,people)=>{ const g=t.game; return {game:"chess",n:g.n,phase:g.phase,fen:g.fen,last:g.last,check:g.check,list:g.list.slice(-40),total:g.list.length,lost:g.lost,names:g.names,ids:g.seats,winner:g.winner,result:g.result,note:g.note,drawOffer:g.drawOffer,rec:g.rec,picker:g.picker,saves:g.phase==="playing"?[]:mySaves(seats2(people)).slice(0,5).map(x=>({id:x.id,label:x.names[0]+" vs "+x.names[1]+" · move "+x.list.length+" · "+new Date(x.at).toLocaleDateString()})),
   turn:fromFen(g.fen).turn,turnId:g.phase==="playing"?g.seats[fromFen(g.fen).turn]:null,seatsHere:seats2(people).map(p=>({id:p.id,name:p.name}))}; };
 const VALS={p:1,n:3,b:3,r:5,q:9}, ORDER="qrbnp";
 function boardHtml(v,o){ o=o||{}; const st=fromFen(v.fen), flip=!!o.flip; let h='<div class="chb'+(flip?" flip":"")+'" id="board">';
@@ -152,6 +175,9 @@ function boardHtml(v,o){ o=o||{}; const st=fromFen(v.fen), flip=!!o.flip; let h=
     const lab=(p?SIDES[colorOf(p)]+" "+PNAME[p.toLowerCase()]+" ":"empty ")+name(i);
     h+='<button class="'+cls+'" id="s'+i+'" '+(attr||"disabled")+' aria-label="'+lab+'">'+(p?'<span class="pc '+(isW(p)?"pw":"pb")+'">'+glyph(p)+'</span>':"")+(tg&&!p?'<span class="dot"></span>':"")+(f===(flip?7:0)?'<b class="rk">'+(8-r)+'</b>':"")+(r===(flip?0:7)?'<b class="fl">'+"abcdefgh"[f]+'</b>':"")+'</button>'; }
   return h+'</div>'; }
+const recHtml=v=>{ const r=v.rec; if(!r||r.w[0]+r.w[1]+r.d===0) return ""; const lead=r.w[0]===r.w[1]?"all square":(r.w[0]>r.w[1]?r.names[0]:r.names[1])+" leads";
+  return '<p class="dim" id="rec">All games between you: '+esc(r.names[0])+" "+r.w[0]+" – "+r.w[1]+" "+esc(r.names[1])+(r.d?", "+r.d+" draw"+(r.d>1?"s":""):"")+". "+esc(lead.charAt(0).toUpperCase()+lead.slice(1))+".</p>"; };
+const savesHtml=v=>v.saves&&v.saves.length?'<h2 class="tight">Saved games</h2>'+v.saves.map(x=>'<button class="plain wide" '+cmd({a:"load",id:x.id,n:v.n})+'>Continue: '+esc(x.label)+'</button>').join(""):"";
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
 function lostHtml(v){ return '<p class="dim cap" id="score">'+[0,1].map(s=>{ const l=v.lost[s].slice().sort((a,b)=>ORDER.indexOf(a.toLowerCase())-ORDER.indexOf(b.toLowerCase())); return esc(v.names[s])+" ("+SIDES[s]+") lost: "+(l.length?l.map(glyph).join(" "):"none"); }).join(" — ")+'</p>'; }
 const movesHtml=v=>{ const l=v.list, base=v.total-l.length; let t=""; for(let i=0;i<l.length;i++){ const n=base+i; t+=(n%2===0?(Math.floor(n/2)+1)+". ":"")+l[i]+" "; } return '<p class="dim moves" id="moves">'+(t?esc(t.trim()):"No moves yet.")+'</p>'; };
@@ -163,22 +189,24 @@ const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">
   '<li>Check: your king is attacked and you must get out of it. Checkmate (no way out) wins. No legal move and not in check is a draw (stalemate).</li>'+
   '<li>Also drawn: the same position three times, 50 moves with no pawn move or capture, or too few pieces to mate.</li></ul></details>';
 T.tableHtml=v=>v.phase==="waiting"?'<p>Chess for two, or one against the computer. Choose its strength in the options.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
-  :'<div class="big">'+boardHtml(v,{})+lostHtml(v)+movesHtml(v)+'<p id="fight">'+esc(v.note)+'</p>'+KEY+'</div>';
+  :'<div class="big">'+boardHtml(v,{})+lostHtml(v)+recHtml(v)+movesHtml(v)+'<p id="fight">'+esc(v.note)+'</p>'+KEY+'</div>';
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?v.result:esc(v.names[v.turn])+" ("+SIDES[v.turn]+") to move"+(v.check?" — check!":".");
 T.phoneHtml=(v,id,ui)=>{
   const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.ids.indexOf(id):-1;
-  if(v.phase==="waiting") return head("Chess")+'<p class="dim">Checkmate the other king.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game</button>':'<p>The table is full.</p>')+KEY;
+  if(v.phase==="waiting") return head("Chess")+'<p class="dim">Checkmate the other king.</p>'+(here?(v.seatsHere.length===1?'<p class="dim">Play as:</p><div class="row four three"><button id="startW" '+cmd({a:"start",col:0,n:v.n})+'>White</button><button id="startB" '+cmd({a:"start",col:1,n:v.n})+'>Black</button><button id="start" class="plain" '+cmd({a:"start",n:v.n})+'>Either</button></div>':'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the game (colours drawn by lot)</button>')+savesHtml(v):'<p>The table is full.</p>')+KEY;
   if(me<0) return head("Watching")+boardHtml(v,{})+lostHtml(v)+movesHtml(v)+KEY;
   if(ui.nc!==v.n){ ui.nc=v.n; ui.sel=null; ui.pro=null; }
-  if(v.phase==="done") return head(v.winner===me?"You win!":v.winner===null?"Draw":"You lose")+boardHtml(v,{flip:me===1})+lostHtml(v)+'<p id="news">'+esc(v.result)+'</p>'+movesHtml(v)+'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again</button>'+KEY;
+  if(v.phase==="done") return head(v.winner===me?"You win!":v.winner===null?"Draw":"You lose")+boardHtml(v,{flip:me===1})+lostHtml(v)+'<p id="news">'+esc(v.result)+'</p>'+recHtml(v)+movesHtml(v)+
+    (v.picker===null?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Play again (swap colours)</button>':v.picker===id?'<p>'+(v.ids.filter(x=>x&&!x.startsWith("cpu")).length===1?"Choose your colour:":"You lost last, so you choose colours:")+'</p><div class="row four three"><button id="startW" '+cmd({a:"start",col:0,n:v.n})+'>White</button><button id="startB" '+cmd({a:"start",col:1,n:v.n})+'>Black</button><button id="start" class="plain" '+cmd({a:"start",n:v.n})+'>Swap</button></div>':'<p class="dim">'+esc(v.names[v.ids.indexOf(v.picker)])+' lost last and chooses colours.</p>')+savesHtml(v)+KEY;
   const mine=v.turn===me, st=fromFen(v.fen); let targets={}, sel=null;
   if(mine&&ui.sel!=null&&st.b[ui.sel]&&colorOf(st.b[ui.sel])===me){ sel=ui.sel; for(const m of legal(st)) if(m.from===sel) targets[m.to]={promo:!!m.promo}; } else ui.sel=null;
   const offerAgainstMe=v.drawOffer!==null&&v.drawOffer!==me;
   if(mine&&ui.pro&&sel===ui.pro.from){ const to=ui.pro.to; return head("Promote to…")+boardHtml(v,{flip:me===1,me,sel,targets:{[to]:{}}})+'<div class="row four">'+["q","r","b","n"].map(x=>'<button class="pick" '+cmd({a:"move",from:sel,to,p:x,n:v.n})+' aria-label="'+PNAME[x]+'"><span class="pc '+(me?"pb":"pw")+'">'+glyph(x)+'</span></button>').join("")+'</div><button class="plain" data-cancel="1">Cancel</button>'+KEY; }
   const title=offerAgainstMe?esc(v.names[v.drawOffer])+" offers a draw":mine?(v.check?"Check! Your move":sel==null?"Your move":"Tap a dot to move"):esc(v.names[v.turn])+" is thinking…";
-  let h=head(title)+boardHtml(v,{tap:mine,sel,me,flip:me===1,targets})+lostHtml(v)+'<p id="fight" class="dim">'+esc(v.note)+'</p>'+movesHtml(v);
+  let h=head(title)+boardHtml(v,{tap:mine,sel,me,flip:me===1,targets})+lostHtml(v)+'<p id="fight" class="dim">'+esc(v.note)+'</p>'+recHtml(v)+movesHtml(v);
   if(offerAgainstMe) h+='<div class="row two"><button id="yes" '+cmd({a:"yes",n:v.n})+'>Accept draw</button><button id="no" class="plain" '+cmd({a:"no",n:v.n})+'>Decline</button></div>';
   else h+='<div class="row two"><button id="draw" class="plain" '+(v.drawOffer===me?"disabled":cmd({a:"offerdraw",n:v.n}))+'>'+(v.drawOffer===me?"Draw offered":"Offer a draw")+'</button><button id="resign" class="plain" data-confirm="Resign this game?" '+cmd({a:"resign",n:v.n})+'>Resign</button></div>';
+  h+='<button id="save" class="plain wide" '+cmd({a:"save",n:v.n})+'>Save to continue later</button>';
   return h+KEY; };
 T.tap=(d,ui)=>{ if(d.cancel){ ui.sel=null; ui.pro=null; return; } const i=+d.sq; if(d.pro){ ui.pro={from:+d.from,to:i}; return; } ui.pro=null; ui.sel=ui.sel===i?null:i; };
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>700; T.bot=t=>G.think(t.game,k=>root.Cards.randInt(k));

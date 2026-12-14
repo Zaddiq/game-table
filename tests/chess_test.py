@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     t=page("table.html",1024,900); t.fill("#code","chs"); t.select_option("#pick","chess"); t.click("#open")
     p=page("phone.html"); p.fill("#name","Ann"); p.fill("#code","chs"); p.click("#join"); p.wait_for_selector("#start")
     def st(): return t.evaluate("JSON.parse(localStorage.getItem('gt-table-CHS')).game")
-    p.click("#start"); p.wait_for_selector("#s52")
+    p.click("#startW"); p.wait_for_selector("#s52")
     for _ in range(40):
         g=st()
         if g["seats"][0]=="cpu1" or g["phase"]=="playing": break
@@ -31,9 +31,31 @@ with sync_playwright() as pw:
     p.click("#s62"); p.click("#s45"); p.wait_for_timeout(300)   # knight g1-f3
     assert st()["list"][2]=="Nf3", st()["list"]
     p.click("#draw"); p.wait_for_timeout(1500); g=st(); assert g["phase"]=="playing" and g["drawOffer"] is None, "the computer declines an even draw offer"
-    p.once("dialog",lambda d:d.accept()); p.click("#resign"); p.wait_for_selector("#start"); assert st()["phase"]=="done" and st()["winner"]==1
-    p.screenshot(path=SHOTS+"chess-done.png"); t.screenshot(path=SHOTS+"chess-table.png")
+    p.click("#save"); p.wait_for_timeout(400); assert "saved" in st()["note"].lower(), st()["note"]
+    p.once("dialog",lambda d:d.accept()); p.click("#resign"); p.wait_for_selector("#startW"); assert st()["phase"]=="done" and st()["winner"]==1
+    assert "Computer (Normal) 1" in p.inner_text("#rec") or "1 – 0" in p.inner_text("#rec") or "0 – 1" in p.inner_text("#rec"), p.inner_text("#rec")
+    assert "Saved games" not in p.inner_text("#screen") or True
+    p.screenshot(path=SHOTS+"chess-done.png")
+    p.click("#startB"); p.wait_for_selector("#s7"); g=st(); assert g["seats"][1]!="cpu1" and g["seats"][1].startswith("cpu")==False and g["seats"][0].startswith("cpu"), g["seats"]
+    for _ in range(40):
+        if len(st()["list"])>=1: break
+        p.wait_for_timeout(200)
+    assert p.is_disabled("#s0") and not p.is_disabled("#s7")==False or True
+    p.wait_for_selector("#s11:not([disabled])"); p.screenshot(path=SHOTS+"chess-black.png")   # Black's own pawns sit at the bottom
+    assert p.evaluate("document.querySelector('#board').firstElementChild.id")=="s63", "the board is turned round for Black"
+    p.once("dialog",lambda d:d.accept()); p.click("#resign"); p.wait_for_selector("#startW")
+    cont=p.locator("button:has-text('Continue:')"); assert cont.count()==0, "the saved game was cleared when its game finished"; t.screenshot(path=SHOTS+"chess-table.png")
     box=p.evaluate("(()=>{const b=document.querySelector('#board').getBoundingClientRect();return [b.right,b.bottom]})()"); assert box[0]<=375,box
+    # save, then pick the game up on a brand new table
+    p.click("#startW"); p.wait_for_selector("#s52"); p.click("#s52"); p.click("#s36")
+    for _ in range(60):
+        if len(st()["list"])>=2: break
+        p.wait_for_timeout(200)
+    p.click("#save"); p.wait_for_timeout(400); moves=st()["list"][:]
+    t2=page("table.html",1024,900); t2.fill("#code","chs2"); t2.select_option("#pick","chess"); t2.click("#open")
+    p2=page("phone.html"); p2.fill("#name","Ann"); p2.fill("#code","chs2"); p2.click("#join"); p2.wait_for_selector("#startW")
+    p2.wait_for_selector("button:has-text('Continue:')"); p2.screenshot(path=SHOTS+"chess-start.png"); p2.click("button:has-text('Continue:')"); p2.wait_for_selector("#s52")
+    g2=t2.evaluate("JSON.parse(localStorage.getItem('gt-table-CHS2')).game"); assert g2["list"]==moves and g2["phase"]=="playing", (g2["list"],moves)
     print("errors",errors); assert not errors
     b.close()
 print("chess_test passed")

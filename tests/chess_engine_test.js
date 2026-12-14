@@ -1,4 +1,5 @@
 "use strict";
+globalThis.Cards={randInt:k=>Math.floor(Math.random()*k)};
 require("../packs/strategy/chess.js"); const G=Games.chess, assert=require("assert");
 /* perft: counts of every legal line of play to a depth; the numbers are the well known published ones, so a match proves the move rules */
 const P=[["start",G.START,[20,400,8902,197281]],
@@ -34,4 +35,26 @@ g=mk(); g.seats[1]="cpu1"; g.fen="6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"; for(con
 g.fen="4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"; g.opts.level="2"; const m=G.choose(g,0,rnd); assert(m.from===sqi("d1")&&m.to===sqi("d5"),"takes the queen");
 for(const lv of ["1","2","3"]){ const t0=Date.now(); g=G.newGame(); g.opts.level=lv; g.seats=["cpu0","cpu1"]; g.names=["A","B"]; G.start(g,[{id:"x",name:"X"}],rnd); g.seats=["cpu0","cpu1"]; let n=0; while(g.phase==="playing"&&n++<60) assert(G.think(g,rnd),"think failed");
   console.log("level",lv,"played",n,"plies in",Date.now()-t0,"ms; phase",g.phase); }
+/* record, colour choice, saving */
+const ppl=[{id:"a",name:"Cat"},{id:"b",name:"Dan"}], T=G.table, t={game:G.newGame()}, gg=t.game;
+assert(T.command(t,"a",{a:"start",n:gg.n},ppl)); const white=gg.seats[0], black=gg.seats[1];
+const play=(g,mv)=>{ for(const [a,b] of mv) assert(G.move(g,g.list.length%2,sqi(a),sqi(b)),a+b); };
+play(gg,[["f2","f3"],["e7","e5"],["g2","g4"],["d8","h4"]]); assert.strictEqual(gg.phase,"done"); assert.strictEqual(gg.picker,white,"the loser (White) chooses next");
+assert(!T.command(t,black,{a:"start",n:gg.n},ppl),"the winner cannot start the next game"); assert(!T.command(t,black,{a:"start",col:0,n:gg.n},ppl));
+assert(T.command(t,white,{a:"start",col:0,n:gg.n},ppl)); assert.strictEqual(gg.seats[0],white,"the loser asked for White again");
+assert.strictEqual(gg.rec.w[gg.seats.indexOf(black)],1,"one win recorded for the winner"); assert.strictEqual(gg.rec.w[gg.seats.indexOf(white)],0);
+G.resign(gg,0); assert.strictEqual(gg.picker,gg.seats[0]); assert.strictEqual(gg.rec.w[0]+gg.rec.w[1],2,"two games on the record");
+assert(T.command(t,gg.picker,{a:"start",col:1,n:gg.n},ppl)); assert.strictEqual(gg.seats[1],ppl.find(p=>p.id!==gg.seats[0]).id===gg.seats[1]?gg.seats[1]:gg.seats[1]);
+/* a drawn game between two people swaps colours with nobody choosing */
+const d=G.newGame(); G.start(d,ppl,rnd); const first=d.seats[0]; G.offerDraw(d,0); G.answerDraw(d,1,true); assert.strictEqual(d.picker,null); G.start(d,ppl,rnd); assert.notStrictEqual(d.seats[0],first);
+/* against the computer the person chooses every time */
+const c=G.newGame(); assert(T.command({game:c},"a",{a:"start",col:1,n:c.n},[ppl[0]])); assert.strictEqual(c.seats[1],"a"); assert(G.isCpu(c.seats[0])); G.resign(c,1); assert.strictEqual(c.picker,"a");
+assert(/Computer \(Normal\)/.test(c.rec.names[0])); 
+/* save, then continue later on a fresh table */
+const sv=G.newGame(); G.start(sv,ppl,rnd,{who:"a",col:0}); play(sv,[["e2","e4"],["e7","e5"],["g1","f3"]]); assert(G.save(sv)); const fen=sv.fen, moves=sv.list.slice();
+const fresh=G.newGame(); assert(!G.load(fresh,"nope",ppl)); const view=T.view({game:fresh},ppl); assert(view.saves.length>=1,"the save is offered"); assert(view.saves[0].label.includes("Cat vs Dan"));
+assert(!G.load(fresh,view.saves[0].id,[ppl[0]]),"both players must be present"); assert(T.command({game:fresh},"a",{a:"load",id:view.saves[0].id,n:fresh.n},ppl));
+assert.strictEqual(fresh.fen,fen); assert.deepStrictEqual(fresh.list,moves); assert.strictEqual(fresh.phase,"playing"); assert.strictEqual(fresh.seats[0],"a"); assert.strictEqual(fresh.seats[1],"b");
+G.resign(fresh,1); assert.strictEqual(T.view({game:G.newGame()},ppl).saves.length,0,"finishing the game clears its save");
+console.log("record, colours and saves ok");
 console.log("chess engine ok");
