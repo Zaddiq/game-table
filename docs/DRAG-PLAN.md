@@ -9,7 +9,7 @@ Decisions
 
 Steps (resume at the first unticked one)
 - [x] 1. Parts catalogue + simulation + computer builder. Test: `node tests/drag_engine_test.js`
-- [ ] 2. Garage screen on the phone (pick parts, see weight/power/price and a quick estimate), Racing pack registered in `packs.js`. Test: `python3 tests/drag_test.py`
+- [x] 2. Garage screen on the phone (pick parts, see weight/power/price and a quick estimate), Racing pack registered in `packs.js`. Test: `python3 tests/drag_test.py`
 - [ ] 3. The race: Christmas-tree lights, animated two-lane strip on the table and phone, time slip (60 ft, 330 ft, 1/8, 1/4, mph). Best of 1 or 3 passes.
 - [ ] 4. Computer opponent (builds within the budget, three strengths) and 2 to 4 players with a bracket.
 - [ ] 5. Private names for bodies, engines, trains (Module editor `theme.html`), README entry.

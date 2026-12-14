@@ -1,0 +1,12 @@
+/* Racing games: garage and time slip */
+.dtabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.dt{flex:1 1 auto;min-height:36px;padding:4px 8px;font-size:.85rem}
+.dparts{display:flex;flex-direction:column;gap:6px}
+.dp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px}
+.dp .dim{font-size:.78rem}
+.dp:disabled{opacity:.45}
+.dax{display:flex;flex-wrap:wrap;gap:6px}.dax button{flex:1 0 22%}
+.dstats{background:rgba(127,127,127,.15);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:.9rem}
+.dwarn{color:#c0392b;margin:6px 0;padding-left:18px;font-size:.9rem}
+.dslip{border-collapse:collapse;width:100%;font-size:.85rem}.dslip td,.dslip th{padding:4px 5px;text-align:left;border-bottom:1px solid rgba(127,127,127,.3);vertical-align:top}.dslip tr.me{background:rgba(255,200,0,.18)}
+.big .dslip{font-size:1.1rem}
