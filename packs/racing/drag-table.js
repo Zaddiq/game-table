@@ -23,7 +23,7 @@ G.finish=g=>{ const row=p=>{ const s=G.sim(p.build); return {id:p.id,name:p.name
   const rows={}; g.ps.forEach(p=>rows[p.id]=row(p)); const win=(a,b)=>rows[a].et<=rows[b].et?a:b, rounds=[], ids=g.ps.map(p=>p.id);
   if(+g.opts.format===1&&ids.length>=3){ const o=ids.slice(); for(let i=o.length-1;i>0;i--){ const j=root.Cards.randInt(i+1); [o[i],o[j]]=[o[j],o[i]]; }
     if(o.length===3){ const w=win(o[0],o[1]); rounds.push({name:"Round 1",pairs:[[o[0],o[1]]],ids:[o[0],o[1]]}); rounds.push({name:"Final",pairs:[[w,o[2]]],ids:[w,o[2]]}); }
-    else { const w1=win(o[0],o[1]), w2=win(o[2],o[3]); rounds.push({name:"Semi-finals",pairs:[[o[0],o[1]],[o[2],o[3]]],ids:o.slice()}); rounds.push({name:"Final",pairs:[[w1,w2]],ids:[w1,w2]}); } }
+    else { const w1=win(o[0],o[1]), w2=win(o[2],o[3]); rounds.push({name:"Semi-final 1",pairs:[[o[0],o[1]]],ids:[o[0],o[1]]}); rounds.push({name:"Semi-final 2",pairs:[[o[2],o[3]]],ids:[o[2],o[3]]}); rounds.push({name:"Final",pairs:[[w1,w2]],ids:[w1,w2]}); } }
   else rounds.push({name:"Race",pairs:null,ids:ids});
   for(const r of rounds){ r.results=r.ids.map(i=>rows[i]).sort((a,b)=>a.et-b.et); if(r.pairs) r.winners=r.pairs.map(pr=>win(pr[0],pr[1])); }
   g.rounds=rounds; g.results=rounds[rounds.length-1].results; g.phase="done"; g.n++; };
@@ -103,10 +103,10 @@ T.phoneHtml=(v,id,ui,own)=>{
     '<button id="lock" class="wide" '+(s.probs.length?"disabled":cmd({a:"lock",n:v.n}))+'>Lock in and race</button>'; };
 T.tap=(d,ui)=>{ if(d.tab) ui.tab=d.tab; if(d.skip) skipped[d.skip]=true; };
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=false; T.bot=()=>false;
-T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{format:"0",year:"1970",budget:"0",cpus:"1",level:"2"},ps:[],results:null};
+T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{format:"1",year:"1970",budget:"0",cpus:"1",level:"2"},ps:[],results:null};
 T.options=[{key:"year",label:"Year",choices:[["1960","1960"],["1965","1965"],["1970","1970"],["1975","1975"],["1985","1985"],["1999","1999"]]},
   {key:"budget",label:"Budget",choices:[["0","No limit"],["3000","$3,000"],["5000","$5,000"],["8000","$8,000"],["15000","$15,000"]]},
-  {key:"format",label:"Format",choices:[["0","All race together"],["1","Bracket (3 or 4 cars)"]]},{key:"cpus",label:"Computer cars",choices:[["0","None"],["1","1"],["2","2"],["3","3"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]}];
+  {key:"format",label:"Format",choices:[["1","Two lanes: pairs race, winners advance"],["0","All cars together (up to 4 lanes)"]]},{key:"cpus",label:"Computer cars",choices:[["0","None"],["1","1"],["2","2"],["3","3"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]}];
 let tmr=null;
 T.drawn=(v,id,ui,own,el)=>{ clearTimeout(tmr); if(v.phase!=="done"||v.rounds.length<2||skipped[v.n]) return; const sc=sched(v), e=elapsed(v);
   const next=sc.offs.find(o=>o>e); if(next===undefined) return;

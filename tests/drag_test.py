@@ -46,6 +46,7 @@ with sync_playwright() as pw:
     p.click("#start"); p.wait_for_selector("#lock"); p.click("#lock"); p.wait_for_selector("#roundname",timeout=30000)
     assert p.inner_text("#roundname")=="Round 1",p.inner_text("#roundname"); p.screenshot(path=SHOTS+"drag-bracket.png")
     g=st(); assert len(g["rounds"])==2 and g["rounds"][1]["name"]=="Final"
+    assert all(len(r["results"])==2 for r in g["rounds"]),"two lanes only"
     p.wait_for_function("document.querySelector('#roundname').textContent==='Final'",timeout=40000)
     p.click("#skiprace"); p.wait_for_selector("#again"); p.wait_for_timeout(600); assert p.locator(".dslip").count()==2
     ets=[r["et"] for r in g["results"]]; assert ets==sorted(ets) and all(5<x<40 for x in ets),ets
