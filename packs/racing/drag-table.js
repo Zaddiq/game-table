@@ -18,8 +18,15 @@ function mk(g,id,name,cpu,level,rnd){ const o={year:opt(g,"year"),budget:opt(g,"
 G.startGame=(g,people,rnd)=>{ if(g.phase==="garage"||!people.length) return false; const hs=people.slice(0,4), nc=Math.min(Math.max(opt(g,"cpus"),hs.length===1?1:0),4-hs.length);
   g.ps=hs.map(h=>mk(g,h.id,h.name,false,0,rnd)); for(let i=0;i<nc;i++) g.ps.push(mk(g,"cpu"+(i+1),"Computer "+(i+1)+" ("+LNAME[opt(g,"level")||2]+")",true,opt(g,"level")||2,rnd));
   g.phase="garage"; g.results=null; g.n++; return true; };
-G.finish=g=>{ const rows=g.ps.map(p=>{ const s=G.sim(p.build); return {id:p.id,name:p.name,et:s.et,mph:s.mph,t60:s.t60,t330:s.t330,t660:s.t660,mph660:s.mph660,weight:s.weight,hp:s.hp,price:Math.round(G.price(p.build)),
-    body:by(CAT.bodies,p.build.body).name,engine:by(CAT.engines,p.build.engine).name,build:p.build}; }); rows.sort((a,b)=>a.et-b.et); g.results=rows; g.phase="done"; g.n++; };
+G.finish=g=>{ const row=p=>{ const s=G.sim(p.build); return {id:p.id,name:p.name,et:s.et,mph:s.mph,t60:s.t60,t330:s.t330,t660:s.t660,mph660:s.mph660,weight:s.weight,hp:s.hp,price:Math.round(G.price(p.build)),
+    body:by(CAT.bodies,p.build.body).name,engine:by(CAT.engines,p.build.engine).name,build:p.build}; };
+  const rows={}; g.ps.forEach(p=>rows[p.id]=row(p)); const win=(a,b)=>rows[a].et<=rows[b].et?a:b, rounds=[], ids=g.ps.map(p=>p.id);
+  if(+g.opts.format===1&&ids.length>=3){ const o=ids.slice(); for(let i=o.length-1;i>0;i--){ const j=root.Cards.randInt(i+1); [o[i],o[j]]=[o[j],o[i]]; }
+    if(o.length===3){ const w=win(o[0],o[1]); rounds.push({name:"Round 1",pairs:[[o[0],o[1]]],ids:[o[0],o[1]]}); rounds.push({name:"Final",pairs:[[w,o[2]]],ids:[w,o[2]]}); }
+    else { const w1=win(o[0],o[1]), w2=win(o[2],o[3]); rounds.push({name:"Semi-finals",pairs:[[o[0],o[1]],[o[2],o[3]]],ids:o.slice()}); rounds.push({name:"Final",pairs:[[w1,w2]],ids:[w1,w2]}); } }
+  else rounds.push({name:"Race",pairs:null,ids:ids});
+  for(const r of rounds){ r.results=r.ids.map(i=>rows[i]).sort((a,b)=>a.et-b.et); if(r.pairs) r.winners=r.pairs.map(pr=>win(pr[0],pr[1])); }
+  g.rounds=rounds; g.results=rounds[rounds.length-1].results; g.phase="done"; g.n++; };
 G.setPart=(g,id,f,v)=>{ const p=g.ps.find(x=>x.id===id); if(!p||g.phase!=="garage"||p.locked) return false; const b=p.build, year=opt(g,"year");
   if(f==="axle"){ v=+v; if(!AX.includes(v)) return false; b.axle=v; }
   else if(f==="shift"){ v=Math.round(+v/50)*50; if(!(v>=2500&&v<=9500)) return false; b.shift=v; p.manual=true; }
@@ -38,30 +45,38 @@ T.main={label:t=>t.game.phase==="done"?"New race":"Start the garage",quiet:true,
 T.skip={label:"Let the computer finish a build",confirm:"Lock in builds for players who are not ready?",can:t=>t.game.phase==="garage",run:t=>{ const g=t.game; for(const p of g.ps) if(!p.locked){ const o={year:opt(g,"year"),budget:opt(g,"budget")||1e9}; if(problems(g,p.build).length) p.build=G.cpuBuild(o,rnd,10); p.locked=true; } G.finish(g); return true; }};
 const summary=(g,b)=>{ const s=G.sim(b); return {et:s.et,mph:s.mph,weight:s.weight,hp:s.hp,hpRpm:s.hpRpm,price:Math.round(G.price(b)),probs:problems(g,b)}; };
 T.view=(t,people)=>{ const g=t.game; return {game:"drag",n:g.n,phase:g.phase,year:opt(g,"year"),budget:opt(g,"budget"),
-  names:(g.ps||[]).map(p=>p.name),ids:(g.ps||[]).map(p=>p.id),locked:(g.ps||[]).map(p=>p.locked),results:g.results?g.results.map(r=>({id:r.id,name:r.name,et:r.et,mph:r.mph,t60:r.t60,t330:r.t330,t660:r.t660,mph660:r.mph660,weight:r.weight,hp:r.hp,price:r.price,body:r.body,engine:r.engine,build:r.build})):null,
+  names:(g.ps||[]).map(p=>p.name),ids:(g.ps||[]).map(p=>p.id),locked:(g.ps||[]).map(p=>p.locked),results:g.results?g.results.map(r=>({id:r.id,name:r.name,et:r.et,mph:r.mph,t60:r.t60,t330:r.t330,t660:r.t660,mph660:r.mph660,weight:r.weight,hp:r.hp,price:r.price,body:r.body,engine:r.engine,build:r.build})):null,rounds:g.rounds?g.rounds.map(r=>({name:r.name,pairs:r.pairs,winners:r.winners,results:r.results})):null,
   seatsHere:people.slice(0,4).map(p=>({id:p.id,name:p.name}))}; };
 T.privateView=(t,id)=>{ const g=t.game, p=g.ps&&g.ps.find(x=>x.id===id); if(!p) return {n:g.n,in:false}; return {n:g.n,in:true,build:p.build,manual:p.manual,sum:summary(g,p.build)}; };
 const head=h=>'<h1 id="status" role="status" class="tight">'+h+'</h1>';
 const rule=v=>(v.year?'Parts from '+v.year+' or earlier. ':'')+(v.budget?'Budget '+money(v.budget)+'.':'No budget limit.');
 const started={}, skipped={}, raceD={}, COL=["#d9402b","#2f7de1","#e8b923","#35a853"];
 /* the animated race: lights, then every car runs its own simulated trace. CSS animations with a negative delay pick up where they were if the screen redraws. */
-function raceHtml(v){ const S=2.0, n=v.n; if(!started[n]) started[n]=Date.now(); const done=skipped[n]; const el=done?999:(Date.now()-started[n])/1000;
-  const runs=v.results.slice().sort((a,b)=>v.ids.indexOf(a.id)-v.ids.indexOf(b.id)).map(r=>({r,tr:G.sim(r.build).trace})), D=S+Math.max(...v.results.map(r=>r.et))+0.5; v.D=D; raceD[n]=D;
+const GAP=3, RD=rd=>2.0+Math.max(...rd.results.map(r=>r.et))+0.5;
+function sched(v){ let t=0; const offs=[]; v.rounds.forEach((rd,i)=>{ offs.push(t); t+=RD(rd)+(i<v.rounds.length-1?GAP:0); }); return {offs,total:t}; }
+const elapsed=v=>{ if(skipped[v.n]) return 9999; if(!started[v.n]) started[v.n]=Date.now(); return (Date.now()-started[v.n])/1000; };
+function raceHtml(v){ const S=2.0, n=v.n, sc=sched(v), el0=elapsed(v); raceD[n]=sc.total; let r=0; sc.offs.forEach((o,i)=>{ if(el0>=o) r=i; });
+  const rd=v.rounds[r], D=RD(rd), el=Math.min(el0-sc.offs[r],D+1), skip=el0>=9999;
+  const runs=rd.results.slice().sort((a,b)=>v.ids.indexOf(a.id)-v.ids.indexOf(b.id)).map(x=>({r:x,tr:G.sim(x.build).trace}));
   let css="", lanes="";
-  const order=v.ids.length?v.results.map(r=>v.ids.indexOf(r.id)):v.results.map((r,i)=>i);
-  runs.forEach((x,i)=>{ const name="d"+n+"_"+i; let k="0%{left:0}"+(S/D*100).toFixed(2)+"%{left:0}"; const tr=x.tr;
+  runs.forEach((x,i)=>{ const name="d"+n+"_"+r+"_"+i; let k="0%{left:0}"+(S/D*100).toFixed(2)+"%{left:0}"; const tr=x.tr;
     for(let j=5;j<tr.length-1;j+=5) k+=((S+tr[j].t)/D*100).toFixed(2)+"%{left:"+(Math.min(tr[j].x,1320)/1320*100).toFixed(2)+"%}";
     k+=((S+x.r.et)/D*100).toFixed(2)+"%{left:100%}100%{left:100%}"; css+="@keyframes "+name+"{"+k+"}";
-    const c=COL[(v.ids.indexOf(x.r.id)>=0?v.ids.indexOf(x.r.id):i)%4];
+    const c=COL[Math.max(0,v.ids.indexOf(x.r.id))%4];
     lanes+='<div class="dlane"><div class="dcar" style="background:'+c+';animation:'+name+' '+D+'s linear '+(-el)+'s both"><i></i><i></i></div><span class="dwho">'+esc(x.r.name)+'</span>'+
       '<span class="dfin" style="animation:dshow .01s linear '+(S+x.r.et-el).toFixed(2)+'s both">'+x.r.et.toFixed(2)+' s · '+x.r.mph.toFixed(0)+' mph</span></div>'; });
   const lights=[.3,.8,1.3].map(d=>'<b class="lt am" style="animation:dlit .01s linear '+(d-el).toFixed(2)+'s both"></b>').join("")+'<b class="lt gr" style="animation:dlit .01s linear '+(1.8-el).toFixed(2)+'s both"></b>';
-  return '<style>'+css+'</style><div class="drace" id="race"><div class="dtree">'+lights+'</div><div class="dtrack"><span class="dmk" style="left:50%">1/8</span>'+lanes+'</div>'+(done?"":'<button id="skiprace" class="plain" data-skip="'+n+'">Skip to results</button>')+'</div>'; }
-function resultsHtml(v,me){ const best=v.results[0].et; return '<table class="dslip" id="slip"><tr><th></th><th>Driver</th><th>Car</th><th>60 ft</th><th>1/8</th><th>1/4</th><th>mph</th></tr>'+v.results.map((r,i)=>
+  const prev=v.rounds.slice(0,r).map(q=>'<p class="dim">'+esc(q.name)+': '+q.pairs.map((pr,i)=>esc(nm(v,q.winners[i]))+' beat '+esc(nm(v,pr[0]===q.winners[i]?pr[1]:pr[0]))).join("; ")+'</p>').join("");
+  const pairs=rd.pairs?'<p class="dim">'+rd.pairs.map(pr=>esc(nm(v,pr[0]))+' vs '+esc(nm(v,pr[1]))).join(" · ")+'</p>':"";
+  return '<style>'+css+'</style><div class="drace" id="race">'+(v.rounds.length>1?'<h3 id="roundname">'+esc(rd.name)+'</h3>'+pairs:"")+'<div class="dtree">'+lights+'</div><div class="dtrack"><span class="dmk" style="left:50%">1/8</span>'+lanes+'</div>'+prev+(skip?"":'<button id="skiprace" class="plain" data-skip="'+n+'">Skip to results</button>')+'</div>'; }
+const nm=(v,id)=>{ for(const q of v.rounds){ const r=q.results.find(x=>x.id===id); if(r) return r.name; } return "?"; };
+const slipWrap=(v,me)=>'<div class="dslipwrap" style="animation:dshow .4s linear '+(sched(v).total-elapsed(v)).toFixed(2)+'s both">'+v.rounds.map(q=>(v.rounds.length>1?'<h3>'+esc(q.name)+'</h3>':"")+resultsHtml(q.results,me)).join("")+'</div>';
+/* a round change on a screen that is already showing: redraw just the race */
+function resultsHtml(res,me){ const best=res[0].et; return '<table class="dslip" id="slip"><tr><th></th><th>Driver</th><th>Car</th><th>60 ft</th><th>1/8</th><th>1/4</th><th>mph</th></tr>'+res.map((r,i)=>
   '<tr class="'+(r.id===me?"me":"")+'"><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td class="dim">'+esc(r.body)+', '+esc(r.engine)+'<br>'+r.weight+' lb, '+r.hp+' hp, '+money(r.price)+'</td><td>'+r.t60.toFixed(2)+'</td><td>'+r.t660.toFixed(2)+'</td><td><b>'+r.et.toFixed(2)+'</b>'+(i?' <span class="dim">+'+(r.et-best).toFixed(2)+'</span>':'')+'</td><td>'+r.mph.toFixed(1)+'</td></tr>').join("")+'</table>'; }
 T.tableHtml=v=>v.phase==="waiting"?'<p>Build a car from period parts, then race it down the quarter mile. Lowest time wins.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>'
   :v.phase==="garage"?'<p>In the garage: '+v.names.map((n,i)=>esc(n)+(v.locked[i]?" ✓":"…")).join(" · ")+'</p><p class="dim">'+rule(v)+'</p>'
-  :'<div class="big">'+raceHtml(v)+'<div class="dslipwrap" style="animation:dshow .4s linear '+(v.D-(skipped[v.n]?999:(Date.now()-started[v.n])/1000)).toFixed(2)+'s both"><h2>Results</h2>'+resultsHtml(v,null)+'</div></div>';
+  :'<div class="big">'+raceHtml(v)+slipWrap(v,null)+'</div>';
 T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="garage"?"Building cars. "+v.locked.filter(x=>x).length+" of "+v.locked.length+" ready.":(skipped[v.n]||(started[v.n]&&raceD[v.n]&&(Date.now()-started[v.n])/1000>raceD[v.n])?"Winner: "+esc(v.results[0].name)+" in "+v.results[0].et.toFixed(2)+" s":"Racing…");
 function listHtml(v,own,ui){ const F=FIELDS.find(f=>f[0]===ui.tab); const b=own.build;
   if(ui.tab==="tune"){ const tr=by(CAT.trans,b.trans), pm=(f,d,lab)=>'<button class="plain" '+cmd({a:"set",f,v:(b[f]||0)+d})+'>'+lab+'</button>';
@@ -75,7 +90,7 @@ function listHtml(v,own,ui){ const F=FIELDS.find(f=>f[0]===ui.tab); const b=own.
 T.phoneHtml=(v,id,ui,own)=>{
   const here=v.seatsHere.some(s=>s.id===id);
   if(v.phase==="waiting") return head("Drag Racing")+'<p class="dim">Build a car from period parts and race it down the quarter mile. Shortest time wins.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Open the garage</button>':'<p>The table is full.</p>');
-  if(v.phase==="done") return head("The race")+raceHtml(v)+'<div class="dslipwrap" style="animation:dshow .4s linear '+(v.D-(skipped[v.n]?999:(Date.now()-started[v.n])/1000)).toFixed(2)+'s both">'+resultsHtml(v,id)+'</div>'+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New race</button>':"");
+  if(v.phase==="done") return head("The race")+raceHtml(v)+slipWrap(v,id)+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New race</button>':"");
   if(!own||!own.in) return head("Watching")+'<p>'+v.names.map((n,i)=>esc(n)+(v.locked[i]?" ✓":"…")).join(" · ")+'</p>';
   if(ui.tab==null) ui.tab="engine";
   const s=own.sum, locked=v.locked[v.ids.indexOf(id)];
@@ -88,9 +103,13 @@ T.phoneHtml=(v,id,ui,own)=>{
     '<button id="lock" class="wide" '+(s.probs.length?"disabled":cmd({a:"lock",n:v.n}))+'>Lock in and race</button>'; };
 T.tap=(d,ui)=>{ if(d.tab) ui.tab=d.tab; if(d.skip) skipped[d.skip]=true; };
 T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=false; T.bot=()=>false;
-T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{year:"1970",budget:"0",cpus:"1",level:"2"},ps:[],results:null};
+T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{format:"0",year:"1970",budget:"0",cpus:"1",level:"2"},ps:[],results:null};
 T.options=[{key:"year",label:"Year",choices:[["1960","1960"],["1965","1965"],["1970","1970"],["1975","1975"],["1985","1985"],["1999","1999"]]},
   {key:"budget",label:"Budget",choices:[["0","No limit"],["3000","$3,000"],["5000","$5,000"],["8000","$8,000"],["15000","$15,000"]]},
-  {key:"cpus",label:"Computer cars",choices:[["0","None"],["1","1"],["2","2"],["3","3"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]}];
+  {key:"format",label:"Format",choices:[["0","All race together"],["1","Bracket (3 or 4 cars)"]]},{key:"cpus",label:"Computer cars",choices:[["0","None"],["1","1"],["2","2"],["3","3"]]},{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]}];
+let tmr=null;
+T.drawn=(v,id,ui,own,el)=>{ clearTimeout(tmr); if(v.phase!=="done"||v.rounds.length<2||skipped[v.n]) return; const sc=sched(v), e=elapsed(v);
+  const next=sc.offs.find(o=>o>e); if(next===undefined) return;
+  tmr=setTimeout(()=>{ const r=document.getElementById("race"); if(r) r.outerHTML=raceHtml(v); T.drawn(v,id,ui,own,el); },(next-e)*1000+50); };
 G.table=T;
 })(typeof window!=="undefined"?window:globalThis);

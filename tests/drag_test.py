@@ -41,6 +41,13 @@ with sync_playwright() as pw:
     assert p.evaluate("getComputedStyle(document.querySelector('.dslipwrap')).opacity")=="1"
     g=st(); assert g["phase"]=="done" and len(g["results"])==2,g["phase"]
     p.screenshot(path=SHOTS+"drag-slip.png"); t.screenshot(path=SHOTS+"drag-table.png")
+    # bracket: one person plus two computers = semi-final then final
+    p.click("#again"); p.wait_for_selector("#start"); t.select_option("select[data-opt=format]","1"); t.select_option("select[data-opt=cpus]","2"); p.wait_for_timeout(300)
+    p.click("#start"); p.wait_for_selector("#lock"); p.click("#lock"); p.wait_for_selector("#roundname",timeout=30000)
+    assert p.inner_text("#roundname")=="Round 1",p.inner_text("#roundname"); p.screenshot(path=SHOTS+"drag-bracket.png")
+    g=st(); assert len(g["rounds"])==2 and g["rounds"][1]["name"]=="Final"
+    p.wait_for_function("document.querySelector('#roundname').textContent==='Final'",timeout=40000)
+    p.click("#skiprace"); p.wait_for_selector("#again"); p.wait_for_timeout(600); assert p.locator(".dslip").count()==2
     ets=[r["et"] for r in g["results"]]; assert ets==sorted(ets) and all(5<x<40 for x in ets),ets
     print("results",[(r["name"],r["et"]) for r in g["results"]]); print("errors",errors); assert not errors
     b.close()
