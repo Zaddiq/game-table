@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     a.click("#start"); a.wait_for_selector("#hand",timeout=20000)
     assert "Computer 1" in a.inner_text(".bplayers") and "Computer 2" in a.inner_text(".bplayers")
     assert a.locator(".bh .bb.r").count()>0 and a.locator(".bh .bb.b").count()>0, "both back colours show in hand"
+    a.click("#helpbtn"); assert "picks the new rank" in a.inner_text("#help"); a.wait_for_timeout(1500); assert a.locator("#help").count()==1, "help stays open"; a.click("#helpbtn"); assert a.locator("#help").count()==0
     plays=0; answered=0
     for _ in range(120):
         if plays>=3 and answered>=1: break
