@@ -16,3 +16,5 @@ Steps
 - [ ] 4. Colours, how to play, README entry, tests on phone-sized screens.
 
 Word list swap: the user will supply ENABLE (public domain). Convert to lowercase, one word per line, and replace `packs/words/words.txt`; keep a licence note only if the list needs one.
+
+- [x] 2b. Challenge rule (default): plays are not checked; the next player can challenge. Replacement tiles are drawn only when the challenge window closes. Only the next player may challenge. Computer players (step 3) must always play words from the list.
