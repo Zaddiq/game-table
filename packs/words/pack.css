@@ -1,0 +1,18 @@
+/* Tile Words: own colours. Premium squares also carry text labels; tile value sits in the top-left corner. */
+.wscores{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0;font-size:.95rem}.wscores .turn{outline:2px solid #ffd34d;border-radius:6px;padding:0 6px}
+.wboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#0b2a26;padding:2px;border-radius:8px;width:100%;max-width:min(100%,80vh);margin:6px auto;touch-action:manipulation}
+.wboard.zoom{width:640px;max-width:none;overflow:auto}
+.wrapz{overflow:auto}
+.wc{aspect-ratio:1;padding:0;border:0;border-radius:3px;background:#17493f;color:#cfe9e1;font-size:.55rem;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+.wc.pW3{background:#e07a1f;color:#2b1500}.wc.pW2{background:#d9b21f;color:#2b2200}.wc.pL3{background:#7b4bd6;color:#fff}.wc.pL2{background:#3fb98f;color:#00281d}
+.wc.lastm{outline:2px solid #fff;outline-offset:-2px}.wc.pendc{outline:2px dashed #ffd34d;outline-offset:-2px}
+.wt{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#e6eef7;color:#10233f;border-radius:3px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.wt b{font-size:1rem;line-height:1}.wt i{position:absolute;left:2px;top:1px;font-size:.45rem;font-style:normal;font-weight:700;opacity:.85}
+.wt.blank b{color:#b0281c}.wt.pend{background:#fff3c2}
+.wboard.zoom .wc{font-size:.8rem}.wboard.zoom .wt b{font-size:1.5rem}.wboard.zoom .wt i{font-size:.7rem;left:3px;top:2px}
+.wrack{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.wr{width:12vw;max-width:52px;aspect-ratio:1;padding:0;border:2px solid transparent;border-radius:6px;background:rgba(255,255,255,.08)}.wr .wt b{font-size:1.5rem}.wr .wt i{font-size:.65rem;left:3px;top:2px}
+.wr.sel{border-color:#ffd34d}.wr.xs{border-color:#ff6b6b;opacity:.7}
+.wletters{display:flex;flex-wrap:wrap;gap:4px}.wletters button{flex:0 0 12%;min-height:34px;padding:0}
+.wlog{margin:8px 0;padding-left:18px;font-size:.9rem}
+.big .wboard{max-width:min(100%,78vh)}.big .wc{font-size:.8rem}.big .wt b{font-size:1.5rem}.big .wt i{font-size:.7rem;left:3px;top:2px}

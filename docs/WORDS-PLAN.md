@@ -11,6 +11,8 @@ Design decisions
 
 Steps
 - [x] 1. Engine (`packs/words/engine.js`): board, bag, move check, scoring. Test: `node tests/words_engine_test.js`.
-- [ ] 2. Game module (`packs/words/tiles.js`) and Words pack in `packs.js`: racks per phone, place tiles, play / pass / exchange, scores, end of game.
+- [x] 2. Game module (`packs/words/tiles.js`, pack registered as "Word games"): private racks, tap a tile then a square, blank letters, play / pass / swap, scores, end of game (going out, or two passes each). Tests: `node tests/words_game_test.js`, `python3 tests/words_test.py`.
 - [ ] 3. Computer player (finds a good legal word from its rack).
 - [ ] 4. Colours, how to play, README entry, tests on phone-sized screens.
+
+Word list swap: the user will supply ENABLE (public domain). Convert to lowercase, one word per line, and replace `packs/words/words.txt`; keep a licence note only if the list needs one.
