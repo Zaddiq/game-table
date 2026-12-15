@@ -9,7 +9,7 @@ let t=mk(), g=t.game;
 assert.strictEqual(g.ps.length,3); assert.strictEqual(g.ps.reduce((s,p)=>s+p.hand.length,0),104);
 assert.strictEqual(new Set(g.ps.flatMap(p=>p.hand)).size,104);
 // forced hands
-const force=()=>{ g.turn=0; g.rank=12; g.ps[0].hand=["R12H","R12S","B12H","B1C","R5D"]; g.ps[1].hand=["R2C","B3C"]; g.ps[2].hand=["B7C","B8C","B9C"]; g.pile=[]; g.win=null; g.phase="play"; };
+const cur_=g=>g.ps[g.turn].id; const force=()=>{ g.turn=0; g.rank=12; g.ps[0].hand=["R12H","R12S","B12H","B1C","R5D"]; g.ps[1].hand=["R2C","B3C"]; g.ps[2].hand=["B7C","B8C","B9C"]; g.pile=[]; g.win=null; g.choose=false; g.passes=0; g.last=null; g.phase="play"; };
 force();
 // wrong player, bad cards
 assert(!G.play(g,"b",["R2C"])); G.play(g,"a",["R3S"]); assert.strictEqual(g.pile.length,0); G.play(g,"a",[]); assert.strictEqual(g.pile.length,0);
@@ -28,6 +28,9 @@ force(); g.ps[0].hand=["R2H"]; G.play(g,"a",["R2H"]); G.bluff(g,"b"); assert.str
 assert(G.impossible(["R12H","R12S","R12D","R12C","R12H"],12,[]));
 assert(!G.impossible(["R12H","R12S","B12D","B12C","B12H"],12,[]));
 assert(G.impossible(["R12H","R12S","R12D"],12,["R12C","R12H"]),"own cards count");
+// passing: everyone else passes, then the last player to play picks the rank
+force(); G.play(g,"a",["R5D"]); G.ok(g,"b"); G.ok(g,"c"); assert(!G.pass(g,"a")); assert(G.pass(g,"b")); assert(!g.choose); assert(G.pass(g,"c")); assert(g.choose); assert.strictEqual(cur_(g),"a");
+G.play(g,"a",["R12H"]); assert.strictEqual(g.pile.length,1,"cannot play before picking"); assert(!G.pick(g,"b",3)); assert(G.pick(g,"a",3)); assert.strictEqual(g.rank,3); assert.strictEqual(g.last,null); assert(!G.pass(g,"a"),"leader cannot pass");
 // call window timing
 force(); G.play(g,"a",["R5D"]); g.win.until=Date.now()-1; assert(G.tick(g)); assert.strictEqual(g.win,null);
 // computers: they catch impossible claims, and a mixed game plays through to a winner

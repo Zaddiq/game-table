@@ -123,3 +123,4 @@ button.big{padding:20px;font-size:1.3rem;margin-top:10px}
 .blast,.breveal{background:rgba(0,0,0,.18);border-radius:10px;padding:8px 10px;margin:8px 0}.bcards{display:flex;flex-wrap:wrap;gap:4px}
 .bhand{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;justify-content:center}.bh{padding:0;border:2px solid transparent;border-radius:8px;background:none}.bh.sel{border-color:#ffd34d;transform:translateY(-6px)}.bh:disabled{opacity:.75}
 .bwin{color:#ffd34d;font-weight:700}
+.bpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bpick button{flex:1 0 18%;padding:12px 0}
