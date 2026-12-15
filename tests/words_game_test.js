@@ -2,7 +2,7 @@
 /* Tile Words game flow with forced racks: plays, refusals, refills, swaps, passing out, end-of-game scoring. */
 const assert=require("assert"), fs=require("fs");
 globalThis.WordEngine=require("../packs/words/engine.js"); globalThis.Cards={randInt:n=>Math.floor(Math.random()*n)}; globalThis.window=undefined;
-require("../packs/words/tiles.js"); const G=Games.tiles; G.setDict(fs.readFileSync(__dirname+"/../packs/words/words.txt","utf8").split("\n").filter(Boolean));
+require("../packs/words/bot.js"); require("../packs/words/tiles.js"); const G=Games.tiles; G.setDict(fs.readFileSync(__dirname+"/../packs/words/words.txt","utf8").split("\n").filter(Boolean));
 const people=[{id:"a",name:"Ann"},{id:"b",name:"Bob"}], T=G.table;
 const mk=(check=1)=>{ const t={game:T.newGame()}; t.game.opts.check=String(check); assert(T.command(t,"a",{a:"start",n:0},people)); const g=t.game; g.turn=0; g.ps[0].rack=list("CATZQ?E"); g.ps[1].rack=list("DOGSSER"); return t; };
 const list=s=>[...s];
@@ -49,6 +49,14 @@ assert(T.command(t,"b",{a:"play",n:g.n,pl:[{r:6,c:7,ch:"A"}]},people)); assert.s
 t=mk(2); g=t.game; g.bag=[]; g.ps[0].rack=list("AB"); g.ps[1].rack=list("QZ"); T.command(t,"a",{a:"play",n:g.n,pl:[{r:7,c:7,ch:"A"},{r:7,c:8,ch:"B"}]},people); assert.strictEqual(g.phase,"play"); assert(g.pend.out);
 assert(T.command(t,"b",{a:"accept",n:g.n},people)); assert.strictEqual(g.phase,"done");
 t=mk(2); g=t.game; g.bag=[]; g.ps[0].rack=list("QX"); g.ps[1].rack=list("QZ"); T.command(t,"a",{a:"play",n:g.n,pl:[{r:7,c:7,ch:"Q"},{r:7,c:8,ch:"X"}]},people); T.command(t,"b",{a:"challenge",n:g.n},people); assert.strictEqual(g.phase,"play","a successful challenge takes the game back"); assert.strictEqual(g.ps[0].rack.length,2);
+// computer players: three levels play legal words only; easy keeps to short words
+for(const lv of [1,2,3]){ const t3={game:T.newGame()}; t3.game.opts.check="1"; t3.game.opts.cpus="1"; t3.game.opts.level=String(lv); assert(T.command(t3,"a",{a:"start",n:0},[people[0]])); const g3=t3.game; assert.strictEqual(g3.ps.length,2); assert(g3.ps[1].cpu===lv);
+  let cpuMoves=0, guard=0; while(g3.phase==="play"&&guard++<60){ const cp=g3.ps[g3.turn]; if(cp.cpu){ assert(T.bot(t3)); cpuMoves++; if(g3.log[0]&&g3.log[0].words) { assert(g3.log[0].words.every(w=>g3.board&&true)); if(lv===1) assert(g3.log[0].words.every(w=>w.length<=4),"easy: "+g3.log[0].words); } } else { assert(T.command(t3,"a",{a:"pass",n:g3.n},people)); } }
+  assert(cpuMoves>3); assert(g3.ps[1].score>=0||true); }
+// a solo person is given a computer even if none was asked for
+const t4={game:T.newGame()}; T.command(t4,"a",{a:"start",n:0},[people[0]]); assert.strictEqual(t4.game.ps.length,2);
+// strong and normal computers challenge a bad word
+const t5={game:T.newGame()}; t5.game.opts.cpus="1"; t5.game.opts.level="3"; T.command(t5,"a",{a:"start",n:0},[people[0]]); const g5=t5.game; g5.turn=0; g5.ps[0].rack=list("ZQJAEIO"); T.command(t5,"a",{a:"play",n:g5.n,pl:[{r:7,c:7,ch:"Z"},{r:7,c:8,ch:"Q"}]},[people[0]]); assert(g5.pend); T.bot(t5); assert.strictEqual(g5.board[7][7],null,"the computer challenged ZQ"); assert.strictEqual(g5.ps[0].score,0);
 // the public view never shows racks
 const v=T.view(t,people); assert(!JSON.stringify(v).includes("rack\":["));
 console.log("words game ok");

@@ -12,8 +12,10 @@ function loadDict(){ if(dict||loading||!root.fetch) return; loading=root.fetch("
 G.setDict=list=>{ dict=new Set(list); };
 const isWord=w=>dict.has(w);
 const refill=(g,p)=>{ while(p.rack.length<W.RACK&&g.bag.length) p.rack.push(g.bag.pop()); };
+const LN={1:"Easy",2:"Normal",3:"Strong"};
 G.start=(g,people)=>{ if(g.phase==="play"||!people.length) return false; loadDict(); const hs=people.slice(0,4); g.board=W.newBoard(); g.bag=W.newBag(rnd);
-  g.ps=hs.map(h=>({id:h.id,name:h.name,rack:[],score:0,msg:""})); g.ps.forEach(p=>refill(g,p)); g.turn=rnd(g.ps.length); g.passes=0; g.log=[]; g.last=[]; g.pend=null; g.phase="play"; g.winner=null; g.n++; return true; };
+  let nc=Math.min(opt(g,"cpus"),4-hs.length); if(hs.length===1&&nc<1) nc=1; const lv=opt(g,"level")||2;
+  g.ps=hs.map(h=>({id:h.id,name:h.name,rack:[],score:0,msg:""})); for(let i=1;i<=nc;i++) g.ps.push({id:"cpu"+i,name:"Computer "+i+" ("+LN[lv]+")",cpu:lv,rack:[],score:0,msg:""}); g.ps.forEach(p=>refill(g,p)); g.turn=rnd(g.ps.length); g.passes=0; g.log=[]; g.last=[]; g.pend=null; g.phase="play"; g.winner=null; g.n++; return true; };
 const cur=g=>g.ps[g.turn];
 function finish(g,outId){ let pool=0; for(const p of g.ps){ const v=W.rackValue(p.rack); p.score-=v; pool+=v; } if(outId){ g.ps.find(p=>p.id===outId).score+=pool; }
   const top=Math.max(...g.ps.map(p=>p.score)); g.winner=g.ps.filter(p=>p.score===top).map(p=>p.id); g.phase="done"; }
@@ -49,6 +51,16 @@ G.swap=(g,id,idx)=>{ const p=cur(g); if(g.phase!=="play"||p.id!==id) return fals
   for(let i=g.bag.length-1;i>0;i--){ const j=rnd(i+1); [g.bag[i],g.bag[j]]=[g.bag[j],g.bag[i]]; }
   g.passes++; g.last=[]; g.log.unshift({name:p.name,swap:ix.length}); g.log=g.log.slice(0,8); if(g.passes>=2*g.ps.length) finish(g,null); else nextTurn(g); g.n++; return true; };
 
+/* the computer: finds every legal play, then chooses by level. It only plays words from the list, and (normal and strong) challenges bad words. */
+let trie=null; const getTrie=()=>{ if(!trie&&dict) trie=W.buildTrie([...dict]); return trie; };
+G.botTurn=g=>{ if(g.phase!=="play"||!cur(g).cpu) return false; const p=cur(g), lv=p.cpu;
+  if(!dict){ loadDict(); return true; } const tr=getTrie();
+  if(g.pend&&lv>=2&&opt(g,"check")===2&&g.pend.pid!==p.id&&g.pend.words.some(w=>!isWord(w.toLowerCase()))) return G.challenge(g,p.id);
+  const mv=W.moves(g.board,p.rack,tr), m=W.choose(mv,lv,rnd);
+  if(m&&(lv<3||m.score>=6||g.bag.length<W.RACK)){ return G.play(g,p.id,m.place); }
+  if(g.bag.length>=W.RACK){ const keep="ERSTA?"; let idx=p.rack.map((c,i)=>i); if(lv>=3){ const k=[]; idx=idx.filter(i=>{ if(keep.includes(p.rack[i])&&k.length<4){ k.push(i); return false; } return true; }); } else idx=idx.filter(()=>rnd(2)===0);
+    if(!idx.length) idx=[0]; return G.swap(g,p.id,idx); }
+  return G.pass(g,p.id); };
 const T={};
 T.command=(t,id,c,people)=>{ const g=t.game;
   if(c.a==="start") return c.n===g.n&&people.some(p=>p.id===id)&&G.start(g,people);
@@ -111,8 +123,8 @@ T.tap=(d,ui)=>{ ui.placed=ui.placed||[]; ui.xset=ui.xset||[];
     if(k>=0){ ui.placed.splice(k,1); }
     else if(ui.sel!=null&&ui.rackNow){ const ch=ui.rackNow[ui.sel]; if(ch==="?"){ ui.blankAt={r,c,ri:ui.sel}; } else { ui.placed.push({r,c,ch,blank:false,ri:ui.sel}); ui.sel=null; } } } };
 T.drawn=null;
-T.next="game"; T.leave=()=>true; T.botsAlways=false; T.bot=()=>false;
-T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{check:"2"},ps:[],bag:[],board:null,log:[],last:[]};
-T.options=[{key:"check",label:"Word checking",choices:[["2","Challenge: words are checked only if challenged"],["1","Every word is checked automatically"],["0","Free play: no checking"]]}];
+T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>1000; T.bot=t=>G.botTurn(t.game);
+T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{check:"2",cpus:"0",level:"2"},ps:[],bag:[],board:null,log:[],last:[]};
+T.options=[{key:"cpus",label:"Computer players",choices:[["0","None (one person plays a computer)"],["1","1 computer"],["2","2 computers"],["3","3 computers"]]},{key:"level",label:"Computer level",choices:[["1","Easy: short words only"],["2","Normal"],["3","Strong: best scoring play"]]},{key:"check",label:"Word checking",choices:[["2","Challenge: words are checked only if challenged"],["1","Every word is checked automatically"],["0","Free play: no checking"]]}];
 G.table=T;
 })(typeof window!=="undefined"?window:globalThis);
