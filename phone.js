@@ -18,8 +18,17 @@ function render(){
   $("extra").innerHTML=Packs.api[Packs.of(pub.game).id].phoneExtra(pub,Net.uid);
   if(G.drawn) G.drawn(pub,Net.uid,ui,priv&&priv.mine,$("screen"));
   if(wait) for(const b of $("game").querySelectorAll("[data-cmd]")) b.disabled=true;
+  howto(G);
   turnAlert();
 }
+/* How to play: a button under every game that has no help of its own (a game that does sets T.hasHelp) */
+let helpOpen=false, helpGame=null;
+function howto(G){ const el=$("howto"), lines=window.Help&&Help[pub.game];
+  if(G.hasHelp||!lines){ el.innerHTML=""; return; }
+  if(helpGame!==pub.game){ helpGame=pub.game; helpOpen=false; }
+  const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  el.innerHTML='<button class="plain wide" id="helpbtn" data-help="1">'+(helpOpen?"Hide how to play":"How to play")+'</button>'+(helpOpen?'<div class="howto" id="help"><ol>'+lines.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol></div>":""); }
+$("howto").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; helpOpen=!helpOpen; if(pub&&Packs.ready(pub.game)) howto(Games[pub.game].table); };
 /* a gentle nudge when the turn comes round to you: a short buzz (where the phone allows) and a marked tab title */
 const baseTitle=document.title; let wasMine=false;
 function turnAlert(){ const mine=!!pub&&pub.phase==="playing"&&pub.turnId===Net.uid; document.title=mine?"\u25CF Your turn - "+baseTitle:baseTitle;

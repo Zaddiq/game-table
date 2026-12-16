@@ -112,7 +112,7 @@ T.phoneHtml=(v,id,ui,own)=>{
     h+='<div class="bhand" id="hand">'+hand.map(c=>'<button class="bh'+(ui.sel.includes(c)?" sel":"")+'" data-card="'+c+'"'+(myTurn?"":" disabled")+'>'+cardHtml(c)+'</button>').join("")+'</div>'; }
   h+='<ul class="wlog">'+v.log.slice(0,4).map(esc).map(x=>'<li>'+x+'</li>').join("")+'</ul>'; return h+help(ui,v); };
 T.tap=(d,ui)=>{ ui.sel=ui.sel||[]; if(d.help!==undefined) ui.help=!ui.help; if(d.card){ ui.sel=ui.sel.includes(d.card)?ui.sel.filter(c=>c!==d.card):ui.sel.concat(d.card); } };
-T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>1000; T.bot=t=>G.botTurn(t.game);
+T.hasHelp=true; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>1000; T.bot=t=>G.botTurn(t.game);
 T.newGame=old=>old&&old.v===1&&old.ps!==undefined?old:{v:1,n:0,phase:"waiting",opts:{cpus:"0",level:"2",max:"8",window:"8"},ps:[],pile:[],log:[]};
 T.options=[{key:"cpus",label:"Computer players",choices:[["0","None (one person plays two computers)"],["1","1 computer"],["2","2 computers"],["3","3 computers"],["4","4 computers"],["5","5 computers"]]},{key:"level",label:"Computer level",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]},
   {key:"max",label:"Cards per turn",choices:[["8","Up to 8"],["4","Up to 4"]]},{key:"window",label:"Time to call Bluff",choices:[["8","8 seconds"],["4","4 seconds"],["15","15 seconds"]]}];

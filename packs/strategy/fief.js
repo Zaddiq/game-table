@@ -264,7 +264,7 @@ T.tap=(d,ui)=>{
     if(d.pan==="left") ui.vc=Math.max(0,ui.vc-st); if(d.pan==="right") ui.vc=Math.min(N-12,ui.vc+st); return; }
   if(d.castle){ ui.castleMode=!ui.castleMode; ui.sel=null; return; }
   const i=+d.sq; ui.sel=ui.sel===i?null:i; };
-T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>500; T.bot=t=>G.think(t.game,rnd);
+T.hasHelp=true; T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>500; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===1&&old.terrain&&old.castle?old:G.newGame();
 T.options=[{key:"level",label:"Computer",choices:[["1","Easy"],["2","Normal"]]},{key:"map",label:"Board",choices:[["rand","Random board"],["mine","My pieces, as arranged"],["shuffled","My pieces, shuffled"]]}];
 /* private names: this device's own names for the game, the men and the two sides (set in theme.html, kept only in this browser).

@@ -253,7 +253,7 @@ const saved=()=>{ try{ const r=JSON.parse(root.localStorage.getItem("gt-army-set
 T.tap=(d,ui)=>{
   if(d.save){ const m=ui.mine; if(!m) return; try{ root.localStorage.setItem("gt-army-setup",JSON.stringify(G.ownOrder(m.side).map(i=>m.board[i].k))); ui.savedNote="Saved on this phone."; }catch(e){ ui.savedNote="This browser would not save it."; } return; }
   const i=+d.sq; ui.sel=ui.sel===i?null:i; };
-T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>800; T.bot=t=>G.think(t.game,rnd);
+T.hasHelp=true; T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>800; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===1&&old.board&&old.hist?old:G.newGame();
 T.options=[{key:"level",label:"Computer",choices:[["1","Wild"],["2","Normal"],["3","Careful"]]}];
 G.table=T;

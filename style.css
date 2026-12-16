@@ -45,3 +45,5 @@ main .seat{margin-bottom:10px}
 .spin{display:inline-block;animation:dietumble .5s ease-out both}
 @keyframes dietumble{0%{transform:rotate(-200deg) scale(.5);opacity:0}70%{transform:rotate(15deg) scale(1.1);opacity:1}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+.howto{background:rgba(0,0,0,.18);border-radius:10px;padding:6px 10px 6px 28px;margin:8px 0;text-align:left}.howto li{margin:6px 0}
