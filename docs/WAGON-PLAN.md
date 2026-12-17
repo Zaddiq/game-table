@@ -13,10 +13,12 @@ Design decisions
 - Events (all our own wording): bad water, spoiled food, snakebite, broken axle, lost oxen, thieves, storms, wrong trail, helpful travellers, wild fruit.
 - Illness: real names are fine. Causes are our own: bad water raises dysentery and cholera, crowded camps raise measles and typhoid, no rest or half rations raise exhaustion. Medicine and rest help.
 - End: reach the valley, or the party fails (everyone dead, stuck by snow, no oxen). Score = survivors, health, cash and goods, times the trade multiplier. A history of past trips is kept on the host.
+- Table option "Mode": **Together** (one shared wagon, co-operative) or **Race** (2 to 4 wagons, one per person, each with its own party, cash and supplies). Race rules: everyone sets pace and rations at the same time each turn, then all wagons move; the trail and weather are the same for all, but events are rolled per wagon. First wagon to reach the valley with at least one traveller alive wins; a short grace period lets the others arrive for score. Wagons that end the same turn at a landmark may trade or share (offer on the phone, the other accepts). Fort prices and good hunting spots run out as wagons pass, so leading has a cost and a gain. Option "Final score decides" ranks by score instead of arrival. Computer wagons can fill empty seats (Careful, Balanced, Reckless drivers).
 - Deterministic odds are tunable in one table in `engine.js` so balance can be changed without touching screens.
 
 Steps
 - [ ] 1. Engine (`engine.js`): map legs and landmarks, party, supplies, a day or two-week tick, pace and ration effects, weather, events table, illness, river crossings, scoring. Test: `node tests/trail_engine_test.js` (seeded runs: a careful party usually arrives, a reckless one usually fails).
+- [ ] 1b. Race mode in the engine: several wagons on one trail, simultaneous turns, per-wagon events, arrival order, shared fort stock, trading between wagons at the same landmark. Tests: seeded 4-wagon race.
 - [ ] 2. Game module (`trail.js`): shop, turn loop, stop menu, river choice, phone and table screens, status line, game over. Test: `python3 tests/trail_test.py`.
 - [ ] 3. Hunting mini game and trading at stops.
 - [ ] 4. Balance, How to play text in `help.js`, README entry, phone-sized screenshots.
