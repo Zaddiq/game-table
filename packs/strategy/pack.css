@@ -133,3 +133,14 @@ p.small{font-size:.75rem}
 @media (prefers-reduced-motion:no-preference){.chb .cs{transition:background-color .12s}}
 .row.three{grid-template-columns:repeat(3,1fr)}.row.three button{font-size:17px;padding:14px 0;background:#1d6b4b}.row.three button.plain{background:transparent;border:2px solid #6a9}
 .svrow{display:flex;gap:6px;align-items:stretch}.svrow .wide{flex:1}.svrow .del{width:48px;flex:none}
+.rvb{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:2px;width:min(100%,400px);aspect-ratio:1;background:#0b3d20;border:3px solid #062412;border-radius:4px;margin:4px 0;padding:2px;box-sizing:border-box}
+.big .rvb{width:min(100%,80vh,820px)}
+.rvb .rc,.big .rvb .rc{opacity:1;padding:0;flex:none;min-width:0;min-height:0;border:0;border-radius:2px;box-shadow:none;background:#16803f;position:relative;width:100%;height:100%;display:block}
+.rvb .rc[data-sq]{cursor:pointer}
+.rvb .rc.sel{outline:2px solid #ffd400;outline-offset:-2px}
+.rvb .rc.lastm::after{content:"";position:absolute;right:4px;top:4px;width:22%;height:22%;border-radius:50%;background:#ffd400}
+.rvb .dc{position:absolute;left:10%;top:10%;width:80%;height:80%;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.rvb .dc.d1,.rvk.d1{background:#111}.rvb .dc.d2,.rvk.d2{background:#f4f4f4}
+.rvb .dc.ghost{opacity:.5}
+.rvb .hint{position:absolute;left:38%;top:38%;width:24%;height:24%;border-radius:50%;background:rgba(255,255,255,.55)}
+.rvk{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-.1em;border:1px solid #888}
