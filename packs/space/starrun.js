@@ -52,9 +52,9 @@ T.view=(t,people)=>{ const g=t.game; return {game:"starrun",n:g.n,phase:g.phase,
   ps:(g.ps||[]).map(p=>({id:p.id,name:p.name,cpu:!!p.cpu,arm:p.arm,ships:p.ships.slice()})),turnId:g.phase==="play"?cur(g).id:null,roll:g.roll||null,
   moves:(g.moves||[]).map((m,i)=>({i,text:describe(g,m),ship:m.ship})),log:g.log||[],winner:g.winner||null,tries:g.tries||0}; };
 T.privateView=()=>({});
-/* the board: a hexagon of 84 squares, four home squares in from each start, and a wormhole in the middle. Drawn with absolutely placed divs. */
+/* the board: a zigzag ring of 84 squares (start squares on the outer tips, warp squares on the inner peaks), four home squares in from each start, and a wormhole in the middle. Drawn with absolutely placed divs. */
 const R0=.36, VX=j=>.5+R0*Math.cos((-90+60*j)*Math.PI/180), VY=j=>.5+R0*Math.sin((-90+60*j)*Math.PI/180);
-const ringXY=sq=>{ const j=Math.floor(sq/14), i=sq%14, k=(j+1)%6; return [VX(j)+(VX(k)-VX(j))*i/14, VY(j)+(VY(k)-VY(j))*i/14]; };
+const ringXY=sq=>{ const j=Math.floor(sq/14), i=sq%14, k=(j+1)%6, x=VX(j)+(VX(k)-VX(j))*i/14, y=VY(j)+(VY(k)-VY(j))*i/14, f=1-.16*(1-Math.abs(i-7)/7); /* starts sit on the outer tips, warps on the inner peaks */ return [.5+(x-.5)*f, .5+(y-.5)*f]; };
 const homeXY=(arm,k)=>{ const f=.13+.11*k; return [VX(arm)+(.5-VX(arm))*f, VY(arm)+(.5-VY(arm))*f]; };
 const baseXY=(arm,i)=>{ const bx=.5+(VX(arm)-.5)*1.26, by=.5+(VY(arm)-.5)*1.26; return [bx+(i%2?.035:-.035), by+(i>1?.035:-.035)]; };
 const posXY=(arm,pos,i,seatIdx)=>pos===-1?baseXY(arm,i):pos<=83?ringXY(S.sq(arm,pos)):pos<=87?homeXY(arm,pos-84):[.5+(seatIdx%3-1)*.035,.5+(seatIdx<3?-.03:.03)];
