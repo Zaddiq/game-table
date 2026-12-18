@@ -1,4 +1,4 @@
-"""Wagon Trail on a phone: outfit the wagon, travel, face the first river, and see the table screen."""
+"""Pioneer Wagon on a phone: outfit the wagon, travel, face the first river, and see the table screen."""
 import functools, http.server, threading, pathlib, os
 from playwright.sync_api import sync_playwright
 ROOT=str(pathlib.Path(__file__).resolve().parent.parent); SHOTS=os.environ.get("SHOTS","/tmp/")

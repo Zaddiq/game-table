@@ -1,5 +1,5 @@
 "use strict";
-/* Wagon Trail game flow through the host commands: start, shop, ready, orders resolve a turn when everyone has ordered, race with computers. */
+/* Pioneer Wagon game flow through the host commands: start, shop, ready, orders resolve a turn when everyone has ordered, race with computers. */
 const assert=require("assert"); globalThis.window=undefined;
 require("../packs/trail/engine.js"); require("../packs/trail/trail.js"); const G=Games.trail, T=G.table, E=TrailEngine;
 const people=[{id:"a",name:"Ann"},{id:"b",name:"Bob"}];

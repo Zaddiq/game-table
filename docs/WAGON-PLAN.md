@@ -1,6 +1,6 @@
-# Wagon Trail (westward journey game): plan and resume file
+# Pioneer Wagon (westward journey game): plan and resume file
 
-Asked Dec 17: a trail-journey game in the spirit of the classic westward wagon game, but original. Public name is generic ("Wagon Trail"); never use the brand name, its wording, art, sounds or code. Ideas and mechanics are free to use; the real history is too (landmarks, rivers, diseases such as cholera, dysentery, typhoid, measles). The user may put real names in the private names editor (`theme.html`) later, as with Drag Racing. No legal advice: our own text, odds, screens and code are what keep it clear.
+Asked Dec 17: a trail-journey game in the spirit of the classic westward wagon game, but original. Public name is generic ("Pioneer Wagon"); never use the brand name, its wording, art, sounds or code. Ideas and mechanics are free to use; the real history is too (landmarks, rivers, diseases such as cholera, dysentery, typhoid, measles). The user may put real names in the private names editor (`theme.html`) later, as with Drag Racing. No legal advice: our own text, odds, screens and code are what keep it clear.
 
 Design decisions
 - Pack: new `packs/trail/` (`pack.js`, `pack.css`, `engine.js`, `trail.js`), registered in `packs.js` as "Trail games".

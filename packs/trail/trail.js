@@ -1,7 +1,7 @@
 "use strict";
-/* Wagon Trail: a journey game. Together (one shared wagon) or Race (a wagon each, computers fill empty ones). The rules are in engine.js. */
+/* Pioneer Wagon: a journey game. Together (one shared wagon) or Race (a wagon each, computers fill empty ones). The rules are in engine.js. */
 (function(root){
-const E=root.TrailEngine, G={id:"trail",name:"Wagon Trail",maxPlayers:4}; (root.Games=root.Games||{}).trail=G;
+const E=root.TrailEngine, G={id:"trail",name:"Pioneer Wagon",maxPlayers:4}; (root.Games=root.Games||{}).trail=G;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const cmd=o=>"data-cmd='"+JSON.stringify(o).replace(/'/g,"&#39;")+"'";
 const money=x=>"$"+(Math.round(x*100)/100).toFixed(x%1?2:0);
@@ -38,15 +38,15 @@ const head=h=>'<h1 id="status" role="status" class="tight">'+h+'</h1>';
 const ITEMS=[["oxen","Oxen (pull the wagon)"],["food","Food, 100 lb"],["clothes","Clothes (one set each)"],["parts","Spare wagon parts"],["medicine","Medicine"],["ammo","Ammunition, 10 shots"]];
 const shopHtml=(v,w,open)=>'<div class="tshop" id="shop">'+ITEMS.map(([k,l])=>'<div class="tr"><span>'+l+'<br><i>'+money(w.prices[k])+' each · you have '+(k==="food"?w.food:w[k])+'</i></span><span><button '+cmd({a:"sell",i:k,q:1})+'>−</button><button '+cmd({a:"buy",i:k,q:1})+'>+</button></span></div>').join("")+'</div>';
 const standings=v=>v.wagons.length>1?'<div class="tstand">'+v.wagons.map(w=>'<div><span>'+esc(w.name)+(w.arrived?" ✓":w.failed?" ✗":"")+'</span>'+bar(w)+'</div>').join("")+'</div>':"";
-T.tableHtml=v=>{ if(v.stage==="waiting") return '<p>Wagon Trail: cross the country with your wagon, 2,000 miles to Green Valley. Pick supplies, pace and rations, ford the rivers and keep your party alive. Race mode: a wagon each.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>';
+T.tableHtml=v=>{ if(v.stage==="waiting") return '<p>Pioneer Wagon: cross the country with your wagon, 2,000 miles to Green Valley. Pick supplies, pace and rations, ford the rivers and keep your party alive. Race mode: a wagon each.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>';
   return '<div class="big"><p>Day <b>'+v.day+'</b> · Weather: <b>'+v.weather+'</b>'+(v.phase==="shop"?" · Outfitting at Riverbend":"")+'</p>'+
    v.wagons.map(w=>'<div class="twagon"><b>'+esc(w.name)+'</b> '+(w.arrived?"arrived!":w.failed?"did not make it":(w.at?"at "+esc(w.at):w.miles+" miles"))+(v.phase==="trail"&&!w.arrived&&!w.failed&&!w.cpu?(w.ordered?" · ready":" · deciding…"):"")+bar(w)+'<div class="dim">'+w.party.filter(p=>p.hp>0).length+' alive · food '+w.food+' lb · oxen '+w.oxen+'</div></div>').join("")+
    '<ul class="wlog">'+v.last.slice(0,8).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'+(v.over?'<h2 id="winner">'+(v.winner?esc((v.wagons.find(x=>x.id===v.winner)||{}).name)+" wins":"Trip over")+'</h2><ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(w=>'<li>'+esc(w.name)+': '+w.score+(w.arrived?"":" (did not arrive)")+'</li>').join("")+'</ul>':"")+'</div>'; };
 T.status=(t,v)=>v.stage==="waiting"?"":v.over?"Trip over":"Day "+v.day;
 T.phoneHtml=(v,id,ui,own)=>{
   const here=v.seatsHere.some(s=>s.id===id), w=v.wagons.find(x=>x.owners.includes(id));
-  if(v.stage==="waiting") return head("Wagon Trail")+'<p class="dim">Take your wagon 2,000 miles to Green Valley before winter. Choose a trade, buy supplies, then each turn (two weeks) pick your pace and rations. Rivers need a decision. Keep your travellers healthy.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the trip</button>':'<p>The table is full.</p>');
-  if(!w) return head("Wagon Trail")+'<p class="dim">You are watching.</p>'+standings(v);
+  if(v.stage==="waiting") return head("Pioneer Wagon")+'<p class="dim">Take your wagon 2,000 miles to Green Valley before winter. Choose a trade, buy supplies, then each turn (two weeks) pick your pace and rations. Rivers need a decision. Keep your travellers healthy.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the trip</button>':'<p>The table is full.</p>');
+  if(!w) return head("Pioneer Wagon")+'<p class="dim">You are watching.</p>'+standings(v);
   ui.pace=ui.pace||w.pace; ui.rations=ui.rations||w.rations; ui.cross=ui.cross||"caulk";
   const sel=(k,val,label,extra)=>'<button class="'+(ui[k]===val?"sel":"")+'" data-'+k+'="'+val+'">'+label+'</button>';
   const hunting=w.hunt&&v.phase==="trail"; const msg=w.msg?'<p class="dwarn" id="tmsg">'+esc(w.msg)+'</p>':"";

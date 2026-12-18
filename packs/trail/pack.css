@@ -1,4 +1,4 @@
-/* Wagon Trail */
+/* Pioneer Wagon */
 .tbar{height:10px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden;margin:4px 0}.tfill{height:100%;background:#e0a33a}
 .tparty{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.tparty li.low{color:#ffb35c}.tparty li.dead{opacity:.55;text-decoration:line-through}
 .tsup{font-size:.95rem;margin:6px 0}
