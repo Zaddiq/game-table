@@ -23,7 +23,7 @@ E.landmarkAt=w=>E.LANDMARKS.find(l=>l.m===w.miles);
 E.nextLandmark=w=>E.LANDMARKS.find(l=>l.m>w.miles);
 E.newWagon=(id,name,owner,opts)=>{ opts=opts||{}; const tr=E.TRADES[opts.trade||"banker"];
   const names=[owner].concat(NAMES.filter(n=>n!==owner)).slice(0,opts.size||E.PARTY);
-  return {id,name,cpu:opts.cpu||0,driver:opts.driver||0,trade:opts.trade||"banker",cash:tr.cash,food:0,oxen:0,clothes:0,parts:0,medicine:0,ammo:0,miles:0,hunt:null,huntTurn:-1,offer:null,
+  return {id,name,cpu:opts.cpu||0,driver:opts.driver||0,trade:opts.trade||"banker",cash:tr.cash,food:0,oxen:0,clothes:0,parts:0,medicine:0,ammo:0,miles:0,hunt:null,huntTurn:-1,fishTurn:-1,offer:null,
     party:names.map(n=>({name:n,hp:100,ill:null})),pace:"steady",rations:"full",cross:null,depth:0,ready:false,arrived:null,failed:null,orders:null,log:[]}; };
 /* people: [{id,name}]. mode "together": one wagon for everyone; "race": a wagon each, then computers (cpus) */
 E.newGame=(o,people)=>{ const g={v:1,mode:o.mode==="race"?"race":"together",phase:"shop",turn:0,weather:"clear",wagons:[],first:null,over:false,rank:[],log:[]};
@@ -64,15 +64,20 @@ E.cpuOrders=(g,rnd)=>{ for(const w of g.wagons){ if(!w.cpu||w.arrived||w.failed|
   if(d===3&&w.food<need) o.rations="bare"; if(E.alive(w).some(p=>p.hp<40)&&d<3) o.pace="rest"; E.order(g,w.id,o); } };
 /* hunting: a 4x4 field with one or two animals. Each shot uses a round of ammunition; an animal can bolt before you fire. At most 150 lb come back to the wagon. */
 E.HUNT={cells:16,maxShots:8,carry:150,bolt:.3,kinds:[["rabbit",.5,8],["deer",.35,60],["bison",.15,180]]};
-const field=rnd=>{ const n=1+(rnd()<.4?1:0), a=[]; for(let i=0;i<n;i++){ let c; let tries=0; do{ c=(Math.floor(rnd()*E.HUNT.cells)+tries)%E.HUNT.cells; tries++; }while(a.some(x=>x.c===c)&&tries<40); let r=rnd(),acc=0,k=E.HUNT.kinds[0]; for(const kk of E.HUNT.kinds){ acc+=kk[1]; if(r<acc){ k=kk; break; } } a.push({c,k:k[0],f:k[2]}); } return a; };
+E.FISH={cells:9,maxShots:6,carry:60,bolt:.4,kinds:[["minnow",.5,4],["trout",.35,12],["catfish",.15,30]]};
+const cfgOf=h=>h&&h.kind==="fish"?E.FISH:E.HUNT;
+const field=(rnd,C)=>{ C=C||E.HUNT; const n=1+(rnd()<.4?1:0), a=[]; for(let i=0;i<n;i++){ let c; let tries=0; do{ c=(Math.floor(rnd()*C.cells)+tries)%C.cells; tries++; }while(a.some(x=>x.c===c)&&tries<40); let r=rnd(),acc=0,k=C.kinds[0]; for(const kk of C.kinds){ acc+=kk[1]; if(r<acc){ k=kk; break; } } a.push({c,k:k[0],f:k[2]}); } return a; };
 E.canHunt=(g,w)=>g.phase==="trail"&&!w.arrived&&!w.failed&&!w.hunt&&w.ammo>0&&w.huntTurn!==g.turn&&!E.atRiver(w)&&!(w.orders&&w.orders.done);
 E.hunt=(g,id,rnd)=>{ const w=E.wagon(g,id); if(!w||g.phase!=="trail") return {ok:false,error:"Not now."}; if(w.ammo<1) return {ok:false,error:"You have no ammunition."}; if(!E.canHunt(g,w)) return {ok:false,error:"You can hunt once each turn, and not at a river."};
-  w.hunt={shots:Math.min(E.HUNT.maxShots,w.ammo),got:0,field:field(rnd),msg:"Tap a square to shoot."}; w.huntTurn=g.turn; return {ok:true}; };
-const endHunt=(w)=>{ const gain=Math.min(E.HUNT.carry,w.hunt.got); w.food+=gain; w.log=[gain?"You brought back "+gain+" lb of meat.":"You came back with nothing."]; w.hunt=null; return gain; };
-E.shoot=(g,id,cell,rnd)=>{ const w=E.wagon(g,id); if(!w||!w.hunt||g.phase!=="trail") return {ok:false,error:"You are not hunting."}; const h=w.hunt; cell=Math.floor(cell); if(!(cell>=0&&cell<E.HUNT.cells)) return {ok:false,error:"Tap a square."};
-  w.ammo--; h.shots--; const a=h.field.find(x=>x.c===cell);
-  if(!a) h.msg="You fired at empty ground."; else if(rnd()<E.HUNT.bolt) h.msg="The "+a.k+" bolted before you fired."; else{ h.got+=a.f; h.msg="You shot a "+a.k+" ("+a.f+" lb)."; }
-  if(h.shots<=0||w.ammo<=0){ const m=h.msg; endHunt(w); w.huntMsg=m+" "+w.log[0]; } else h.field=field(rnd); return {ok:true}; };
+  w.hunt={kind:"hunt",shots:Math.min(E.HUNT.maxShots,w.ammo),got:0,field:field(rnd),msg:"Tap a square to shoot."}; w.huntTurn=g.turn; return {ok:true}; };
+E.canFish=(g,w)=>g.phase==="trail"&&!w.arrived&&!w.failed&&!w.hunt&&w.fishTurn!==g.turn&&E.atRiver(w)&&!(w.orders&&w.orders.done);
+E.fish=(g,id,rnd)=>{ const w=E.wagon(g,id); if(!w||g.phase!=="trail") return {ok:false,error:"Not now."}; if(!E.canFish(g,w)) return {ok:false,error:"You can fish once each turn, at a river."};
+  w.hunt={kind:"fish",shots:E.FISH.maxShots,got:0,field:field(rnd,E.FISH),msg:"Tap a ripple to cast."}; w.fishTurn=g.turn; return {ok:true}; };
+const endHunt=(w)=>{ const fish=w.hunt.kind==="fish", gain=Math.min(cfgOf(w.hunt).carry,w.hunt.got); w.food+=gain; w.log=[gain?"You brought back "+gain+" lb of "+(fish?"fish":"meat")+".":"You came back with nothing."]; w.hunt=null; return gain; };
+E.shoot=(g,id,cell,rnd)=>{ const w=E.wagon(g,id); if(!w||!w.hunt||g.phase!=="trail") return {ok:false,error:"You are not hunting."}; const h=w.hunt; const C=cfgOf(h), fish=h.kind==="fish"; cell=Math.floor(cell); if(!(cell>=0&&cell<C.cells)) return {ok:false,error:"Tap a square."};
+  if(!fish) w.ammo--; h.shots--; const a=h.field.find(x=>x.c===cell);
+  if(!a) h.msg=fish?"Nothing bit.":"You fired at empty ground."; else if(rnd()<C.bolt) h.msg=fish?"The "+a.k+" got away.":"The "+a.k+" bolted before you fired."; else{ h.got+=a.f; h.msg=fish?"You caught a "+a.k+" ("+a.f+" lb).":"You shot a "+a.k+" ("+a.f+" lb)."; }
+  if(h.shots<=0||(!fish&&w.ammo<=0)){ const m=h.msg; endHunt(w); w.huntMsg=m+" "+w.log[0]; } else h.field=field(rnd,C); return {ok:true}; };
 E.stopHunt=(g,id)=>{ const w=E.wagon(g,id); if(!w||!w.hunt) return {ok:false,error:"You are not hunting."}; endHunt(w); w.huntMsg=w.log[0]; return {ok:true}; };
 /* a trader at a fort sometimes offers a swap */
 E.OFFERS=[{give:["medicine",1],get:["food",120]},{give:["food",100],get:["parts",1]},{give:["clothes",1],get:["food",80]},{give:["parts",1],get:["oxen",1]},{give:["cash",30],get:["oxen",1]},{give:["food",150],get:["medicine",1]},{give:["oxen",1],get:["cash",70]}];

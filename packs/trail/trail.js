@@ -16,14 +16,14 @@ T.command=(t,id,c,people)=>{ const g=t.game; g.msg="";
   if(g.stage!=="play"||!g.e) return false; const e=g.e, w=mine(g,id); if(!w) return false; let r;
   if(c.a==="trade"&&c.t){ r={ok:E.setTrade(e,w.id,c.t)}; }
   else if(c.a==="buy") r=E.buy(e,w.id,c.i,+c.q||1); else if(c.a==="sell") r=E.sell(e,w.id,c.i,+c.q||1);
-  else if(c.a==="hunt") r=E.hunt(e,w.id,Math.random); else if(c.a==="shoot") r=E.shoot(e,w.id,+c.c,Math.random); else if(c.a==="stophunt") r=E.stopHunt(e,w.id); else if(c.a==="trade"&&c.y!==undefined) r=E.trade(e,w.id,!!c.y);
+  else if(c.a==="hunt") r=E.hunt(e,w.id,Math.random); else if(c.a==="fish") r=E.fish(e,w.id,Math.random); else if(c.a==="shoot") r=E.shoot(e,w.id,+c.c,Math.random); else if(c.a==="stophunt") r=E.stopHunt(e,w.id); else if(c.a==="trade"&&c.y!==undefined) r=E.trade(e,w.id,!!c.y);
   else if(c.a==="ready"){ if(c.n!==g.n) return false; r=E.ready(e,w.id); }
   else if(c.a==="order"){ if(c.n!==g.n) return false; r=E.order(e,w.id,{pace:c.pace,rations:c.rations,cross:c.cross}); if(r.ok){ resolve(g); } }
   else return false;
   if(r&&r.error) w.msg=r.error; else w.msg=""; g.n++; return true; };
 T.main={label:t=>t.game.stage==="done"?"New game":"Start the trip",quiet:true,onPhone:()=>true,can:(t,people)=>t.game.stage!=="play"&&people.length>0,run:(t,people)=>{ if(t.game.stage==="done") t.game.stage="waiting"; return G.start(t.game,people); },auto:()=>false};
 T.skip=null;
-const wview=(w,e)=>{ const l=E.landmarkAt(w), nx=E.nextLandmark(w); return {id:w.id,name:w.name,cpu:!!w.cpu,miles:w.miles,food:w.food,oxen:w.oxen,clothes:w.clothes,parts:w.parts,medicine:w.medicine,ammo:w.ammo,offer:w.offer,canHunt:E.canHunt(e,w),hunt:w.hunt?{shots:w.hunt.shots,got:w.hunt.got,field:w.hunt.field.map(a=>({c:a.c,k:a.k})),msg:w.hunt.msg}:null,huntMsg:w.huntMsg||"",cash:Math.round(w.cash*100)/100,pace:w.pace,rations:w.rations,trade:w.trade,ready:w.ready,
+const wview=(w,e)=>{ const l=E.landmarkAt(w), nx=E.nextLandmark(w); return {id:w.id,name:w.name,cpu:!!w.cpu,miles:w.miles,food:w.food,oxen:w.oxen,clothes:w.clothes,parts:w.parts,medicine:w.medicine,ammo:w.ammo,offer:w.offer,canHunt:E.canHunt(e,w),canFish:E.canFish(e,w),hunt:w.hunt?{kind:w.hunt.kind,shots:w.hunt.shots,got:w.hunt.got,field:w.hunt.field.map(a=>({c:a.c,k:a.k})),msg:w.hunt.msg}:null,huntMsg:w.huntMsg||"",cash:Math.round(w.cash*100)/100,pace:w.pace,rations:w.rations,trade:w.trade,ready:w.ready,
   ordered:!!(w.orders&&w.orders.done),arrived:w.arrived,failed:w.failed,party:w.party.map(p=>({name:p.name,hp:Math.max(0,p.hp),ill:p.ill})),at:l?l.n:null,here:l?l.t:null,river:E.atRiver(w),depth:w.depth||(l&&l.d)||0,shop:E.canShop(w),
   next:nx?{n:nx.n,d:nx.m-w.miles}:null,log:w.log||[],score:w.score||0,msg:w.msg||"",owners:w.owners||[],shopOk:E.shopOk(w),prices:Object.fromEntries(Object.keys(E.ITEMS).map(k=>[k,E.price(w,k)]))}; };
 T.view=(t,people)=>{ const g=t.game, e=g.e; return {game:"trail",n:g.n,stage:g.stage,seatsHere:people.slice(0,4).map(p=>({id:p.id,name:p.name})),opts:g.opts,
@@ -59,14 +59,15 @@ T.phoneHtml=(v,id,ui,own)=>{
     if(v.over) h+='<ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(x=>'<li>'+esc(x.name)+': '+x.score+'</li>').join("")+'</ul>'+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New game</button>':"");
     else h+='<p class="dim">Waiting for the others to finish.</p>';
     return h+standings(v)+'<ul class="wlog">'+w.log.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'; }
-  if(hunting){ const H=w.hunt, E2={rabbit:"🐇",deer:"🦌",bison:"🦬"}; let cells=""; for(let c=0;c<16;c++){ const a=H.field.find(x=>x.c===c); cells+='<button class="hc" '+cmd({a:"shoot",c})+'>'+(a?E2[a.k]:"·")+'</button>'; }
-    return head("Hunting")+'<p id="hmsg">'+esc(H.msg)+'</p><p class="dim">Shots left: '+H.shots+' · meat so far: '+H.got+' lb (you can carry back '+E.HUNT.carry+')</p><div class="hgrid" id="hgrid">'+cells+'</div>'+msg+'<button class="wide" id="stophunt" '+cmd({a:"stophunt"})+'>Stop hunting</button>'; }
+  if(hunting){ const H=w.hunt, fish=H.kind==="fish", E2={rabbit:"🐇",deer:"🦌",bison:"🦬",minnow:"🐟",trout:"🐟",catfish:"🐟"}, N=fish?9:16, carry=fish?E.FISH.carry:E.HUNT.carry; let cells=""; for(let c=0;c<N;c++){ const a=H.field.find(x=>x.c===c); cells+='<button class="hc" '+cmd({a:"shoot",c})+'>'+(a?E2[a.k]:fish?"≈":"·")+'</button>'; }
+    return head(fish?"Fishing":"Hunting")+'<p id="hmsg">'+esc(H.msg)+'</p><p class="dim">'+(fish?"Casts":"Shots")+' left: '+H.shots+' · '+(fish?"fish":"meat")+' so far: '+H.got+' lb (you can carry back '+carry+')</p><div class="hgrid'+(fish?" fish":"")+'" id="hgrid">'+cells+'</div>'+msg+'<button class="wide" id="stophunt" '+cmd({a:"stophunt"})+'>'+(fish?"Stop fishing":"Stop hunting")+'</button>'; }
   let h=head(w.ordered?"Waiting for the others":"Day "+v.day+" · "+v.weather+(w.at?" · at "+esc(w.at):""))+bar(w)+'<p class="dim">'+w.miles+' of '+E.MILES+' miles'+(w.next?" · "+esc(w.next.n)+" in "+w.next.d+" miles":"")+'</p>'+supplies(w)+partyHtml(w);
   if(v.last.length) h+='<ul class="wlog" id="last">'+v.last.slice(0,6).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
   h+=msg;
   if(w.huntMsg&&!w.ordered) h+='<p class="dim" id="huntdone">'+esc(w.huntMsg)+'</p>';
   if(w.offer&&!w.ordered){ const O=w.offer, nm=k=>k==="cash"?"$":(E.ITEMS[k].name.replace(/ \(.*\)/,"")), amt=(k,q)=>k==="cash"?"$"+q:q+" "+nm(k).toLowerCase(); h+='<div class="toffer" id="offer"><p>A trader offers <b>'+amt(O.get[0],O.get[1])+'</b> for your <b>'+amt(O.give[0],O.give[1])+'</b>.</p><div class="row"><button '+cmd({a:"trade",y:1})+'>Accept</button><button class="plain" '+cmd({a:"trade",y:0})+'>No thanks</button></div></div>'; }
   if(!w.ordered){
+    if(w.canFish) h+='<button class="wide" id="fish" '+cmd({a:"fish"})+'>Go fishing while you decide</button>';
     if(w.canHunt) h+='<button class="wide" id="hunt" '+cmd({a:"hunt"})+'>Go hunting (uses ammunition)</button>';
     if(w.shop) h+='<h2 class="tight">Buy supplies at '+esc(w.at)+'</h2>'+shopHtml(v,w);
     if(w.river) h+='<h2 class="tight">River crossing</h2><p class="dim">'+esc(w.at)+' is about '+w.depth+' feet deep. Fording is risky, caulking the wagon is safer, the ferry costs $'+E.FERRY+', or wait a turn for the water to drop.</p><div class="row tcross">'+sel("cross","ford","Ford")+sel("cross","caulk","Caulk")+sel("cross","ferry","Ferry")+sel("cross","wait","Wait")+'</div>';

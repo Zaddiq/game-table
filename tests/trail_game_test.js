@@ -31,6 +31,9 @@ t=mk(); g=t.game; const ww=g.e.wagons[0]; T.command(t,"a",{a:"buy",i:"oxen",q:6}
 T.command(t,"a",{a:"hunt"},people); assert(ww.hunt); let vh=T.view(t,people); assert(vh.wagons[0].hunt.field.length>=1); h=T.phoneHtml(vh,"a",{},{}); assert(/id="hgrid"/.test(h)&&/id="stophunt"/.test(h));
 T.command(t,"a",{a:"shoot",c:vh.wagons[0].hunt.field[0].c},people); T.command(t,"a",{a:"stophunt"},people); assert.strictEqual(ww.hunt,null); assert(/id="huntdone"/.test(T.phoneHtml(T.view(t,people),"a",{},{})));
 ww.offer={give:["medicine",0],get:["food",10]}; assert(/id="offer"/.test(T.phoneHtml(T.view(t,people),"a",{},{}))); T.command(t,"a",{a:"trade",y:0},people); assert.strictEqual(ww.offer,null);
+// fishing through the commands
+t=mk(); g=t.game; T.command(t,"a",{a:"buy",i:"oxen",q:6},people); T.command(t,"a",{a:"buy",i:"food",q:8},people); T.command(t,"a",{a:"ready",n:g.n},people); g.e.wagons[0].miles=130; g.e.wagons[0].cross=false;
+assert(/id="fish"/.test(T.phoneHtml(T.view(t,people),"a",{},{}))); T.command(t,"a",{a:"fish"},people); assert(g.e.wagons[0].hunt); h=T.phoneHtml(T.view(t,people),"a",{},{}); assert(/Fishing/.test(h)&&/hgrid fish/.test(h)); T.command(t,"a",{a:"stophunt"},people); assert(!/id="fish"/.test(T.phoneHtml(T.view(t,people),"a",{},{})));
 // solo race adds a computer; solo together has a four-person party
 t={game:T.newGame()}; t.game.opts.mode="1"; T.command(t,"a",{a:"start",n:0},people.slice(0,1)); assert.strictEqual(t.game.e.wagons.length,2);
 console.log("trail game ok");

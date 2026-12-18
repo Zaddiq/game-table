@@ -32,6 +32,9 @@ with sync_playwright() as pw:
     a.click("#go"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 14')",timeout=10000)
     # the first turn ends at the first river
     assert a.locator(".tcross").count()==1, "river choices show"
+    a.click("#fish"); a.wait_for_selector("#hgrid.fish"); assert a.locator(".hc").count()==9
+    a.screenshot(path=SHOTS+"trail-fish.png"); a.locator(".hc").nth(4).click(); a.wait_for_timeout(300); assert "Casts left: 5" in a.inner_text("body")
+    a.click("#stophunt"); a.wait_for_selector("#go"); assert a.locator("#fish").count()==0
     a.click("button[data-cross=ferry]"); assert a.locator("button.sel[data-cross=ferry]").count()==1
     a.screenshot(path=SHOTS+"trail-river.png")
     a.click("#go"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 28')",timeout=10000)

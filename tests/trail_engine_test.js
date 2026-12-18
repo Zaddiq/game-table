@@ -67,4 +67,11 @@ console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/rac
   ww.offer={give:["cash",30],get:["oxen",1]}; const c=ww.cash; assert(E.trade(gg,"w0",true).ok); assert.strictEqual(ww.cash,c-30); assert.strictEqual(ww.oxen,7);
   // arriving at a fort can bring an offer
   ww.miles=300; ww.cross=true; E.order(gg,"w0",{pace:"steady"}); E.step(gg,()=>0.5); assert.strictEqual(ww.miles,330); assert(ww.offer&&ww.offer.give&&ww.offer.get,"a trader at the fort"); }
+// fishing: only at a river, once a turn, no ammunition, capped at 60 lb
+{ const gg=E.newGame({mode:"together"},people), ww=gg.wagons[0]; E.buy(gg,"w0","oxen",6); E.buy(gg,"w0","food",5); E.ready(gg,"w0");
+  assert(!E.fish(gg,"w0",seed(3)).ok,"not at a river"); ww.miles=130; ww.cross=false; assert(E.canFish(gg,ww)); assert(!E.hunt(gg,"w0",seed(3)).ok,"no hunting at a river");
+  assert(E.fish(gg,"w0",seed(3)).ok); assert.strictEqual(ww.hunt.kind,"fish"); assert.strictEqual(ww.hunt.shots,6); assert(ww.hunt.field.every(a=>a.c>=0&&a.c<9)); assert(!E.order(gg,"w0",{cross:"ferry"}).ok,"finish fishing first");
+  const f0=ww.food, am=ww.ammo; const c=ww.hunt.field[0].c; E.shoot(gg,"w0",c,()=>0.99); assert(ww.hunt.got>0); assert.strictEqual(ww.ammo,am,"fishing uses no ammunition");
+  ww.hunt.got=500; E.stopHunt(gg,"w0"); assert.strictEqual(ww.food,f0+60); assert(!E.fish(gg,"w0",seed(3)).ok,"once a turn");
+  let n=0; ww.fishTurn=-1; E.fish(gg,"w0",seed(8)); while(ww.hunt&&n++<20) E.shoot(gg,"w0",0,seed(n)); assert.strictEqual(ww.hunt,null,"ends after six casts"); }
 console.log("trail engine ok");
