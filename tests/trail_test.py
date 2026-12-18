@@ -34,15 +34,15 @@ with sync_playwright() as pw:
     assert a.locator(".tcross").count()==1, "river choices show"
     a.click("#fish"); a.wait_for_selector("#hgrid.fish"); assert a.locator(".hc").count()==9
     a.screenshot(path=SHOTS+"trail-fish.png"); a.locator(".hc").nth(4).click(); a.wait_for_timeout(300); assert "Casts left: 5" in a.inner_text("body")
-    a.click("#stophunt"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 28')",timeout=10000); assert a.locator(".tcross").count()==1, "still at the river"
+    a.click("#stophunt"); a.wait_for_selector("#go"); assert a.locator("#fish").count()==0
     a.click("button[data-cross=ferry]"); assert a.locator("button.sel[data-cross=ferry]").count()==1
     a.screenshot(path=SHOTS+"trail-river.png")
-    a.click("#go"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 42')",timeout=10000)
+    a.click("#go"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 28')",timeout=10000)
     assert a.locator(".tcross").count()==0
     a.click("button[data-pace=rest]"); a.click("button[data-rations=half]"); assert a.locator("button.sel[data-pace=rest]").count()==1
     a.click("#helpbtn"); assert a.locator("#help li").count()>=4
     a.screenshot(path=SHOTS+"trail-phone.png"); t.screenshot(path=SHOTS+"trail-table.png")
-    assert "Day 42" in t.inner_text("body")
+    assert "Day 28" in t.inner_text("body")
     print("errors",errors); assert not errors
     b.close()
 print("trail_test passed")

@@ -16,7 +16,7 @@ T.command=(t,id,c,people)=>{ const g=t.game; g.msg="";
   if(g.stage!=="play"||!g.e) return false; const e=g.e, w=mine(g,id); if(!w) return false; let r;
   if(c.a==="trade"&&c.t){ r={ok:E.setTrade(e,w.id,c.t)}; }
   else if(c.a==="buy") r=E.buy(e,w.id,c.i,+c.q||1); else if(c.a==="sell") r=E.sell(e,w.id,c.i,+c.q||1);
-  else if(c.a==="hunt") r=E.hunt(e,w.id,Math.random); else if(c.a==="fish") r=E.fish(e,w.id,Math.random); else if(c.a==="shoot") { r=E.shoot(e,w.id,+c.c,Math.random); if(r.ok&&!w.hunt) resolve(g); } else if(c.a==="stophunt"){ r=E.stopHunt(e,w.id); if(r.ok) resolve(g); } else if(c.a==="trade"&&c.y!==undefined) r=E.trade(e,w.id,!!c.y);
+  else if(c.a==="hunt") r=E.hunt(e,w.id,Math.random); else if(c.a==="fish") r=E.fish(e,w.id,Math.random); else if(c.a==="shoot") r=E.shoot(e,w.id,+c.c,Math.random); else if(c.a==="stophunt") r=E.stopHunt(e,w.id); else if(c.a==="trade"&&c.y!==undefined) r=E.trade(e,w.id,!!c.y);
   else if(c.a==="ready"){ if(c.n!==g.n) return false; r=E.ready(e,w.id); }
   else if(c.a==="order"){ if(c.n!==g.n) return false; r=E.order(e,w.id,{pace:c.pace,rations:c.rations,cross:c.cross}); if(r.ok){ resolve(g); } }
   else return false;
@@ -67,7 +67,7 @@ T.phoneHtml=(v,id,ui,own)=>{
   if(w.huntMsg&&!w.ordered) h+='<p class="dim" id="huntdone">'+esc(w.huntMsg)+'</p>';
   if(w.offer&&!w.ordered){ const O=w.offer, nm=k=>k==="cash"?"$":(E.ITEMS[k].name.replace(/ \(.*\)/,"")), amt=(k,q)=>k==="cash"?"$"+q:q+" "+nm(k).toLowerCase(); h+='<div class="toffer" id="offer"><p>A trader offers <b>'+amt(O.get[0],O.get[1])+'</b> for your <b>'+amt(O.give[0],O.give[1])+'</b>.</p><div class="row"><button '+cmd({a:"trade",y:1})+'>Accept</button><button class="plain" '+cmd({a:"trade",y:0})+'>No thanks</button></div></div>'; }
   if(!w.ordered){
-    if(w.canFish) h+='<button class="wide" id="fish" '+cmd({a:"fish"})+'>Go fishing (uses this turn)</button>';
+    if(w.canFish) h+='<button class="wide" id="fish" '+cmd({a:"fish"})+'>Go fishing while you decide</button>';
     if(w.canHunt) h+='<button class="wide" id="hunt" '+cmd({a:"hunt"})+'>Go hunting (uses ammunition)</button>';
     if(w.shop) h+='<h2 class="tight">Buy supplies at '+esc(w.at)+'</h2>'+shopHtml(v,w);
     if(w.river) h+='<h2 class="tight">River crossing</h2><p class="dim">'+esc(w.at)+' is about '+w.depth+' feet deep. Fording is risky, caulking the wagon is safer, the ferry costs $'+E.FERRY+', or wait a turn for the water to drop.</p><div class="row tcross">'+sel("cross","ford","Ford")+sel("cross","caulk","Caulk")+sel("cross","ferry","Ferry")+sel("cross","wait","Wait")+'</div>';
