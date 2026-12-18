@@ -72,6 +72,6 @@ console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/rac
   assert(!E.fish(gg,"w0",seed(3)).ok,"not at a river"); ww.miles=130; ww.cross=false; assert(E.canFish(gg,ww)); assert(!E.hunt(gg,"w0",seed(3)).ok,"no hunting at a river");
   assert(E.fish(gg,"w0",seed(3)).ok); assert.strictEqual(ww.hunt.kind,"fish"); assert.strictEqual(ww.hunt.shots,6); assert(ww.hunt.field.every(a=>a.c>=0&&a.c<9)); assert(!E.order(gg,"w0",{cross:"ferry"}).ok,"finish fishing first");
   const f0=ww.food, am=ww.ammo; const c=ww.hunt.field[0].c; E.shoot(gg,"w0",c,()=>0.99); assert(ww.hunt.got>0); assert.strictEqual(ww.ammo,am,"fishing uses no ammunition");
-  ww.hunt.got=500; E.stopHunt(gg,"w0"); assert.strictEqual(ww.food,f0+60); assert(!E.fish(gg,"w0",seed(3)).ok,"once a turn");
+  ww.hunt.got=500; E.stopHunt(gg,"w0"); assert.strictEqual(ww.food,f0+60); assert(!E.fish(gg,"w0",seed(3)).ok,"once a turn"); assert(ww.orders&&ww.orders.done&&ww.orders.cross==="wait","fishing takes the turn"); const m0=ww.miles; E.step(gg,()=>0.5); assert.strictEqual(ww.miles,m0,"still at the river after fishing"); assert(E.atRiver(ww)); assert(/fish/.test(ww.log.join(" ")),"the catch is in the turn log");
   let n=0; ww.fishTurn=-1; E.fish(gg,"w0",seed(8)); while(ww.hunt&&n++<20) E.shoot(gg,"w0",0,seed(n)); assert.strictEqual(ww.hunt,null,"ends after six casts"); }
 console.log("trail engine ok");

@@ -70,10 +70,11 @@ const field=(rnd,C)=>{ C=C||E.HUNT; const n=1+(rnd()<.4?1:0), a=[]; for(let i=0;
 E.canHunt=(g,w)=>g.phase==="trail"&&!w.arrived&&!w.failed&&!w.hunt&&w.ammo>0&&w.huntTurn!==g.turn&&!E.atRiver(w)&&!(w.orders&&w.orders.done);
 E.hunt=(g,id,rnd)=>{ const w=E.wagon(g,id); if(!w||g.phase!=="trail") return {ok:false,error:"Not now."}; if(w.ammo<1) return {ok:false,error:"You have no ammunition."}; if(!E.canHunt(g,w)) return {ok:false,error:"You can hunt once each turn, and not at a river."};
   w.hunt={kind:"hunt",shots:Math.min(E.HUNT.maxShots,w.ammo),got:0,field:field(rnd),msg:"Tap a square to shoot."}; w.huntTurn=g.turn; return {ok:true}; };
+/* fishing takes the whole turn: it counts as waiting at the river (the water drops a little) */
 E.canFish=(g,w)=>g.phase==="trail"&&!w.arrived&&!w.failed&&!w.hunt&&w.fishTurn!==g.turn&&E.atRiver(w)&&!(w.orders&&w.orders.done);
 E.fish=(g,id,rnd)=>{ const w=E.wagon(g,id); if(!w||g.phase!=="trail") return {ok:false,error:"Not now."}; if(!E.canFish(g,w)) return {ok:false,error:"You can fish once each turn, at a river."};
   w.hunt={kind:"fish",shots:E.FISH.maxShots,got:0,field:field(rnd,E.FISH),msg:"Tap a ripple to cast."}; w.fishTurn=g.turn; return {ok:true}; };
-const endHunt=(w)=>{ const fish=w.hunt.kind==="fish", gain=Math.min(cfgOf(w.hunt).carry,w.hunt.got); w.food+=gain; w.log=[gain?"You brought back "+gain+" lb of "+(fish?"fish":"meat")+".":"You came back with nothing."]; w.hunt=null; return gain; };
+const endHunt=(w)=>{ const fish=w.hunt.kind==="fish", gain=Math.min(cfgOf(w.hunt).carry,w.hunt.got); w.food+=gain; w.log=[gain?"You brought back "+gain+" lb of "+(fish?"fish":"meat")+".":"You came back with nothing."]; if(fish){ w.orders={done:true,cross:"wait"}; w.pace="rest"; w.fishNote=w.log[0]; } w.hunt=null; return gain; };
 E.shoot=(g,id,cell,rnd)=>{ const w=E.wagon(g,id); if(!w||!w.hunt||g.phase!=="trail") return {ok:false,error:"You are not hunting."}; const h=w.hunt; const C=cfgOf(h), fish=h.kind==="fish"; cell=Math.floor(cell); if(!(cell>=0&&cell<C.cells)) return {ok:false,error:"Tap a square."};
   if(!fish) w.ammo--; h.shots--; const a=h.field.find(x=>x.c===cell);
   if(!a) h.msg=fish?"Nothing bit.":"You fired at empty ground."; else if(rnd()<C.bolt) h.msg=fish?"The "+a.k+" got away.":"The "+a.k+" bolted before you fired."; else{ h.got+=a.f; h.msg=fish?"You caught a "+a.k+" ("+a.f+" lb).":"You shot a "+a.k+" ("+a.f+" lb)."; }
@@ -96,7 +97,7 @@ function crossRiver(w,rnd,how,depth){ const out=[];
   else out.push("You crossed safely."); return out; }
 /* one two-week turn for every wagon that is still going */
 E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weather=WEATHER(g.turn,rnd); g.log=[g.weather==="clear"?"":"Weather: "+g.weather+"."].filter(Boolean);
-  for(const w of g.wagons){ if(w.arrived||w.failed) continue; if(w.hunt) endHunt(w); w.log=[]; const o=w.orders||{cross:"caulk"}; const al=E.alive(w);
+  for(const w of g.wagons){ if(w.arrived||w.failed) continue; if(w.hunt) endHunt(w); const note=w.fishNote; w.fishNote=""; w.log=note?[note]:[]; const o=w.orders||{cross:"caulk"}; const al=E.alive(w);
     /* rivers first */
     let moveScale=1;
     if(E.atRiver(w)){ const l=E.landmarkAt(w); if(!w.depth) w.depth=l.d+(g.weather==="rain"||g.weather==="storm"?1:0);
