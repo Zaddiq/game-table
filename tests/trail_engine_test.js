@@ -50,4 +50,21 @@ const gA=trip(3,"careful"); gA.wagons.forEach(x=>assert.strictEqual(x.score,E.sc
 let races=0, arrivals=0; for(let i=0;i<60;i++){ const R=seed(i+500); const g=E.newGame({mode:"race",cpus:3,driver:1+i%3},[{id:"a",name:"Ann"}]); E.buy(g,"w0","oxen",6); E.buy(g,"w0","food",9); E.buy(g,"w0","medicine",2); E.ready(g,"w0"); let k=0;
   while(!g.over&&k++<40){ const w=g.wagons[0]; if(!w.arrived&&!w.failed) human(g,w,"careful"); E.cpuOrders(g,R); E.step(g,R); } assert(g.over); races++; arrivals+=g.rank.length; assert(g.rank.length===new Set(g.rank).size); }
 console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/races>=1.2,"races should usually have winners");
+// hunting: needs ammo, once a turn, shots use ammo, meat is capped, no hunting at a river
+{ const gg=E.newGame({mode:"together"},people), ww=gg.wagons[0]; E.buy(gg,"w0","oxen",6); E.buy(gg,"w0","food",5); E.ready(gg,"w0");
+  assert(!E.hunt(gg,"w0",seed(4)).ok,"no ammo, no hunt"); ww.ammo=0; ww.cash=100; assert(E.buy(gg,"w0","ammo",2).ok); assert.strictEqual(ww.ammo,20);
+  assert(E.hunt(gg,"w0",seed(4)).ok); assert.strictEqual(ww.hunt.shots,8); assert(!E.hunt(gg,"w0",seed(4)).ok,"already hunting"); assert(!E.order(gg,"w0",{pace:"steady"}).ok,"finish hunting first"); assert(!E.buy(gg,"w0","food",1).ok);
+  const f0=ww.food; const cell=ww.hunt.field[0].c; const R=()=>0.99; /* rnd 0.99: animal does not bolt? bolt when rnd<.3, so no */ assert(E.shoot(gg,"w0",cell,R).ok); assert(ww.hunt.got>0); assert.strictEqual(ww.ammo,19);
+  assert(E.stopHunt(gg,"w0").ok); assert(ww.food>f0&&ww.food<=f0+E.HUNT.carry); assert.strictEqual(ww.hunt,null); assert(!E.hunt(gg,"w0",seed(4)).ok,"once a turn");
+  E.order(gg,"w0",{pace:"steady"}); E.step(gg,()=>0.5); ww.cross=true; assert(E.hunt(gg,"w0",seed(9)).ok,"can hunt again next turn"); const c2=ww.hunt.field[0].c; E.shoot(gg,"w0",(c2+1)%16===ww.hunt.field[1]?.c?(c2+2)%16:(c2+1)%16,()=>0.99); assert(/empty ground/.test(ww.hunt.msg)||ww.hunt.got>0);
+  while(ww.hunt) E.shoot(gg,"w0",0,()=>0.5); assert(ww.ammo>=0); }
+// bolting animals give nothing; river blocks hunting
+{ const gg=E.newGame({mode:"together"},people), ww=gg.wagons[0]; E.buy(gg,"w0","oxen",6); E.buy(gg,"w0","food",5); E.buy(gg,"w0","ammo",1); E.ready(gg,"w0"); E.hunt(gg,"w0",seed(4)); const c=ww.hunt.field[0].c; E.shoot(gg,"w0",c,()=>0.0); assert.strictEqual(ww.hunt.got,0); E.stopHunt(gg,"w0"); ww.huntTurn=-1; ww.miles=130; ww.cross=false; assert(!E.hunt(gg,"w0",seed(4)).ok,"no hunting at a river"); }
+// trader offers: accept swaps goods, refusing clears, missing goods refused
+{ const gg=E.newGame({mode:"together"},people), ww=gg.wagons[0]; E.buy(gg,"w0","oxen",6); E.buy(gg,"w0","food",5); E.buy(gg,"w0","medicine",1); E.ready(gg,"w0"); assert(!E.trade(gg,"w0",true).ok);
+  ww.offer={give:["medicine",1],get:["food",120]}; const f=ww.food; assert(E.trade(gg,"w0",true).ok); assert.strictEqual(ww.food,f+120); assert.strictEqual(ww.medicine,0); assert.strictEqual(ww.offer,null);
+  ww.offer={give:["parts",1],get:["oxen",1]}; assert(!E.trade(gg,"w0",true).ok,"cannot give what you lack"); assert(E.trade(gg,"w0",false).ok); assert.strictEqual(ww.offer,null);
+  ww.offer={give:["cash",30],get:["oxen",1]}; const c=ww.cash; assert(E.trade(gg,"w0",true).ok); assert.strictEqual(ww.cash,c-30); assert.strictEqual(ww.oxen,7);
+  // arriving at a fort can bring an offer
+  ww.miles=300; ww.cross=true; E.order(gg,"w0",{pace:"steady"}); E.step(gg,()=>0.5); assert.strictEqual(ww.miles,330); assert(ww.offer&&ww.offer.give&&ww.offer.get,"a trader at the fort"); }
 console.log("trail engine ok");

@@ -10,7 +10,7 @@ E.LANDMARKS=[
   {n:"Stone Bluff",m:700,t:"sight"},{n:"Fort Ledger",m:900,t:"fort"},{n:"Snake Crossing",m:1100,t:"river",d:3},{n:"High Pass",m:1300,t:"sight"},
   {n:"Fort Aldridge",m:1500,t:"fort"},{n:"Wide Rapids",m:1750,t:"river",d:5},{n:"Green Valley",m:2000,t:"end"}];
 E.TRADES={banker:{name:"Banker",cash:1600,mult:1},carpenter:{name:"Carpenter",cash:800,mult:2},farmer:{name:"Farmer",cash:400,mult:3}};
-E.ITEMS={oxen:{name:"Oxen",price:40,unit:1},food:{name:"Food (100 lb)",price:20,unit:100},clothes:{name:"Clothes (set)",price:12,unit:1},parts:{name:"Wagon parts",price:20,unit:1},medicine:{name:"Medicine",price:15,unit:1}};
+E.ITEMS={oxen:{name:"Oxen",price:40,unit:1},food:{name:"Food (100 lb)",price:20,unit:100},clothes:{name:"Clothes (set)",price:12,unit:1},parts:{name:"Wagon parts",price:20,unit:1},medicine:{name:"Medicine",price:15,unit:1},ammo:{name:"Ammunition (10 shots)",price:3,unit:10}};
 E.PACE={rest:0,steady:1,hard:1.3}; E.RATIONS={full:3,half:2,bare:1};
 E.ILLNESS=[["dysentery",.4],["cholera",.2],["typhoid",.2],["measles",.2]];
 E.FERRY=15;
@@ -23,7 +23,7 @@ E.landmarkAt=w=>E.LANDMARKS.find(l=>l.m===w.miles);
 E.nextLandmark=w=>E.LANDMARKS.find(l=>l.m>w.miles);
 E.newWagon=(id,name,owner,opts)=>{ opts=opts||{}; const tr=E.TRADES[opts.trade||"banker"];
   const names=[owner].concat(NAMES.filter(n=>n!==owner)).slice(0,opts.size||E.PARTY);
-  return {id,name,cpu:opts.cpu||0,driver:opts.driver||0,trade:opts.trade||"banker",cash:tr.cash,food:0,oxen:0,clothes:0,parts:0,medicine:0,miles:0,
+  return {id,name,cpu:opts.cpu||0,driver:opts.driver||0,trade:opts.trade||"banker",cash:tr.cash,food:0,oxen:0,clothes:0,parts:0,medicine:0,ammo:0,miles:0,hunt:null,huntTurn:-1,offer:null,
     party:names.map(n=>({name:n,hp:100,ill:null})),pace:"steady",rations:"full",cross:null,depth:0,ready:false,arrived:null,failed:null,orders:null,log:[]}; };
 /* people: [{id,name}]. mode "together": one wagon for everyone; "race": a wagon each, then computers (cpus) */
 E.newGame=(o,people)=>{ const g={v:1,mode:o.mode==="race"?"race":"together",phase:"shop",turn:0,weather:"clear",wagons:[],first:null,over:false,rank:[],log:[]};
@@ -33,11 +33,11 @@ E.newGame=(o,people)=>{ const g={v:1,mode:o.mode==="race"?"race":"together",phas
     const nc=Math.max(0,Math.min(o.cpus|0,4-g.wagons.length)); for(let i=0;i<nc;i++){ const d=+o.driver||2, w=E.newWagon("c"+i,"Computer "+(i+1)+" ("+["","Careful","Balanced","Reckless"][d]+")",NAMES[(i+3)%NAMES.length],{trade:"carpenter",cpu:1,driver:d}); w.owners=[]; g.wagons.push(w); E.autoShop(w); w.ready=true; } }
   return g; };
 E.wagon=(g,id)=>g.wagons.find(w=>w.id===id);
-E.setTrade=(g,id,trade)=>{ const w=E.wagon(g,id); if(g.phase!=="shop"||!w||!E.TRADES[trade]||w.ready) return false; w.trade=trade; w.cash=E.TRADES[trade].cash; w.food=w.oxen=w.clothes=w.parts=w.medicine=0; return true; };
+E.setTrade=(g,id,trade)=>{ const w=E.wagon(g,id); if(g.phase!=="shop"||!w||!E.TRADES[trade]||w.ready) return false; w.trade=trade; w.cash=E.TRADES[trade].cash; w.food=w.oxen=w.clothes=w.parts=w.medicine=w.ammo=0; return true; };
 E.canShop=w=>!w.arrived&&!w.failed&&!!E.landmarkAt(w)&&["town","fort"].includes(E.landmarkAt(w).t);
 E.buy=(g,id,item,qty)=>{ const w=E.wagon(g,id), it=E.ITEMS[item]; qty=Math.floor(qty);
   if(!w||!it||!(qty>0)) return {ok:false,error:"Nothing to buy."}; if(w.ready&&g.phase==="shop") return {ok:false,error:"You are ready already."}; if(!E.canShop(w)) return {ok:false,error:"You can only buy at a town or fort."};
-  if(g.phase==="trail"&&w.orders&&w.orders.done) return {ok:false,error:"Orders are in."};
+  if(g.phase==="trail"&&w.orders&&w.orders.done) return {ok:false,error:"Orders are in."}; if(w.hunt) return {ok:false,error:"Finish hunting first."};
   const cost=Math.round(E.price(w,item)*qty*100)/100; if(cost>w.cash+1e-9) return {ok:false,error:"Not enough money."};
   if(item==="oxen"&&w.oxen+qty>12) return {ok:false,error:"A wagon can pull at most 12 oxen."};
   w.cash=Math.round((w.cash-cost)*100)/100; w[item]+=qty*it.unit; return {ok:true,cost}; };
@@ -51,7 +51,7 @@ E.autoShop=w=>{ const plan=[["oxen",6],["food",8],["clothes",w.party.length],["p
   for(const [item,q] of plan){ for(let i=0;i<q;i++){ const c=E.price(w,item); if(c>w.cash) break; w.cash=Math.round((w.cash-c)*100)/100; w[item]+=E.ITEMS[item].unit; } } };
 /* orders for the coming turn: pace, rations and what to do at a river. A wagon with no orders keeps its last pace and rations. */
 E.order=(g,id,o)=>{ const w=E.wagon(g,id); if(g.phase!=="trail"||!w||w.arrived||w.failed) return {ok:false,error:"Not now."};
-  if(o.pace!==undefined&&!(o.pace in E.PACE)) return {ok:false,error:"Bad pace."}; if(o.rations!==undefined&&!(o.rations in E.RATIONS)) return {ok:false,error:"Bad rations."};
+  if(w.hunt) return {ok:false,error:"Finish hunting first."}; if(o.pace!==undefined&&!(o.pace in E.PACE)) return {ok:false,error:"Bad pace."}; if(o.rations!==undefined&&!(o.rations in E.RATIONS)) return {ok:false,error:"Bad rations."};
   if(o.cross!==undefined&&!["ford","caulk","ferry","wait"].includes(o.cross)) return {ok:false,error:"Bad crossing."};
   if(o.cross==="ferry"&&w.cash<E.FERRY) return {ok:false,error:"The ferry costs $"+E.FERRY+"."};
   if(o.pace) w.pace=o.pace; if(o.rations) w.rations=o.rations; w.orders={done:true,cross:o.cross||"caulk"}; return {ok:true}; };
@@ -62,6 +62,24 @@ E.cpuOrders=(g,rnd)=>{ for(const w of g.wagons){ if(!w.cpu||w.arrived||w.failed|
     if(w.medicine<1) E.buy(g,w.id,"medicine",1); if(w.oxen<4) E.buy(g,w.id,"oxen",1); if(d===1&&w.parts<3) E.buy(g,w.id,"parts",1); } }
   const o={pace:d===1?"steady":d===2?"steady":"hard",rations:d===1?"full":(w.food<need*1.2?"half":"full"),cross:d===1?(w.cash>=E.FERRY?"ferry":"caulk"):d===2?"caulk":"ford"};
   if(d===3&&w.food<need) o.rations="bare"; if(E.alive(w).some(p=>p.hp<40)&&d<3) o.pace="rest"; E.order(g,w.id,o); } };
+/* hunting: a 4x4 field with one or two animals. Each shot uses a round of ammunition; an animal can bolt before you fire. At most 150 lb come back to the wagon. */
+E.HUNT={cells:16,maxShots:8,carry:150,bolt:.3,kinds:[["rabbit",.5,8],["deer",.35,60],["bison",.15,180]]};
+const field=rnd=>{ const n=1+(rnd()<.4?1:0), a=[]; for(let i=0;i<n;i++){ let c; let tries=0; do{ c=(Math.floor(rnd()*E.HUNT.cells)+tries)%E.HUNT.cells; tries++; }while(a.some(x=>x.c===c)&&tries<40); let r=rnd(),acc=0,k=E.HUNT.kinds[0]; for(const kk of E.HUNT.kinds){ acc+=kk[1]; if(r<acc){ k=kk; break; } } a.push({c,k:k[0],f:k[2]}); } return a; };
+E.canHunt=(g,w)=>g.phase==="trail"&&!w.arrived&&!w.failed&&!w.hunt&&w.ammo>0&&w.huntTurn!==g.turn&&!E.atRiver(w)&&!(w.orders&&w.orders.done);
+E.hunt=(g,id,rnd)=>{ const w=E.wagon(g,id); if(!w||g.phase!=="trail") return {ok:false,error:"Not now."}; if(w.ammo<1) return {ok:false,error:"You have no ammunition."}; if(!E.canHunt(g,w)) return {ok:false,error:"You can hunt once each turn, and not at a river."};
+  w.hunt={shots:Math.min(E.HUNT.maxShots,w.ammo),got:0,field:field(rnd),msg:"Tap a square to shoot."}; w.huntTurn=g.turn; return {ok:true}; };
+const endHunt=(w)=>{ const gain=Math.min(E.HUNT.carry,w.hunt.got); w.food+=gain; w.log=[gain?"You brought back "+gain+" lb of meat.":"You came back with nothing."]; w.hunt=null; return gain; };
+E.shoot=(g,id,cell,rnd)=>{ const w=E.wagon(g,id); if(!w||!w.hunt||g.phase!=="trail") return {ok:false,error:"You are not hunting."}; const h=w.hunt; cell=Math.floor(cell); if(!(cell>=0&&cell<E.HUNT.cells)) return {ok:false,error:"Tap a square."};
+  w.ammo--; h.shots--; const a=h.field.find(x=>x.c===cell);
+  if(!a) h.msg="You fired at empty ground."; else if(rnd()<E.HUNT.bolt) h.msg="The "+a.k+" bolted before you fired."; else{ h.got+=a.f; h.msg="You shot a "+a.k+" ("+a.f+" lb)."; }
+  if(h.shots<=0||w.ammo<=0){ const m=h.msg; endHunt(w); w.huntMsg=m+" "+w.log[0]; } else h.field=field(rnd); return {ok:true}; };
+E.stopHunt=(g,id)=>{ const w=E.wagon(g,id); if(!w||!w.hunt) return {ok:false,error:"You are not hunting."}; endHunt(w); w.huntMsg=w.log[0]; return {ok:true}; };
+/* a trader at a fort sometimes offers a swap */
+E.OFFERS=[{give:["medicine",1],get:["food",120]},{give:["food",100],get:["parts",1]},{give:["clothes",1],get:["food",80]},{give:["parts",1],get:["oxen",1]},{give:["cash",30],get:["oxen",1]},{give:["food",150],get:["medicine",1]},{give:["oxen",1],get:["cash",70]}];
+const have=(w,k)=>k==="cash"?w.cash:w[k];
+E.trade=(g,id,accept)=>{ const w=E.wagon(g,id); if(!w||!w.offer) return {ok:false,error:"There is no offer."}; const o=w.offer; if(!accept){ w.offer=null; return {ok:true}; }
+  if(have(w,o.give[0])<o.give[1]) return {ok:false,error:"You do not have that to give."}; if(o.get[0]==="oxen"&&w.oxen>=12) return {ok:false,error:"You have all the oxen you can use."};
+  w[o.give[0]]-=o.give[1]; w[o.get[0]]=(o.get[0]==="cash"?Math.round((w.cash+o.get[1])*100)/100:w[o.get[0]]+o.get[1]); if(o.give[0]==="cash") w.cash=Math.round(w.cash*100)/100; w.offer=null; return {ok:true}; };
 const pickIll=rnd=>{ let r=rnd(), a=0; for(const [n,p] of E.ILLNESS){ a+=p; if(r<a) return n; } return E.ILLNESS[0][0]; };
 const kill=(w,p,why,g,turn)=>{ p.hp=0; p.ill=null; w.log.push(p.name+" died: "+why+"."); };
 const WEATHER=(turn,rnd)=>{ const r=rnd(); if(turn>=E.COLD_TURN) return r<.45?"snow":r<.75?"rain":"clear"; return r<.6?"clear":r<.9?"rain":"storm"; };
@@ -73,7 +91,7 @@ function crossRiver(w,rnd,how,depth){ const out=[];
   else out.push("You crossed safely."); return out; }
 /* one two-week turn for every wagon that is still going */
 E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weather=WEATHER(g.turn,rnd); g.log=[g.weather==="clear"?"":"Weather: "+g.weather+"."].filter(Boolean);
-  for(const w of g.wagons){ if(w.arrived||w.failed) continue; w.log=[]; const o=w.orders||{cross:"caulk"}; const al=E.alive(w);
+  for(const w of g.wagons){ if(w.arrived||w.failed) continue; if(w.hunt) endHunt(w); w.log=[]; const o=w.orders||{cross:"caulk"}; const al=E.alive(w);
     /* rivers first */
     let moveScale=1;
     if(E.atRiver(w)){ const l=E.landmarkAt(w); if(!w.depth) w.depth=l.d+(g.weather==="rain"||g.weather==="storm"?1:0);
@@ -107,7 +125,7 @@ E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weathe
     if(go>0){ if(w.pace!=="rest"&&at+go>=nx.m){ w.miles=nx.m; if(nx.t==="river") w.cross=false; w.log.push("You reached "+nx.n+"."); } else w.miles=at+go;
       for(const l of E.LANDMARKS) if(l.t==="sight"&&l.m>at&&l.m<=w.miles) w.log.push("You passed "+l.n+"."); }
     if(w.miles>=E.MILES){ w.miles=E.MILES; w.arrived=g.turn; g.rank.push(w.id); if(g.first===null) g.first=g.turn; w.log.push("You made it to Green Valley!"); }
-    w.orders=null; }
+    w.orders=null; w.offer=null; w.huntMsg=""; const here=E.landmarkAt(w); if(here&&here.t==="fort"&&rnd()<.7&&!w.arrived) w.offer=JSON.parse(JSON.stringify(pick(rnd,E.OFFERS))); }
   for(const w of g.wagons) if(!w.arrived&&!w.failed&&g.turn>=E.LAST_TURN){ w.failed=g.turn; w.log.push("Winter closed the trail."); }
   const open=g.wagons.filter(w=>!w.arrived&&!w.failed);
   if(!open.length||g.mode==="together"&&g.first!==null||g.mode==="race"&&g.first!==null&&g.turn>=g.first+E.GRACE){ g.over=true; g.phase="done"; g.wagons.forEach(w=>{ if(!w.arrived&&!w.failed) w.failed=g.turn; }); g.wagons.forEach(w=>{ w.score=E.score(g,w); }); }

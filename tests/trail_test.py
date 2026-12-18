@@ -19,10 +19,16 @@ with sync_playwright() as pw:
         for _ in range(times):
             a.locator("#shop .tr").nth(item_idx).locator("button").nth(1).click(); a.wait_for_timeout(250)
     assert a.locator("#ready[disabled]").count()==1, "cannot leave with nothing"
-    buy(0,6); buy(1,9); buy(2,4); buy(3,2); buy(4,2)
+    buy(0,6); buy(1,9); buy(2,4); buy(3,2); buy(4,2); buy(5,2)
     a.screenshot(path=SHOTS+"trail-shop.png")
     assert "Food 900 lb" in a.inner_text("#supplies"), a.inner_text("#supplies")
     a.click("#ready"); a.wait_for_selector("#go",timeout=10000)
+    a.click("#hunt"); a.wait_for_selector("#hgrid"); assert a.locator(".hc").count()==16
+    a.screenshot(path=SHOTS+"trail-hunt.png")
+    for _ in range(3):
+        a.locator(".hc").nth(0).click(); a.wait_for_timeout(300)
+    assert "Shots left: 5" in a.inner_text("body")
+    a.click("#stophunt"); a.wait_for_selector("#go"); assert a.locator("#huntdone").count()==1; assert a.locator("#hunt").count()==0, "once a turn"
     a.click("#go"); a.wait_for_function("document.querySelector('#status').textContent.includes('Day 14')",timeout=10000)
     # the first turn ends at the first river
     assert a.locator(".tcross").count()==1, "river choices show"
