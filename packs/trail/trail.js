@@ -55,7 +55,7 @@ T.phoneHtml=(v,id,ui,own)=>{
       '<button class="wide" id="ready" '+(w.shopOk?cmd({a:"ready",n:v.n}):"disabled")+'>Ready to go</button>'+(w.shopOk?"":'<p class="dim">You need at least 2 oxen and 100 lb of food.</p>'); }
     return h+partyHtml(w)+standings(v); }
   if(w.arrived||w.failed||v.over){ const place=v.rank.indexOf(w.id);
-    let h=head(v.over&&v.winner===w.id?"You win!":w.arrived?"You reached Green Valley!":v.over?"The trip is over":"The trail ended for you")+'<p>'+(w.arrived?"Score: <b>"+w.score+"</b>"+(v.mode==="race"&&place>=0?" · arrived "+(place+1)+(["st","nd","rd","th"][Math.min(place,3)])+(place<3?" (bonus "+[1000,600,300][place]+")":""):""):"Your wagon got as far as mile "+w.miles+".")+'</p>'+partyHtml(w);
+    let h=head(v.over&&v.winner===w.id?"You win!":w.arrived?"You reached Green Valley!":v.over?"The trip is over":"The trail ended for you")+'<p>'+(w.arrived?"Score: <b>"+w.score+"</b>"+(v.mode==="race"&&place>=0?" · arrived "+(place+1)+(["st","nd","rd","th"][Math.min(place,3)])+(place<3?" (bonus "+E.PLACE[place]+")":""):""):"Your wagon got as far as mile "+w.miles+".")+'</p>'+partyHtml(w);
     if(v.over) h+='<ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(x=>'<li>'+esc(x.name)+': '+x.score+'</li>').join("")+'</ul>'+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New game</button>':"");
     else h+='<p class="dim">Waiting for the others to finish.</p>';
     return h+standings(v)+'<ul class="wlog">'+w.log.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'; }

@@ -3,17 +3,17 @@
    All chance comes from the rnd() passed in (0 up to 1), so a test can replay a trip. State is plain data. */
 (function(root){
 const E={};
-E.MILES=2000; E.DAYS=14; E.LAST_TURN=22; E.COLD_TURN=18; E.GRACE=2; E.PARTY=4;
+E.MILES=2000; E.DAYS=14; E.LAST_TURN=22; E.COLD_TURN=18; E.GRACE=3; E.PARTY=4;
 /* the trail: rivers and forts stop a wagon; the rest are passed on the way */
 E.LANDMARKS=[
   {n:"Riverbend",m:0,t:"town"},{n:"Cedar Creek",m:130,t:"river",d:2},{n:"Fort Harmon",m:330,t:"fort"},{n:"Broad River",m:520,t:"river",d:4},
   {n:"Stone Bluff",m:700,t:"sight"},{n:"Fort Ledger",m:900,t:"fort"},{n:"Snake Crossing",m:1100,t:"river",d:3},{n:"High Pass",m:1300,t:"sight"},
   {n:"Fort Aldridge",m:1500,t:"fort"},{n:"Wide Rapids",m:1750,t:"river",d:5},{n:"Green Valley",m:2000,t:"end"}];
-E.TRADES={banker:{name:"Banker",cash:1600,mult:1},carpenter:{name:"Carpenter",cash:1200,mult:1.3},farmer:{name:"Farmer",cash:900,mult:2.5}};
+E.TRADES={banker:{name:"Banker",cash:1600,mult:1},carpenter:{name:"Carpenter",cash:1200,mult:1.15},farmer:{name:"Farmer",cash:900,mult:1.22}};
 E.ITEMS={oxen:{name:"Oxen",price:40,unit:1},food:{name:"Food (100 lb)",price:20,unit:100},clothes:{name:"Clothes (set)",price:12,unit:1},parts:{name:"Wagon parts",price:20,unit:1},medicine:{name:"Medicine",price:15,unit:1},ammo:{name:"Ammunition (10 shots)",price:3,unit:10}};
-E.PACE={rest:0,steady:1,hard:1.3}; E.RATIONS={full:3,half:2,bare:1};
+E.PACE={rest:0,steady:1,hard:1.4}; E.PACEHP={rest:6,steady:0,hard:-6}; E.BANK=.6; E.SC={alive:300,hp:1}; E.PLACE=[300,200,100,0]; /* bonus points for arriving first, second, third */ /* share of unspent miles kept when a stop ends the move */ E.RATIONS={full:3,half:2,bare:1};
 E.ILLNESS=[["dysentery",.4],["cholera",.2],["typhoid",.2],["measles",.2]];
-E.FERRY=15;
+E.FERRY=15; E.EARLY=100; E.LUCK=1; /* scales the unavoidable good and bad events */ /* points for each turn you arrive before winter */
 const NAMES=["Ruth","Amos","Clara","Eli","Nora","Silas","Hattie","Jonah"];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), pick=(rnd,a)=>a[Math.floor(rnd()*a.length)%a.length];
 E.fortIndex=m=>E.LANDMARKS.filter(l=>l.m<=m&&(l.t==="fort"||l.t==="town")).length-1;
@@ -117,18 +117,21 @@ E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weathe
     if(ev(.08)){ w.food+=60; w.log.push("You found wild fruit and berries."); }
     if(ev(.05)){ w.medicine++; w.log.push("Helpful travellers gave you medicine."); }
     if(ev(.06)){ mf*=.5; w.log.push("You lost the trail for a while."); }
+    if(ev(E.LUCK*.07)){ const c=Math.round(60+rnd()*140); w.cash+=c; w.log.push("A settler paid you $"+c+" for a day's work."); }
+    if(ev(E.LUCK*.04)){ w.food=Math.floor(w.food*.65); w.parts=Math.max(0,w.parts-1); w.log.push("A fire in the night burned part of your supplies."); }
+    if(ev(E.LUCK*.04)){ let n=0; for(const p of alive.filter(x=>!x.ill)){ if(n<2&&rnd()<.6){ p.ill=pickIll(rnd); n++; w.log.push(p.name+" caught "+p.ill+" in an outbreak."); } } }
     /* health */
     const cold=g.turn>=E.COLD_TURN&&w.clothes<alive.length;
-    for(const p of alive){ if(p.hp<=0) continue; let d=({full:3,half:0,bare:-8})[w.rations]; if(short) d=-12; d+=({rest:6,steady:0,hard:-5})[w.pace];
+    for(const p of alive){ if(p.hp<=0) continue; let d=({full:3,half:0,bare:-8})[w.rations]; if(short) d=-12; d+=E.PACEHP[w.pace];
       if(p.ill){ d-=10; if(w.medicine>0&&rnd()<.9){ w.medicine--; w.log.push(p.name+" took medicine and got over the "+p.ill+"."); p.ill=null; } else if(rnd()<(resting?.5:.25)){ w.log.push(p.name+" got over the "+p.ill+"."); p.ill=null; } }
       if(cold) d-=6; p.hp=clamp(p.hp+d,-1,100);
       if(p.hp<=0){ kill(w,p,p.ill?"of "+p.ill:short?"hunger":cold?"the cold":"exhaustion"); }
       else if(p.ill&&p.hp<30&&rnd()<.25) kill(w,p,"of "+p.ill); }
     if(!E.alive(w).length){ w.failed=g.turn; continue; }
     /* travel to the next stop: a river or a fort ends the move */
-    let go=Math.round(15*E.DAYS*mf), at=w.miles;
+    let go=Math.round(15*E.DAYS*mf)+(w.bank||0), at=w.miles; w.bank=0;
     const stops=E.LANDMARKS.filter(l=>l.m>at&&(l.t==="river"||l.t==="fort"||l.t==="end")), nx=stops[0];
-    if(go>0){ if(w.pace!=="rest"&&at+go>=nx.m){ w.miles=nx.m; if(nx.t==="river") w.cross=false; w.log.push("You reached "+nx.n+"."); } else w.miles=at+go;
+    if(go>0){ if(w.pace!=="rest"&&at+go>=nx.m){ w.bank=Math.round((at+go-nx.m)*E.BANK); w.miles=nx.m; if(nx.t==="river") w.cross=false; w.log.push("You reached "+nx.n+"."); } else w.miles=at+go;
       for(const l of E.LANDMARKS) if(l.t==="sight"&&l.m>at&&l.m<=w.miles) w.log.push("You passed "+l.n+"."); }
     if(w.miles>=E.MILES){ w.miles=E.MILES; w.arrived=g.turn; g.rank.push(w.id); if(g.first===null) g.first=g.turn; w.log.push("You made it to Green Valley!"); }
     w.orders=null; w.offer=null; w.huntMsg=""; const here=E.landmarkAt(w); if(here&&here.t==="fort"&&rnd()<.7&&!w.arrived) w.offer=JSON.parse(JSON.stringify(pick(rnd,E.OFFERS))); }
@@ -139,7 +142,7 @@ E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weathe
 /* in a race the best score wins; arriving first only earns a bonus (in the score) */
 E.winner=g=>{ if(g.mode!=="race") return null; const r=w=>g.rank.indexOf(w.id)<0?99:g.rank.indexOf(w.id); return g.wagons.slice().sort((a,b)=>(b.score||0)-(a.score||0)||r(a)-r(b))[0].id; };
 E.score=(g,w)=>{ if(!w.arrived) return Math.floor(w.miles/20); const al=E.alive(w), t=E.TRADES[w.trade];
-  const base=al.length*400+al.reduce((s,p)=>s+p.hp*2,0)+Math.floor(w.cash)+w.oxen*10+Math.floor(w.food/10)+w.parts*5+w.medicine*5;
-  const bonus=g.mode==="race"?[1000,600,300,0][Math.min(3,g.rank.indexOf(w.id))]:0; return Math.round(base*t.mult)+bonus; };
+  const base=Math.max(0,E.LAST_TURN-w.arrived)*E.EARLY+al.length*E.SC.alive+al.reduce((s,p)=>s+p.hp*E.SC.hp,0)+Math.floor(w.cash)+w.oxen*10+Math.floor(w.food/10)+w.parts*5+w.medicine*5;
+  const bonus=g.mode==="race"?E.PLACE[Math.min(3,g.rank.indexOf(w.id))]:0; return Math.round(base*t.mult)+bonus; };
 if(typeof module!=="undefined"&&module.exports) module.exports=E; root.TrailEngine=E;
 })(typeof window!=="undefined"?window:globalThis);
