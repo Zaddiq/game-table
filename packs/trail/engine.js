@@ -9,7 +9,7 @@ E.LANDMARKS=[
   {n:"Riverbend",m:0,t:"town"},{n:"Cedar Creek",m:130,t:"river",d:2},{n:"Fort Harmon",m:330,t:"fort"},{n:"Broad River",m:520,t:"river",d:4},
   {n:"Stone Bluff",m:700,t:"sight"},{n:"Fort Ledger",m:900,t:"fort"},{n:"Snake Crossing",m:1100,t:"river",d:3},{n:"High Pass",m:1300,t:"sight"},
   {n:"Fort Aldridge",m:1500,t:"fort"},{n:"Wide Rapids",m:1750,t:"river",d:5},{n:"Green Valley",m:2000,t:"end"}];
-E.TRADES={banker:{name:"Banker",cash:1600,mult:1},carpenter:{name:"Carpenter",cash:800,mult:2},farmer:{name:"Farmer",cash:400,mult:3}};
+E.TRADES={banker:{name:"Banker",cash:1600,mult:1},carpenter:{name:"Carpenter",cash:1200,mult:1.3},farmer:{name:"Farmer",cash:900,mult:2.5}};
 E.ITEMS={oxen:{name:"Oxen",price:40,unit:1},food:{name:"Food (100 lb)",price:20,unit:100},clothes:{name:"Clothes (set)",price:12,unit:1},parts:{name:"Wagon parts",price:20,unit:1},medicine:{name:"Medicine",price:15,unit:1},ammo:{name:"Ammunition (10 shots)",price:3,unit:10}};
 E.PACE={rest:0,steady:1,hard:1.3}; E.RATIONS={full:3,half:2,bare:1};
 E.ILLNESS=[["dysentery",.4],["cholera",.2],["typhoid",.2],["measles",.2]];

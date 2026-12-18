@@ -10,7 +10,7 @@ assert(!E.ready(g,"w0").ok,"cannot leave without oxen and food");
 assert(E.buy(g,"w0","oxen",6).ok); assert.strictEqual(w.oxen,6); assert.strictEqual(w.cash,1600-240);
 assert(!E.buy(g,"w0","oxen",7).ok,"at most 12 oxen"); assert(!E.buy(g,"w0","food",1000).ok,"cannot overspend");
 assert(E.buy(g,"w0","food",8).ok); assert.strictEqual(w.food,800); assert(E.sell(g,"w0","food",1).ok); assert.strictEqual(w.food,700);
-assert(E.setTrade(g,"w0","farmer")===true&&w.cash===400&&w.oxen===0,"changing trade resets the shop");
+assert(E.setTrade(g,"w0","farmer")===true&&w.cash===E.TRADES.farmer.cash&&w.oxen===0,"changing trade resets the shop");
 E.buy(g,"w0","oxen",6); E.buy(g,"w0","food",8); assert(E.ready(g,"w0").ok); assert.strictEqual(g.phase,"trail"); assert(!E.buy(g,"w0","food",1).ok||w.orders===null);
 // orders validate
 assert(!E.order(g,"w0",{pace:"sprint"}).ok); assert(!E.order(g,"w0",{rations:"feast"}).ok); assert(E.order(g,"w0",{pace:"steady",rations:"full"}).ok);
@@ -79,4 +79,8 @@ console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/rac
     while(!gg.over&&k++<40){ if(!h.arrived&&!h.failed) E.order(gg,"w0",{pace:"steady",rations:"full",cross:"caulk"}); E.cpuOrders(gg,R); E.step(gg,R); }
     for(const w of gg.wagons.slice(1)){ N++; if(w.arrived){ arr++; turns+=w.arrived; alive+=E.alive(w).length; } } } return {rate:arr/N,turns:turns/Math.max(1,arr),alive:alive/Math.max(1,arr)}; };
   const c=stat(1), r=stat(3); console.log("careful",c,"reckless",r); assert(c.rate>=.8,"careful drivers usually arrive"); assert(r.rate<c.rate,"reckless drivers fail more"); assert(r.turns<c.turns-1,"reckless drivers are faster"); assert(r.alive<c.alive,"and lose more people"); }
+// trades: poorer trades are harder but score more per success (careful computer drivers as the player)
+{ const rate=tr=>{ let a=0,sc=0,N=120; for(let i=0;i<N;i++){ const R=seed(i*17+1); const gg=E.newGame({mode:"together"},[{id:"a",name:"Ann"}]); const w=E.newWagon("w0","x","Ann",{trade:tr,cpu:1,driver:1}); w.owners=[]; gg.wagons=[w]; E.autoShop(w); w.ready=true; gg.phase="trail"; let k=0; while(!gg.over&&k++<40){ E.cpuOrders(gg,R); E.step(gg,R); } if(w.arrived){ a++; sc+=E.score(gg,w); } } return {rate:a/N,score:sc/Math.max(1,a)}; };
+  const b=rate("banker"), c=rate("carpenter"), f=rate("farmer"); console.log("banker",b,"carpenter",c,"farmer",f);
+  assert(b.rate>=.9&&c.rate>=.8&&c.rate<=b.rate,"carpenter nearly as safe"); assert(f.rate>=.2&&f.rate<=.7,"farmer is hard but possible: "+f.rate); assert(c.score>b.score&&f.score>c.score,"harder trades score more when they arrive"); }
 console.log("trail engine ok");
