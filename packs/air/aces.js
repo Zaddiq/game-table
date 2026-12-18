@@ -5,11 +5,11 @@
 const E=root.AirEngine||(typeof require!=="undefined"?require("./engine.js"):null), SIDES=["Allied","Imperial"], COL=["#2f6fb0","#b3392c"];
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu");
 const G={id:"aces",name:"Aces Over Europe",maxPlayers:2,SIDES,isCpu};
-G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:"2",side:"0",hp:"6"},seats:[null,null],names:["",""],planes:E.start(6),maxhp:6,turn:1,sel:[null,null],tailer:null,declared:null,log:[],kills:[0,0],killIds:null,winner:null,result:null,last:null});
+G.newGame=()=>({v:1,n:0,phase:"waiting",opts:{level:"2",side:"0"},seats:[null,null],names:["",""],planes:E.start(6),maxhp:6,turn:1,sel:[null,null],tailer:null,declared:null,log:[],kills:[0,0],killIds:null,winner:null,result:null,last:null});
 G.start=(g,people)=>{ if(g.phase==="playing"||!people.length) return false; const h=people.slice(0,2), white=+g.opts.side===1;
   if(h.length===2){ g.seats=[h[0].id,h[1].id]; g.names=[h[0].name,h[1].name]; } else { g.seats=white?["cpu1",h[0].id]:[h[0].id,"cpu1"]; g.names=white?["Computer",h[0].name]:[h[0].name,"Computer"]; }
   const key=g.seats.join("|"); if(g.killIds!==key){ g.killIds=key; g.kills=[0,0]; }
-  g.maxhp=+g.opts.hp||6; Object.assign(g,{phase:"playing",planes:E.start(g.maxhp),turn:1,sel:[null,null],tailer:null,declared:null,log:["Two pilots sight each other over the lines. Close in."],winner:null,result:null,last:null,n:g.n+1}); return true; };
+  g.maxhp=E.HP; Object.assign(g,{phase:"playing",planes:E.start(g.maxhp),turn:1,sel:[null,null],tailer:null,declared:null,log:["Two pilots sight each other over the lines. Close in."],winner:null,result:null,last:null,n:g.n+1}); return true; };
 G.canPick=(g,s)=>g.phase==="playing"&&g.sel[s]===null&&(g.tailer===null||s!==g.tailer||g.sel[1-g.tailer]!==null);
 G.pick=(g,s,id)=>{ const m=E.byId(id); if(!m||!G.canPick(g,s)) return false; g.sel[s]=id; if(g.tailer!==null&&s===1-g.tailer) g.declared=m.dir;
   if(g.sel[0]!==null&&g.sel[1]!==null) resolve(g); g.n++; return true; };
@@ -95,7 +95,7 @@ T.phoneHtml=(v,id,ui)=>{ const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.i
 T.tap=(d,ui)=>{ if(d.mv) ui.mv=ui.mv===d.mv?null:d.mv; };
 T.hasHelp=true; T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>900; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===1&&old.planes&&old.kills?old:G.newGame();
-T.options=[{key:"level",label:"Computer pilot",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]},{key:"hp",label:"Toughness",choices:[["4","Fragile (4 hits)"],["6","Standard (6)"],["8","Sturdy (8)"]]},{key:"side",label:"You fly (against the computer)",choices:[["0","Allied (blue)"],["1","Imperial (red)"]]}];
+T.options=[{key:"level",label:"Computer pilot",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]},{key:"side",label:"You fly (against the computer)",choices:[["0","Allied (blue)"],["1","Imperial (red)"]]}];
 G.table=T;
 (root.Games=root.Games||{}).aces=G;
 })(typeof window!=="undefined"?window:globalThis);

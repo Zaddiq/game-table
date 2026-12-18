@@ -12,7 +12,7 @@ E.MANEUVERS=[
 E.byId=id=>E.MANEUVERS.find(m=>m.id===id)||null;
 E.DIRNAME={L:"LEFT",S:"STRAIGHT",R:"RIGHT"};
 E.RANGE={close:2.35,mid:4.65,long:7.25}; E.DAMAGE={Close:2,Mid:1,Long:.5}; E.SIGHT=.56; E.TAIL_DIST=5.2; E.TAIL_ASPECT=.72; E.TURN_LIMIT=40;
-E.ACE_KILLS=5;
+E.ACE_KILLS=5; E.HP=6; /* every plane starts with 6 hits, whatever the computer level */
 const ang=h=>-Math.PI/2+(((h%6)+6)%6)*(Math.PI/3);
 E.vec=h=>({dx:Math.cos(ang(h)),dy:Math.sin(ang(h))});
 const norm=a=>{ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; };
