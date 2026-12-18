@@ -19,7 +19,7 @@ Design decisions
 Steps
 - [x] 1. Engine (`engine.js`): map legs and landmarks, party, supplies, a day or two-week tick, pace and ration effects, weather, events table, illness, river crossings, scoring. Test: `node tests/trail_engine_test.js` (seeded runs: a careful party usually arrives, a reckless one usually fails).
 - [x] 1b. Race mode in the engine: several wagons on one trail, simultaneous turns, per-wagon events, arrival order, shared fort stock, trading between wagons at the same landmark. Tests: seeded 4-wagon race.
-- [ ] 2. Game module (`trail.js`): shop, turn loop, stop menu, river choice, phone and table screens, status line, game over. Test: `python3 tests/trail_test.py`.
+- [x] 2. Game module (`trail.js`): shop, turn loop, stop menu, river choice, phone and table screens, status line, game over. Test: `python3 tests/trail_test.py`.
 - [ ] 3. Hunting mini game and trading at stops.
 - [ ] 4. Balance, How to play text in `help.js`, README entry, phone-sized screenshots.
 - [ ] 5. Optional: private names (`theme.html`) for trail names, landmarks and the title; saved journeys; difficulty options.
