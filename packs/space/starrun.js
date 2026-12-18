@@ -1,6 +1,7 @@
 "use strict";
 /* Starship Run: a six-sided race. Four ships each; 1 or 6 leaves the star base; 6 rolls again; bump rivals home; warps and a wormhole shortcut. Rules are in engine.js. */
 (function(root){
+const title=()=>{ try{ const x=root.Theme&&root.Theme.get&&root.Theme.get("starrun"); return x&&x.title?x.title:"Starship Run"; }catch(e){ return "Starship Run"; } };
 const S=root.StarEngine, G={id:"starrun",name:"Starship Run",maxPlayers:6}; (root.Games=root.Games||{}).starrun=G;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const cmd=o=>"data-cmd='"+JSON.stringify(o).replace(/'/g,"&#39;")+"'";
@@ -67,7 +68,7 @@ function boardHtml(v){ let h='<div class="sboard" id="sboard">'; for(let q=0;q<8
   return h+'</div>'; }
 const fleet=p=>'<span class="fl" style="color:'+COLOR[p.arm]+'">'+MARK[p.arm]+' '+esc(p.name)+'</span>';
 const counts=p=>{ const home=p.ships.filter(q=>q>=84&&q<=87).length, base=p.ships.filter(q=>q===-1).length; return home+" home · "+(4-home-base)+" racing · "+base+" at the base"; };
-T.tableHtml=v=>{ if(v.phase==="waiting") return '<p>Starship Run: four ships each race around the six-sided track and into the home lane. Roll a 1 or 6 to leave the star base, a 6 rolls again, bump rivals back to base, and use the wormhole shortcut from a warp square with a 1.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>';
+T.tableHtml=v=>{ if(v.phase==="waiting") return '<p>'+esc(title())+': four ships each race around the six-sided track and into the home lane. Roll a 1 or 6 to leave the star base, a 6 rolls again, bump rivals back to base, and use the wormhole shortcut from a warp square with a 1.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>';
   const cur=v.ps.find(p=>p.id===v.turnId);
   return '<div class="big">'+boardHtml(v)+'<div class="slist">'+v.ps.map(p=>'<div class="'+(p.id===v.turnId?"turn":"")+'">'+fleet(p)+' <span class="dim">'+counts(p)+'</span></div>').join("")+'</div>'+
     (v.roll?'<p class="sdie" id="sdie">'+DIE[v.roll-1]+' '+v.roll+'</p>':"")+(v.phase==="done"?'<h2 id="winner">'+esc(v.ps.find(p=>p.id===v.winner).name)+' wins</h2>':cur?'<p>'+esc(cur.name)+' to '+(v.roll?"move":"roll")+'</p>':"")+
@@ -76,7 +77,7 @@ T.status=(t,v)=>v.phase==="waiting"?"":v.phase==="done"?"Race over":"Turn: "+esc
 const where=(arm,pos)=>pos===-1?"at the star base":pos===100?"in the wormhole":pos>=84?"in the home lane":pos+" squares from your start, "+(84-pos)+" to the home lane"+(S.isWarp(S.sq(arm,pos))?" (on a warp)":"");
 const head=h=>'<h1 id="status" role="status" class="tight">'+h+'</h1>';
 T.phoneHtml=(v,id,ui,own)=>{ const here=v.seatsHere.some(s=>s.id===id);
-  if(v.phase==="waiting") return head("Starship Run")+'<p class="dim">Four ships each race around the track to the home lane. Two to six can play; computers are optional.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the race</button>':'<p>The table is full.</p>');
+  if(v.phase==="waiting") return head(esc(title()))+'<p class="dim">Four ships each race around the track to the home lane. Two to six can play; computers are optional.</p>'+(here?'<button id="start" class="wide" '+cmd({a:"start",n:v.n})+'>Start the race</button>':'<p>The table is full.</p>');
   const me=v.ps.find(p=>p.id===id), mine=!!me&&v.turnId===id, curP=v.ps.find(p=>p.id===v.turnId);
   let h=head(v.phase==="done"?"Race over":mine?(v.roll?"Choose a move":"Your turn"):esc(curP.name)+(v.roll?" is choosing":" is rolling"));
   if(v.roll) h+='<p class="sdie" id="sdie">'+DIE[v.roll-1]+' '+v.roll+'</p>';
