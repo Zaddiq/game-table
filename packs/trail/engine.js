@@ -30,7 +30,7 @@ E.newGame=(o,people)=>{ const g={v:1,mode:o.mode==="race"?"race":"together",phas
   if(g.mode==="together"){ const names=people.map(p=>p.name); const w=E.newWagon("w0","The wagon",names[0],{trade:o.trade||"banker"});
     w.party=names.concat(NAMES.filter(n=>!names.includes(n))).slice(0,Math.max(E.PARTY,names.length)).map(n=>({name:n,hp:100,ill:null})); w.owners=people.map(p=>p.id); g.wagons.push(w); }
   else{ people.forEach((p,i)=>{ const w=E.newWagon("w"+i,p.name+"'s wagon",p.name,{trade:o.trade||"banker"}); w.owners=[p.id]; g.wagons.push(w); });
-    const nc=Math.max(0,Math.min(o.cpus|0,4-g.wagons.length)); for(let i=0;i<nc;i++){ const d=+o.driver||2, w=E.newWagon("c"+i,"Computer "+(i+1)+" ("+["","Careful","Balanced","Reckless"][d]+")",NAMES[(i+3)%NAMES.length],{trade:"carpenter",cpu:1,driver:d}); w.owners=[]; g.wagons.push(w); E.autoShop(w); w.ready=true; } }
+    const nc=Math.max(0,Math.min(o.cpus|0,4-g.wagons.length)); for(let i=0;i<nc;i++){ const d=+o.driver||2, w=E.newWagon("c"+i,"Computer "+(i+1)+" ("+["","Careful","Balanced","Reckless"][d]+")",NAMES[(i+3)%NAMES.length],{trade:"banker",cpu:1,driver:d}); w.owners=[]; g.wagons.push(w); E.autoShop(w); w.ready=true; } }
   return g; };
 E.wagon=(g,id)=>g.wagons.find(w=>w.id===id);
 E.setTrade=(g,id,trade)=>{ const w=E.wagon(g,id); if(g.phase!=="shop"||!w||!E.TRADES[trade]||w.ready) return false; w.trade=trade; w.cash=E.TRADES[trade].cash; w.food=w.oxen=w.clothes=w.parts=w.medicine=w.ammo=0; return true; };
@@ -47,8 +47,9 @@ E.shopOk=w=>w.oxen>=2&&w.food>=100;
 E.ready=(g,id)=>{ const w=E.wagon(g,id); if(g.phase!=="shop"||!w||w.ready) return {ok:false,error:"Not now."}; if(!E.shopOk(w)) return {ok:false,error:"You need at least 2 oxen and 100 lb of food to leave."}; w.ready=true;
   if(g.wagons.every(x=>x.ready)){ g.phase="trail"; g.wagons.forEach(x=>{ x.orders=null; }); } return {ok:true}; };
 /* what a computer buys: oxen first, then food, clothes, parts, medicine, in proportion, until the money is spent */
-E.autoShop=w=>{ const plan=[["oxen",6],["food",8],["clothes",w.party.length],["parts",3],["medicine",2],["food",4],["oxen",2],["parts",1],["medicine",1],["food",4]];
-  for(const [item,q] of plan){ for(let i=0;i<q;i++){ const c=E.price(w,item); if(c>w.cash) break; w.cash=Math.round((w.cash-c)*100)/100; w[item]+=E.ITEMS[item].unit; } } };
+E.autoShop=w=>{ const keep=w.cash*(w.driver===3?.55:.4); const plan0=[["oxen",6],["food",8],["clothes",w.party.length],["parts",3],["medicine",2],["food",4],["oxen",2],["parts",1],["medicine",1],["food",4]];
+  const plan=w.driver===3?plan0.filter(x=>!["parts","medicine","clothes"].includes(x[0])):plan0;
+  for(const [item,q] of plan){ for(let i=0;i<q;i++){ const c=E.price(w,item); if(c>w.cash||w.cash-c<keep&&w.oxen>=6&&w.food>=800) break; w.cash=Math.round((w.cash-c)*100)/100; w[item]+=E.ITEMS[item].unit; } } };
 /* orders for the coming turn: pace, rations and what to do at a river. A wagon with no orders keeps its last pace and rations. */
 E.order=(g,id,o)=>{ const w=E.wagon(g,id); if(g.phase!=="trail"||!w||w.arrived||w.failed) return {ok:false,error:"Not now."};
   if(w.hunt) return {ok:false,error:"Finish hunting first."}; if(o.pace!==undefined&&!(o.pace in E.PACE)) return {ok:false,error:"Bad pace."}; if(o.rations!==undefined&&!(o.rations in E.RATIONS)) return {ok:false,error:"Bad rations."};
@@ -58,9 +59,9 @@ E.order=(g,id,o)=>{ const w=E.wagon(g,id); if(g.phase!=="trail"||!w||w.arrived||
 E.needsOrder=(g)=>g.wagons.filter(w=>!w.arrived&&!w.failed&&!w.cpu&&!(w.orders&&w.orders.done)).map(w=>w.id);
 E.atRiver=w=>{ const l=E.landmarkAt(w); return !!l&&l.t==="river"&&w.cross===false; };
 E.cpuOrders=(g,rnd)=>{ for(const w of g.wagons){ if(!w.cpu||w.arrived||w.failed||w.orders&&w.orders.done) continue; const d=w.driver||2, al=E.alive(w).length, need=al*3*E.DAYS;
-  if(E.canShop(w)){ const l=E.landmarkAt(w); if(l.t==="fort"||l.t==="town"){ let guard=0; while(w.food<need*2&&E.price(w,"food")<=w.cash&&guard++<8) E.buy(g,w.id,"food",1);
-    if(w.medicine<1) E.buy(g,w.id,"medicine",1); if(w.oxen<4) E.buy(g,w.id,"oxen",1); if(d===1&&w.parts<3) E.buy(g,w.id,"parts",1); } }
-  const o={pace:d===1?"steady":d===2?"steady":"hard",rations:d===1?"full":(w.food<need*1.2?"half":"full"),cross:d===1?(w.cash>=E.FERRY?"ferry":"caulk"):d===2?"caulk":"ford"};
+  if(E.canShop(w)){ const l=E.landmarkAt(w); if(l.t==="fort"||l.t==="town"){ let guard=0; const target=d===1?need*3:d===2?need*2:need*1.2; while(w.food<target&&E.price(w,"food")<=w.cash&&guard++<10) E.buy(g,w.id,"food",1);
+    if(d<3&&w.medicine<1) E.buy(g,w.id,"medicine",1); if(w.oxen<4) E.buy(g,w.id,"oxen",1); if(d===1&&w.parts<3) E.buy(g,w.id,"parts",1); } }
+  const o={pace:d===1?"steady":d===2?"steady":"hard",rations:d===1?"full":d===2?(w.food<need*1.2?"half":"full"):(w.food<need*1.5?"bare":"half"),cross:d===1?(w.cash>=E.FERRY?"ferry":"caulk"):d===2?"caulk":"ford"};
   if(d===3&&w.food<need) o.rations="bare"; if(E.alive(w).some(p=>p.hp<40)&&d<3) o.pace="rest"; E.order(g,w.id,o); } };
 /* hunting: a 4x4 field with one or two animals. Each shot uses a round of ammunition; an animal can bolt before you fire. At most 150 lb come back to the wagon. */
 E.HUNT={cells:16,maxShots:8,carry:150,bolt:.3,kinds:[["rabbit",.5,8],["deer",.35,60],["bison",.15,180]]};

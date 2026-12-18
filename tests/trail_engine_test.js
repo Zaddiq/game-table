@@ -74,4 +74,9 @@ console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/rac
   const f0=ww.food, am=ww.ammo; const c=ww.hunt.field[0].c; E.shoot(gg,"w0",c,()=>0.99); assert(ww.hunt.got>0); assert.strictEqual(ww.ammo,am,"fishing uses no ammunition");
   ww.hunt.got=500; E.stopHunt(gg,"w0"); assert.strictEqual(ww.food,f0+60); assert(!E.fish(gg,"w0",seed(3)).ok,"once a turn");
   let n=0; ww.fishTurn=-1; E.fish(gg,"w0",seed(8)); while(ww.hunt&&n++<20) E.shoot(gg,"w0",0,seed(n)); assert.strictEqual(ww.hunt,null,"ends after six casts"); }
+// computer drivers differ: Careful is safest, Reckless is fastest but loses more travellers
+{ const stat=d=>{ let arr=0,N=0,turns=0,alive=0; for(let i=0;i<60;i++){ const R=seed(i*31+d); const gg=E.newGame({mode:"race",cpus:3,driver:d},[{id:"a",name:"Ann"}]); const h=gg.wagons[0]; E.buy(gg,"w0","oxen",6); E.buy(gg,"w0","food",9); E.ready(gg,"w0"); let k=0;
+    while(!gg.over&&k++<40){ if(!h.arrived&&!h.failed) E.order(gg,"w0",{pace:"steady",rations:"full",cross:"caulk"}); E.cpuOrders(gg,R); E.step(gg,R); }
+    for(const w of gg.wagons.slice(1)){ N++; if(w.arrived){ arr++; turns+=w.arrived; alive+=E.alive(w).length; } } } return {rate:arr/N,turns:turns/Math.max(1,arr),alive:alive/Math.max(1,arr)}; };
+  const c=stat(1), r=stat(3); console.log("careful",c,"reckless",r); assert(c.rate>=.8,"careful drivers usually arrive"); assert(r.rate<c.rate,"reckless drivers fail more"); assert(r.turns<c.turns-1,"reckless drivers are faster"); assert(r.alive<c.alive,"and lose more people"); }
 console.log("trail engine ok");
