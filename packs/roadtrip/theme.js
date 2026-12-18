@@ -22,6 +22,7 @@ const DEFS={
     {key:"adders",label:"Power adders, in the garage order (4)",n:4,defaults:["Naturally aspirated", "Roots supercharger", "Turbocharger", "Nitrous oxide (+125 hp)"]},
     {key:"trans",label:"Gearboxes, in the garage order (7)",n:7,defaults:["Three-speed manual", "Four-speed manual, wide ratio", "Four-speed manual, close ratio", "Five-speed manual, overdrive", "Two-speed automatic", "Three-speed automatic", "Four-speed automatic, overdrive"]},
     {key:"tires",label:"Tyres, in the garage order (7)",n:7,defaults:["Bias-ply street tyres", "Wide performance tyres", "Performance radials", "Cheater slicks", "Drag radials", "Drag slicks, 28 in", "Drag slicks, 32 in"]}]},
+  starrun:{title:"Starship Run",label:"Starship Run (the game name only; type your own title)",lists:[]},
   yacht:{title:"Yacht Sea Dice",label:"Yacht Sea Dice (five dice, thirteen boxes)",lists:[
     {key:"boxes",label:"Score boxes, in the order on the card (13)",n:13,defaults:["Ones","Twos","Threes","Fours","Fives","Sixes","3 of a kind","4 of a kind","Full house","Small straight","Large straight","Yacht","Chance"]}]}
 };

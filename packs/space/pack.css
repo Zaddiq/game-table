@@ -1,72 +1,9 @@
-/* Space games */
-.gridcmd{max-width:380px;margin:0 auto;background:#14171c;border-radius:20px;padding:12px 8px;border:2px solid #555d69}
-.leds{display:grid;grid-template-columns:repeat(4,56px);grid-auto-rows:52px;justify-content:center;align-items:center;justify-items:center;background:#07080a;border-radius:12px;padding:6px 0;max-width:260px;margin:0 auto}
-.led{width:28px;height:28px;border-radius:50%;background:#33121a}
-.led.on,.led.me{background:#ff3b30;box-shadow:0 0 12px #ff3b30}
-.led.me{animation:ledblink .5s steps(1) infinite}
-.led.cross{background:#ff3b30;animation:none}
-.led.target{box-shadow:0 0 16px 5px #ff3b30;animation:ledblink .22s steps(1) infinite}
-.blast .led{animation:ledblink .14s steps(1) infinite!important;background:#ff3b30}
-.victory .led{animation:chase .9s steps(1) infinite;animation-delay:calc(var(--i) * .13s)}
-@keyframes ledblink{50%{background:#33121a;box-shadow:none}}
-@keyframes chase{0%{background:#ff3b30;box-shadow:0 0 12px #ff3b30}35%{background:#33121a}}
-@media (prefers-reduced-motion:reduce){.led.me{animation:none;border:4px solid #fff}.blast .led,.victory .led{animation:none!important}}
-.dash{display:flex;justify-content:space-between;align-items:center;margin:8px auto;max-width:260px}
-.lamp{font-size:.7rem;font-weight:800;color:#6d7682;border:1px solid #3b424c;border-radius:6px;padding:3px 6px}
-.lamp.hot{color:#fff;background:#c4261d;border-color:#ff3b30}
-.lamp.warn{color:#ff6b62;animation:lampblink .8s steps(1) infinite}
-@keyframes lampblink{50%{color:#6d7682}}
-.num{font:700 1.9rem ui-monospace,monospace;color:#ff3b30;background:#220b0c;border-radius:6px;padding:0 10px;min-width:2.4ch;text-align:center;white-space:pre}
-.num.flash{animation:numblink .6s steps(1) infinite}
-@keyframes numblink{50%{color:#220b0c}}
-.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.keys button.key,.keys button.key:disabled{min-width:0;height:50px;padding:0;font-size:.66rem;font-weight:800;line-height:1.15;border-radius:9px;border:2px solid rgba(0,0,0,.4)}
-.keys button.key:disabled{opacity:.42}
-.keys .yellow{background:#f2c53d;color:#1c1600}
-.keys .green{background:#3fae5c;color:#04180a}
-.keys .blue{background:#3f6fd1;color:#fff}
-.keys .red{background:#c9382f;color:#fff}
-.keys button.key.sel{outline:3px solid #fff}
-.keys button#go-left,.keys button#go-up,.keys button#go-right,.keys button#go-down{font-size:1.15rem}
-.roster{display:flex;flex-wrap:wrap;gap:8px}
-.roster span{background:var(--felt2);border-radius:8px;padding:8px 14px;border:2px solid transparent}
-.roster span b{font:700 1.5rem ui-monospace,monospace;color:#ff6b62}
-.roster span.turn{border-color:var(--gold)}
-.roster span.out{text-decoration:line-through;opacity:.6}
-/* Star Patrol */
-.patrol{max-width:420px;font-size:.9rem}
-.patrol h1{font-size:1.2rem;margin:4px 0}
-.patrol .wide{width:100%}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.stats span{background:#07120c;border-radius:7px;padding:2px 4px;text-align:center}
-.stats small{display:block;font-size:.65rem;color:#7fa892}
-.stats b{font:700 1rem ui-monospace,monospace;color:#5dff9a}
-.patrol .where{margin:3px 0;font-size:.8rem}
-.patrol .where b{color:#ff8a80}
-.sector,.chart{display:grid;gap:1px;background:#07120c;padding:3px;border-radius:8px}
-.sector{grid-template-columns:repeat(10,1fr)}
-.chart{grid-template-columns:repeat(8,1fr)}
-.patrol .sector button,.patrol .sector button:disabled,.patrol .chart button,.patrol .chart button:disabled{min-width:0;padding:0;margin:0;border:0;border-radius:3px;background:#07120c;color:#2f5c43;opacity:1;font:700 .95rem ui-monospace,monospace}
-.patrol .sector button{height:31px}
-.patrol .chart button,.patrol .chart button:disabled{height:39px;font-size:.78rem;color:#5dff9a}
-.patrol .sector button.tE{color:#fff;background:#1d5c8c}
-.patrol .sector button.tK,.patrol .sector button.tC,.patrol .sector button.tR{color:#fff;background:#a52a22}
-.patrol .sector button.tC{background:#d1520f}
-.patrol .sector button.tR{background:#7a2fa0}
-.patrol .sector button.tB{color:#04180a;background:#5dff9a}
-.patrol .sector button.tP{color:#04180a;background:#e0b84a}
-.patrol .sector button.tstar{color:#ffe9a8}
-.patrol .sector button.thole{color:#000;background:#5a4a6e}
-.patrol .chart button.bad,.patrol .chart button.bad:disabled{background:#4a1512;color:#ffd0cc}
-.patrol .chart button.base{box-shadow:inset 0 -3px 0 #5dff9a}
-.patrol .chart button.here{outline:2px solid #4aa8ff;outline-offset:-2px}
-.patrol .chart button.siege{box-shadow:inset 0 0 0 2px #ffd166}
-.patrol .sector button.sel,.patrol .chart button.sel{outline:3px solid #fff;outline-offset:-2px}
-.log{font:.75rem/1.3 ui-monospace,monospace;color:#5dff9a;background:#07120c;border-radius:7px;padding:3px 8px;margin:4px 0;min-height:2.6em}
-.cmds{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
-.cmds.two{grid-template-columns:1fr 1fr}.cmds.three{grid-template-columns:repeat(3,1fr)}.cmds.one{grid-template-columns:1fr}
-.patrol .cmds button{min-width:0;padding:9px 2px;font-size:.88rem}
-.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.help{margin-top:8px}
-.patrol.big{max-width:900px}
-.patrol .both{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:6px;align-items:start}
+/* Starship Run */
+.sboard{position:relative;width:min(100%,640px);aspect-ratio:1;margin:8px auto;background:radial-gradient(circle,#10243d 0,#0a1424 70%);border-radius:18px}
+.sboard .sq{position:absolute;width:2.5%;height:2.5%;transform:translate(-50%,-50%);border-radius:50%;background:#2c3e5a;border:1px solid #4a6288}
+.sboard .sq.warp{background:#1b5e7a;border:2px solid #7fe3ff}.sboard .sq.worm{background:radial-gradient(circle,#000 30%,#6a2cc8 100%);border:2px solid #b794ff}
+.sboard .sq.lane{background:#33415c;border:2px solid #8da2c8}.sboard .sq.basecell{background:#18233a;border:1px dashed #5b6f94}
+.sboard .ship{position:absolute;width:3.6%;height:3.6%;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:#0a1424;border:2px solid #fff;font-weight:700;transition:left .4s,top .4s}
+.sboard .startmark{position:absolute;width:3.3%;height:3.3%;transform:translate(-50%,-50%);border:3px solid;border-radius:50%;pointer-events:none}
+.slist{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0}.slist .turn{outline:2px solid #ffd34d;border-radius:6px;padding:0 6px}.fl{font-weight:700}
+.sdie{font-size:2.4rem;margin:6px 0}.smoves button{margin:5px 0;text-align:left}.sships{list-style:none;padding:0;margin:6px 0}.sships li{margin:3px 0}.slist2{list-style:none;padding:0;margin:8px 0}

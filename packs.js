@@ -16,6 +16,8 @@ const list=[
    games:[{id:"tanks",name:"Tank Duel"}]},
   {id:"strategy",name:"Strategy games",css:["pack.css"],js:["pack.js","../roadtrip/theme.js","army.js","fief.js","gammon.js","go.js","realm.js","chess.js"],
    games:[{id:"army",name:"Hidden Army"},{id:"fief",name:"Fiefdom"},{id:"gammon",name:"Backgammon"},{id:"go",name:"Go"},{id:"realm",name:"Realmwar"},{id:"chess",name:"Chess"}]},
+  {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","engine.js","starrun.js"],
+   games:[{id:"starrun",name:"Starship Run"}]},
   {id:"trail",name:"Trail games",css:["pack.css"],js:["pack.js","engine.js","trail.js"],
    games:[{id:"trail",name:"Pioneer Wagon"}]},
   {id:"words",name:"Word games",css:["pack.css"],js:["pack.js","engine.js","bot.js","tiles.js"],
