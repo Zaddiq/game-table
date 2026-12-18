@@ -1,0 +1,13 @@
+.airview,.airmap{display:block;width:100%;height:auto;border:2px solid #4a402c;border-radius:4px;background:#b9b196;margin:4px 0}
+.big .airmap{max-height:62vh}
+.hpbar{display:inline-block;width:8em;height:.8em;background:#2a2a2a;border:1px solid #777;border-radius:3px;vertical-align:middle;margin-right:.4em;overflow:hidden}
+.hpbar span{display:block;height:100%}
+.airhud{display:flex;gap:1.5em;flex-wrap:wrap;margin:.4em 0}
+.airhp{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.2em 0}
+.tailtag{font-size:.75em;font-weight:bold;padding:1px 6px;border-radius:3px;background:#c59b43;color:#1c130a}.tailtag.hit{background:#9c2820;color:#fff6eb}
+.mvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.mvband{grid-column:1/-1;font-size:.75em;letter-spacing:.15em;text-transform:uppercase;opacity:.75;margin-top:2px}
+.mvgrid .mv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;min-height:52px;font-size:.8em;line-height:1.1}
+.mvgrid .mv .arrow{font-size:1.5em;line-height:1}
+.mvgrid .mv.sel{outline:3px solid #ffd400;outline-offset:-3px}
+.airlog{margin:.3em 0;padding-left:1.1em}
