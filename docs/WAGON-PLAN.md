@@ -17,9 +17,11 @@ Design decisions
 - Deterministic odds are tunable in one table in `engine.js` so balance can be changed without touching screens.
 
 Steps
-- [ ] 1. Engine (`engine.js`): map legs and landmarks, party, supplies, a day or two-week tick, pace and ration effects, weather, events table, illness, river crossings, scoring. Test: `node tests/trail_engine_test.js` (seeded runs: a careful party usually arrives, a reckless one usually fails).
-- [ ] 1b. Race mode in the engine: several wagons on one trail, simultaneous turns, per-wagon events, arrival order, shared fort stock, trading between wagons at the same landmark. Tests: seeded 4-wagon race.
+- [x] 1. Engine (`engine.js`): map legs and landmarks, party, supplies, a day or two-week tick, pace and ration effects, weather, events table, illness, river crossings, scoring. Test: `node tests/trail_engine_test.js` (seeded runs: a careful party usually arrives, a reckless one usually fails).
+- [x] 1b. Race mode in the engine: several wagons on one trail, simultaneous turns, per-wagon events, arrival order, shared fort stock, trading between wagons at the same landmark. Tests: seeded 4-wagon race.
 - [ ] 2. Game module (`trail.js`): shop, turn loop, stop menu, river choice, phone and table screens, status line, game over. Test: `python3 tests/trail_test.py`.
 - [ ] 3. Hunting mini game and trading at stops.
 - [ ] 4. Balance, How to play text in `help.js`, README entry, phone-sized screenshots.
 - [ ] 5. Optional: private names (`theme.html`) for trail names, landmarks and the title; saved journeys; difficulty options.
+
+Engine notes (done): `packs/trail/engine.js` (`TrailEngine`; plain-data state, chance from an injected `rnd()`). 11 landmarks over 2,000 miles; rivers and forts stop a wagon, other sights are passed. Two-week turns, 15 miles a day at a steady pace, last turn 22, cold from turn 18. Shop rules (min 2 oxen and 100 lb food, buy/sell only at a town or fort, prices rise 15% per fort), orders (pace, rations, river crossing), computer drivers (Careful, Balanced, Reckless), per-wagon events and illness, scoring with trade multiplier and race placing bonus. Seeded test: careful parties arrive about 90% of the time, reckless ones never; a 4-wagon race averages 1.4 arrivals. Test: `node tests/trail_engine_test.js`. Odds to tune later: the event probabilities in `E.step`, and the computers' shopping plan (`E.autoShop`).
