@@ -83,4 +83,10 @@ console.log("race: mean arrivals out of 4:",arrivals/races); assert(arrivals/rac
 { const rate=tr=>{ let a=0,sc=0,N=120; for(let i=0;i<N;i++){ const R=seed(i*17+1); const gg=E.newGame({mode:"together"},[{id:"a",name:"Ann"}]); const w=E.newWagon("w0","x","Ann",{trade:tr,cpu:1,driver:1}); w.owners=[]; gg.wagons=[w]; E.autoShop(w); w.ready=true; gg.phase="trail"; let k=0; while(!gg.over&&k++<40){ E.cpuOrders(gg,R); E.step(gg,R); } if(w.arrived){ a++; sc+=E.score(gg,w); } } return {rate:a/N,score:sc/Math.max(1,a)}; };
   const b=rate("banker"), c=rate("carpenter"), f=rate("farmer"); console.log("banker",b,"carpenter",c,"farmer",f);
   assert(b.rate>=.9&&c.rate>=.8&&c.rate<=b.rate,"carpenter nearly as safe"); assert(f.rate>=.2&&f.rate<=.7,"farmer is hard but possible: "+f.rate); assert(c.score>b.score&&f.score>c.score,"harder trades score more when they arrive"); }
+// race winner: the best score wins; arriving first only adds bonus points
+{ const gg=E.newGame({mode:"race",cpus:1,driver:2},[{id:"a",name:"Ann"}]); gg.rank=["w0","c0"]; const [x,y]=gg.wagons; for(const w of [x,y]){ w.arrived=10; w.failed=null; w.miles=E.MILES; w.party.forEach(p=>p.hp=100); }
+  x.party.forEach((p,i)=>p.hp=i?0:20); x.cash=0; x.food=0; x.oxen=0; y.cash=800; y.food=500; y.oxen=4; gg.wagons.forEach(w=>{ w.score=E.score(gg,w); });
+  assert(x.score>0&&y.score>0); assert(x.score<y.score,"first to arrive scored less: "+x.score+" vs "+y.score); assert.strictEqual(E.winner(gg),"c0","the better score wins, not the first to arrive");
+  const bonusOnly=E.score(gg,x); gg.rank=["c0","w0"]; assert(E.score(gg,x)<bonusOnly,"arriving first adds bonus points (1000 against 600)"); }
+{ const gg=trip(11,"careful","race"); assert(gg.over); const best=gg.wagons.map(w=>w.score).reduce((a,b)=>Math.max(a,b)); assert.strictEqual(gg.wagons.find(w=>w.id===gg.winnerId).score,best); }
 console.log("trail engine ok");

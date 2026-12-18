@@ -25,7 +25,7 @@ T.command(t,"b",{a:"order",n:g.n,pace:"steady",rations:"full"},people); assert.s
 // play it to the end; every screen renders each turn
 let n=0; while(g.stage==="play"&&n++<40){ for(const id of ["a","b"]){ const w=g.e.wagons.find(x=>x.owners.includes(id)); if(w.arrived||w.failed) continue; const al=E.alive(w).length; if(E.canShop(w)) while(w.food<al*3*14*5&&E.price(w,"food")<=w.cash) T.command(t,id,{a:"buy",i:"food",q:1},people);
     T.command(t,id,{a:"order",n:g.n,pace:"steady",rations:"full",cross:"caulk"},people); } const vv=T.view(t,people); for(const id of ["a","b","z"]) T.phoneHtml(vv,id,{},{}); T.tableHtml(vv); }
-assert.strictEqual(g.stage,"done"); h=T.phoneHtml(T.view(t,people),"a",{},{}); assert(/New game|Trip over|reached|ended/.test(h)); assert(T.command(t,"a",{a:"again",n:g.n},people)); assert.strictEqual(g.stage,"waiting");
+assert.strictEqual(g.stage,"done"); assert(T.view(t,people).winner,"a race names a winner"); assert(/ wins/.test(T.tableHtml(T.view(t,people)))); h=T.phoneHtml(T.view(t,people),"a",{},{}); assert(/New game|Trip over|reached|ended/.test(h)); assert(T.command(t,"a",{a:"again",n:g.n},people)); assert.strictEqual(g.stage,"waiting");
 // hunting and offers through the commands
 t=mk(); g=t.game; const ww=g.e.wagons[0]; T.command(t,"a",{a:"buy",i:"oxen",q:6},people); T.command(t,"a",{a:"buy",i:"food",q:8},people); T.command(t,"a",{a:"buy",i:"ammo",q:2},people); T.command(t,"a",{a:"ready",n:g.n},people);
 T.command(t,"a",{a:"hunt"},people); assert(ww.hunt); let vh=T.view(t,people); assert(vh.wagons[0].hunt.field.length>=1); h=T.phoneHtml(vh,"a",{},{}); assert(/id="hgrid"/.test(h)&&/id="stophunt"/.test(h));

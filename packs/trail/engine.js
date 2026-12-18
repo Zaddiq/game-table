@@ -134,8 +134,10 @@ E.step=(g,rnd)=>{ if(g.phase!=="trail"||g.over) return false; g.turn++; g.weathe
     w.orders=null; w.offer=null; w.huntMsg=""; const here=E.landmarkAt(w); if(here&&here.t==="fort"&&rnd()<.7&&!w.arrived) w.offer=JSON.parse(JSON.stringify(pick(rnd,E.OFFERS))); }
   for(const w of g.wagons) if(!w.arrived&&!w.failed&&g.turn>=E.LAST_TURN){ w.failed=g.turn; w.log.push("Winter closed the trail."); }
   const open=g.wagons.filter(w=>!w.arrived&&!w.failed);
-  if(!open.length||g.mode==="together"&&g.first!==null||g.mode==="race"&&g.first!==null&&g.turn>=g.first+E.GRACE){ g.over=true; g.phase="done"; g.wagons.forEach(w=>{ if(!w.arrived&&!w.failed) w.failed=g.turn; }); g.wagons.forEach(w=>{ w.score=E.score(g,w); }); }
+  if(!open.length||g.mode==="together"&&g.first!==null||g.mode==="race"&&g.first!==null&&g.turn>=g.first+E.GRACE){ g.over=true; g.phase="done"; g.wagons.forEach(w=>{ if(!w.arrived&&!w.failed) w.failed=g.turn; }); g.wagons.forEach(w=>{ w.score=E.score(g,w); }); g.winnerId=E.winner(g); }
   return true; };
+/* in a race the best score wins; arriving first only earns a bonus (in the score) */
+E.winner=g=>{ if(g.mode!=="race") return null; const r=w=>g.rank.indexOf(w.id)<0?99:g.rank.indexOf(w.id); return g.wagons.slice().sort((a,b)=>(b.score||0)-(a.score||0)||r(a)-r(b))[0].id; };
 E.score=(g,w)=>{ if(!w.arrived) return Math.floor(w.miles/20); const al=E.alive(w), t=E.TRADES[w.trade];
   const base=al.length*400+al.reduce((s,p)=>s+p.hp*2,0)+Math.floor(w.cash)+w.oxen*10+Math.floor(w.food/10)+w.parts*5+w.medicine*5;
   const bonus=g.mode==="race"?[1000,600,300,0][Math.min(3,g.rank.indexOf(w.id))]:0; return Math.round(base*t.mult)+bonus; };

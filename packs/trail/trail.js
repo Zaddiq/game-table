@@ -28,7 +28,7 @@ const wview=(w,e)=>{ const l=E.landmarkAt(w), nx=E.nextLandmark(w); return {id:w
   next:nx?{n:nx.n,d:nx.m-w.miles}:null,log:w.log||[],score:w.score||0,msg:w.msg||"",owners:w.owners||[],shopOk:E.shopOk(w),prices:Object.fromEntries(Object.keys(E.ITEMS).map(k=>[k,E.price(w,k)]))}; };
 T.view=(t,people)=>{ const g=t.game, e=g.e; return {game:"trail",n:g.n,stage:g.stage,seatsHere:people.slice(0,4).map(p=>({id:p.id,name:p.name})),opts:g.opts,
   mode:e?e.mode:String(g.opts.mode)==="1"?"race":"together",phase:e?e.phase:"waiting",turn:e?e.turn:0,weather:e?e.weather:"clear",day:e?e.turn*E.DAYS:0,last:g.last||[],
-  wagons:e?e.wagons.map(w=>wview(w,e)):[],rank:e?e.rank:[],over:!!(e&&e.over),waiting:e?E.needsOrder(e):[]}; };
+  wagons:e?e.wagons.map(w=>wview(w,e)):[],rank:e?e.rank:[],winner:e&&e.winnerId||null,over:!!(e&&e.over),waiting:e?E.needsOrder(e):[]}; };
 T.privateView=()=>({});
 const bar=(w)=>'<div class="tbar"><div class="tfill" style="width:'+Math.round(100*w.miles/E.MILES)+'%"></div></div>';
 const LM=E.LANDMARKS;
@@ -41,7 +41,7 @@ const standings=v=>v.wagons.length>1?'<div class="tstand">'+v.wagons.map(w=>'<di
 T.tableHtml=v=>{ if(v.stage==="waiting") return '<p>Wagon Trail: cross the country with your wagon, 2,000 miles to Green Valley. Pick supplies, pace and rations, ford the rivers and keep your party alive. Race mode: a wagon each.</p><p class="dim">'+v.seatsHere.map(s=>esc(s.name)).join(", ")+'</p>';
   return '<div class="big"><p>Day <b>'+v.day+'</b> · Weather: <b>'+v.weather+'</b>'+(v.phase==="shop"?" · Outfitting at Riverbend":"")+'</p>'+
    v.wagons.map(w=>'<div class="twagon"><b>'+esc(w.name)+'</b> '+(w.arrived?"arrived!":w.failed?"did not make it":(w.at?"at "+esc(w.at):w.miles+" miles"))+(v.phase==="trail"&&!w.arrived&&!w.failed&&!w.cpu?(w.ordered?" · ready":" · deciding…"):"")+bar(w)+'<div class="dim">'+w.party.filter(p=>p.hp>0).length+' alive · food '+w.food+' lb · oxen '+w.oxen+'</div></div>').join("")+
-   '<ul class="wlog">'+v.last.slice(0,8).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'+(v.over?'<h2 id="winner">Trip over</h2><ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(w=>'<li>'+esc(w.name)+': '+w.score+(w.arrived?"":" (did not arrive)")+'</li>').join("")+'</ul>':"")+'</div>'; };
+   '<ul class="wlog">'+v.last.slice(0,8).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'+(v.over?'<h2 id="winner">'+(v.winner?esc((v.wagons.find(x=>x.id===v.winner)||{}).name)+" wins":"Trip over")+'</h2><ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(w=>'<li>'+esc(w.name)+': '+w.score+(w.arrived?"":" (did not arrive)")+'</li>').join("")+'</ul>':"")+'</div>'; };
 T.status=(t,v)=>v.stage==="waiting"?"":v.over?"Trip over":"Day "+v.day;
 T.phoneHtml=(v,id,ui,own)=>{
   const here=v.seatsHere.some(s=>s.id===id), w=v.wagons.find(x=>x.owners.includes(id));
@@ -55,7 +55,7 @@ T.phoneHtml=(v,id,ui,own)=>{
       '<button class="wide" id="ready" '+(w.shopOk?cmd({a:"ready",n:v.n}):"disabled")+'>Ready to go</button>'+(w.shopOk?"":'<p class="dim">You need at least 2 oxen and 100 lb of food.</p>'); }
     return h+partyHtml(w)+standings(v); }
   if(w.arrived||w.failed||v.over){ const place=v.rank.indexOf(w.id);
-    let h=head(w.arrived?"You reached Green Valley!":v.over?"The trip is over":"The trail ended for you")+'<p>'+(w.arrived?"Score: <b>"+w.score+"</b>"+(v.mode==="race"&&place>=0?" · arrived "+(place+1)+(["st","nd","rd","th"][Math.min(place,3)]):""):"Your wagon got as far as mile "+w.miles+".")+'</p>'+partyHtml(w);
+    let h=head(v.over&&v.winner===w.id?"You win!":w.arrived?"You reached Green Valley!":v.over?"The trip is over":"The trail ended for you")+'<p>'+(w.arrived?"Score: <b>"+w.score+"</b>"+(v.mode==="race"&&place>=0?" · arrived "+(place+1)+(["st","nd","rd","th"][Math.min(place,3)])+(place<3?" (bonus "+[1000,600,300][place]+")":""):""):"Your wagon got as far as mile "+w.miles+".")+'</p>'+partyHtml(w);
     if(v.over) h+='<ul>'+v.wagons.slice().sort((a,b)=>b.score-a.score).map(x=>'<li>'+esc(x.name)+': '+x.score+'</li>').join("")+'</ul>'+(here?'<button id="again" class="wide" '+cmd({a:"again",n:v.n})+'>New game</button>':"");
     else h+='<p class="dim">Waiting for the others to finish.</p>';
     return h+standings(v)+'<ul class="wlog">'+w.log.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'; }
