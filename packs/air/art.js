@@ -24,7 +24,7 @@ function planeSide(s,side){ const P=PAL[s], k=INK(s), L=44+58*side; return '<pat
 A.IMG={};
 function sprite(s,facing){ const im=A.IMG["enemy_"+(s?"imperial":"allied")+"_"+facing]; if(im) return '<image href="'+im+'" x="-100" y="-70" width="200" height="140"/>';
   if(facing==="tail"||facing==="head_on") return planeEnd(s); const dir=facing.endsWith("right")?1:-1, side=facing.startsWith("rear")?.7:.55; return '<g transform="scale('+dir+' 1)">'+planeSide(s,side)+'</g>'; }
-const PLACE={short:{x:160,y:96,sc:1.9},medium0:{x:160,y:92,sc:1.1},medium1:{x:252,y:98,sc:1.0},medium5:{x:68,y:98,sc:1.0},long:{x:160,y:88,sc:.62},verylong:{x:160,y:86,sc:.36}};
+const PLACE={short:{x:160,y:96,sc:1.9},medium0:{x:160,y:92,sc:1.1},medium1:{x:252,y:98,sc:1.0},medium5:{x:68,y:98,sc:1.0},long:{x:160,y:90,sc:.5},verylong:{x:160,y:88,sc:.12}};
 /* the cockpit as seen by `me` looking at `you`. opt: fire (my guns firing), hit (I took hits), tail (the enemy is on my tail), id */
 /* cheap drawn stand-ins for the three looking-back views (replaced by cockpit_rear_left / rear_right / tail pictures) */
 function rearFore(view,s,id){ const P=PAL[s]; const k=' stroke="#211d18" stroke-width="2" stroke-linejoin="round"', fus='<path d="M130 190L146 140H174L190 190Z" fill="#28231c"'+k+'/>', fin='<path d="M154 140L160 108L166 140Z" fill="#3a3226"'+k+'/><path d="M118 150H202L196 158H124Z" fill="#33291f"'+k+'/>';
@@ -34,7 +34,7 @@ function rearFore(view,s,id){ const P=PAL[s]; const k=' stroke="#211d18" stroke-
   return wing(0,view==="rear-right")+'<path d="'+(view==="rear-left"?"M200 190L214 146H246L260 190Z":"M60 190L74 146H106L120 190Z")+'" fill="#28231c"'+k+'/>'+'<path d="M0 190V170Q160 156 320 170V190Z" fill="#28231c" opacity=".9"/>'+frame; }
 A.cockpit=(me,you,seat,opt)=>{ opt=opt||{}; const z=H.zone(me,you), es=1-seat, id=opt.id||"c", back=A.IMG.cockpit_quiet, firing=A.IMG.cockpit_firing; let enemy="", note="", pl=null, view="fwd";
   if(z.visible){ pl=z.kind==="medium"?PLACE["medium"+z.slot]:PLACE[z.kind]; enemy='<g transform="translate('+pl.x+' '+pl.y+') scale('+(pl.sc*.62).toFixed(3)+')">'+sprite(es,z.facing)+'</g>'; }
-  else if(z.kind==="rear"){ const rf=H.FACINGS[(H.FACINGS.indexOf(z.facing)+3)%6], x=z.side==="behind"?160:z.side==="rear-left"?96:224, sc=z.dist===1?1.1:z.dist===2?.62:.36;
+  else if(z.kind==="rear"){ const rf=H.FACINGS[(H.FACINGS.indexOf(z.facing)+3)%6], x=z.side==="behind"?160:z.side==="rear-left"?96:224, sc=z.dist===1?1.1:z.dist===2?.5:.12;
     enemy='<g transform="translate('+x+' '+(z.dist===1?94:z.dist===2?88:84)+') scale('+(sc*.62).toFixed(3)+')">'+sprite(es,rf)+'</g>'; view=z.side; }
   else note='<text x="160" y="70" font-size="12" text-anchor="middle" fill="#302d25" opacity=".8">NO ENEMY IN SIGHT</text>';
   let fx=""; if(opt.fire){ const tx=pl?pl.x:160, ty=pl?pl.y:80; fx='<g stroke="#ffd400" stroke-width="2" opacity=".9"><path d="M110 150L'+tx+' '+ty+'M210 150L'+tx+' '+ty+'" stroke-dasharray="6 5"/></g><g fill="#fff3a8" stroke="#ff8c1a" stroke-width="1.5"><path d="M110 146l5 -10l4 8l9 -4l-4 9l9 4l-10 3l2 9l-8 -5l-5 8l-3 -9l-10 0l7 -6l-8 -6z"/><path d="M210 146l5 -10l4 8l9 -4l-4 9l9 4l-10 3l2 9l-8 -5l-5 8l-3 -9l-10 0l7 -6l-8 -6z"/></g>'; }
