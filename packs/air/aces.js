@@ -6,13 +6,15 @@
 const H=root.AirHex||require("./hex.js"), PL=root.AirPilot||require("./pilot.js"), SIDES=["Allied","Imperial"];
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu");
 const G={id:"aces",name:"Aces Over Europe",maxPlayers:2,SIDES,isCpu};
-G.newGame=()=>({v:2,n:0,phase:"waiting",opts:{level:"1",side:"0"},seats:[null,null],names:["",""],planes:H.start(),prev:null,turn:1,sel:[null,null],tailer:null,declared:null,log:[],last:null,kills:[0,0],killIds:null,winner:null,result:null});
+G.newGame=()=>({v:2,n:0,phase:"waiting",opts:{level:"1",side:"0"},seats:[null,null],names:["",""],planes:H.start(),prev:null,turn:1,sel:[null,null],lastMv:[null,null],tailer:null,declared:null,log:[],last:null,kills:[0,0],killIds:null,winner:null,result:null});
 G.start=(g,people)=>{ if(g.phase==="playing"||!people.length) return false; const h=people.slice(0,2), white=+g.opts.side===1;
   if(h.length===2){ g.seats=[h[0].id,h[1].id]; g.names=[h[0].name,h[1].name]; } else { g.seats=white?["cpu1",h[0].id]:[h[0].id,"cpu1"]; g.names=white?["Computer",h[0].name]:[h[0].name,"Computer"]; }
   const key=g.seats.join("|"); if(g.killIds!==key){ g.killIds=key; g.kills=[0,0]; }
-  Object.assign(g,{phase:"playing",planes:H.start(),prev:null,turn:1,sel:[null,null],tailer:null,declared:null,log:["Two pilots sight each other over the lines. Close in."],last:null,winner:null,result:null,n:g.n+1}); return true; };
+  Object.assign(g,{phase:"playing",planes:H.start(),prev:null,turn:1,sel:[null,null],lastMv:[null,null],tailer:null,declared:null,log:["Two pilots sight each other over the lines. Close in."],last:null,winner:null,result:null,n:g.n+1}); return true; };
 G.canPick=(g,s)=>g.phase==="playing"&&g.sel[s]===null&&(g.tailer===null||s!==g.tailer||g.sel[1-g.tailer]!==null);
-G.pick=(g,s,id)=>{ const m=H.byId(id); if(!m||!G.canPick(g,s)) return false; g.sel[s]=id; if(g.tailer!==null&&s===1-g.tailer) g.declared=m.dir;
+/* the Immelmann needs speed: not right after a slow turn or a loop */
+G.noImm=(g,s)=>{ const l=H.byId((g.lastMv||[])[s]); return !!l&&l.speed<2; };
+G.pick=(g,s,id)=>{ const m=H.byId(id); if(!m||!G.canPick(g,s)) return false; if(id==="imm"&&G.noImm(g,s)) return false; g.sel[s]=id; if(g.tailer!==null&&s===1-g.tailer) g.declared=m.dir;
   if(g.sel[0]!==null&&g.sel[1]!==null) resolve(g); g.n++; return true; };
 const RN={short:"short range",medium:"medium range",long:"long range"};
 function resolve(g){ const ma=H.byId(g.sel[0]), mb=H.byId(g.sel[1]), prev=g.planes, r=H.turn(prev,ma,mb); g.prev=prev; g.planes=r.planes; const bits=[];
@@ -20,14 +22,14 @@ function resolve(g){ const ma=H.byId(g.sel[0]), mb=H.byId(g.sel[1]), prev=g.plan
   if(r.passed&&!bits.length) bits.push("The planes fly past each other.");
   g.last={turn:g.turn,moves:[ma.id,mb.id],hits:r.hits,passed:r.passed};
   g.log.unshift("Turn "+g.turn+": Allied "+ma.label.toLowerCase()+", Imperial "+mb.label.toLowerCase()+". "+(bits.join(" ")||"No shots.")); g.log=g.log.slice(0,10);
-  g.sel=[null,null]; g.declared=null; g.turn++; g.tailer=H.tailer(g.planes[0],g.planes[1]);
+  g.lastMv=[ma.id,mb.id]; g.sel=[null,null]; g.declared=null; g.turn++; g.tailer=H.tailer(g.planes[0],g.planes[1]);
   const d0=g.planes[0].hp<=0, d1=g.planes[1].hp<=0;
   if(d0||d1){ g.phase="done"; if(d0&&d1){ g.winner=-1; g.result="Both aircraft go down together."; } else { g.winner=d1?0:1; g.kills[g.winner]++; g.result=SIDES[g.winner]+" ("+g.names[g.winner]+") shoots down the "+SIDES[1-g.winner]+" plane."+(g.kills[g.winner]===H.ACE_KILLS?" That is "+H.ACE_KILLS+" kills: an ace!":""); } }
   else if(g.turn>H.TURN_LIMIT){ g.phase="done"; const a=g.planes[0].hp, b=g.planes[1].hp; g.winner=a===b?-1:a>b?0:1; g.result=a===b?"Out of fuel: both pilots break off. A draw.":"Out of fuel: "+SIDES[g.winner]+" ("+g.names[g.winner]+") wins on damage."; } }
 G.resign=(g,s)=>{ if(g.phase!=="playing") return false; g.phase="done"; g.winner=1-s; g.result=SIDES[s]+" pilot bails out. "+SIDES[1-s]+" wins."; g.n++; return true; };
 G.takeOver=(g,s)=>{ if(isCpu(g.seats[s])||g.phase!=="playing") return false; g.seats[s]="cpu1"; g.names[s]+=" (computer)"; g.n++; return true; };
 G.think=(g,rnd)=>{ if(g.phase!=="playing") return false; for(const s of [0,1]){ if(!isCpu(g.seats[s])||!G.canPick(g,s)) continue;
-    const known=g.tailer===s?g.declared:null, m=PL.choose(g.planes,s,+g.opts.level||2,rnd,known); return G.pick(g,s,m.id); } return false; };
+    const known=g.tailer===s?g.declared:null; let m=PL.choose(g.planes,s,+g.opts.level||2,rnd,known); if(m.id==="imm"&&G.noImm(g,s)) m=H.byId("c_s"); return G.pick(g,s,m.id); } return false; };
 
 /* ---------------- screens ---------------- */
 if(!root.document){ (root.Games=root.Games||{}).aces=G; return; }
@@ -42,7 +44,7 @@ T.command=(t,id,c,people)=>{ const g=t.game; if(!seats(people).some(p=>p.id===id
   if(c.a==="fly") return G.pick(g,s,c.m); if(c.a==="resign") return G.resign(g,s); return false; };
 T.main={label:t=>t.game.phase==="done"?"Fly again":"Start the dogfight",quiet:true,onPhone:()=>true,can:(t,people)=>(t.game.phase==="waiting"||t.game.phase==="done")&&people.length>0,run:(t,people)=>G.start(t.game,seats(people)),auto:()=>false};
 T.skip={label:"Let the computer fly this seat",confirm:"Hand this plane to the computer?",can:t=>t.game.phase==="playing"&&t.game.seats.some(id=>!isCpu(id)),run:t=>{ const g=t.game, s=[0,1].find(k=>!isCpu(g.seats[k])&&G.canPick(g,k)); return G.takeOver(g,s!==undefined?s:[0,1].find(k=>!isCpu(g.seats[k]))); }};
-T.view=(t,people)=>{ const g=t.game; return {game:"aces",n:g.n,phase:g.phase,planes:g.planes,prev:g.prev,last:g.last,hp:H.HP,turn:g.turn,picked:g.sel.map(x=>x!==null),tailer:g.tailer,declared:g.declared,log:g.log,kills:g.kills,winner:g.winner,result:g.result,
+T.view=(t,people)=>{ const g=t.game; return {game:"aces",n:g.n,phase:g.phase,planes:g.planes,prev:g.prev,last:g.last,hp:H.HP,turn:g.turn,picked:g.sel.map(x=>x!==null),noimm:[G.noImm(g,0),G.noImm(g,1)],tailer:g.tailer,declared:g.declared,log:g.log,kills:g.kills,winner:g.winner,result:g.result,
   names:g.names,ids:g.seats,can:[G.canPick(g,0),G.canPick(g,1)],seatsHere:seats(people).map(p=>({id:p.id,name:p.name}))}; };
 const bar=(v,s)=>{ const p=v.planes[s], pct=Math.round(100*p.hp/v.hp); return '<div class="hpbar" id="hp'+s+'"><span style="width:'+pct+'%;background:'+AR.COL[s]+'"></span></div><span class="dim">'+(Number.isInteger(p.hp)?p.hp:Math.floor(p.hp)+"½")+" / "+v.hp+"</span>"; };
 const kills=v=>[0,1].map(s=>esc(v.names[s]||SIDES[s])+": "+v.kills[s]+" kill"+(v.kills[s]===1?"":"s")+(v.kills[s]>=H.ACE_KILLS?" ★ ace":"")).join(" · ");
@@ -67,7 +69,7 @@ function pageStack(v,seat,ui){ const mp=v.planes[seat], yp=v.planes[1-seat], top
   if(el<MID&&v.prev){ const pm=v.prev[seat], py=v.prev[1-seat], zp=H.zone(pm,py); layers+=page(pm,seat,py,AR.midNo(zp,mi),{top,id:"cmid",cls:"pglayer pgmid",style:"animation-delay:"+(MID-el)+"ms",cap:"YOU FLY: "+myMove.label.toUpperCase(),extra:'<div class="pgchose">'+AR.icon(myMove.id)+'</div>'}); }
   return '<div class="pgstack">'+base+layers+'</div>'; }
 function matrix(v,me,sel){ const z=H.zone(v.planes[me],v.planes[1-me]), ok=v.can[me]; let h='<div class="mvgrid" id="moves">';
-  const cell=m=>{ const mi=H.MANEUVERS.indexOf(m); return '<button class="mv'+(sel===m.id?" sel":"")+'" id="m_'+m.id+'" '+(ok?'data-mv="'+m.id+'"':"disabled")+'>'+AR.icon(m.id)+'<span>'+esc(m.label)+'</span><i class="pgn">p.'+AR.midNo(z,mi)+'</i></button>'; };
+  const cell=m=>{ const mi=H.MANEUVERS.indexOf(m); return '<button class="mv'+(sel===m.id?" sel":"")+'" id="m_'+m.id+'" '+(ok&&!(m.id==="imm"&&v.noimm&&v.noimm[me])?'data-mv="'+m.id+'"':"disabled")+'>'+AR.icon(m.id)+'<span>'+esc(m.label)+(m.id==="imm"?'<br><small>needs speed</small>':'')+'</span><i class="pgn">p.'+AR.midNo(z,mi)+'</i></button>'; };
   for(const b of ["Slow","Cruise","Fast"]){ h+='<div class="mvband">'+b+'</div>'; for(const m of H.MANEUVERS.filter(x=>x.band===b)) h+=cell(m); }
   h+='<div class="mvband">Special</div>'; for(const m of H.MANEUVERS.filter(x=>x.band==="Special")) h+=cell(m); return h+'</div>'; }
 T.phoneHtml=(v,id,ui)=>{ const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.ids.indexOf(id):-1;

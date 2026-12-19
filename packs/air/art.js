@@ -41,7 +41,7 @@ A.cockpit=(me,you,seat,opt)=>{ opt=opt||{}; const z=H.zone(me,you), es=1-seat, i
 /* ---- maneuver symbols of our own ---- */
 const ICON={straight:{s:"M18 28V12M18 12l-4 5M18 12l4 5",c:"M18 32V8M18 8l-5 6M18 8l5 6",f:"M18 34V3M18 3l-6 7M18 3l6 7M8 30v-8M28 30v-8"},
   gentle:"M26 32V22Q26 14 14 14M14 14l5 -5M14 14l5 5",bank:"M26 32V24Q26 10 10 10M10 10l6 -5M10 10l6 5",sharp:"M28 32V12H10M10 12l6 -5M10 12l6 5",
-  torque:"M10 32V16Q10 6 20 6Q30 6 30 16V26M30 26l-4 -5M30 26l4 -5M7 34a3 3 0 1 1 6 0a3 3 0 1 1 -6 0",imm:"M10 32V18A9 9 0 0 1 28 18V28M28 28l-4 -5M28 28l4 -5",splits:"M10 6V18A9 9 0 0 0 28 18V8M28 8l-4 5M28 8l4 5",
+  torque:"M10 32V16Q10 6 20 6Q30 6 30 16V26M30 26l-4 -5M30 26l4 -5M7 34a3 3 0 1 1 6 0a3 3 0 1 1 -6 0",imm:"M10 32V18A9 9 0 0 1 28 18V28M28 28l-4 -5M28 28l4 -5M14 4q2 -3 4 0t4 0",splits:"M10 6V18A9 9 0 0 0 28 18V8M28 8l-4 5M28 8l4 5M14 33q2 3 4 0t4 0",
   loop:"M18 10A8 8 0 1 1 10 18M10 18l-4 -5M10 18l5 -3",barrel:"M18 34V6M18 6l-5 6M18 6l5 6M12 28Q18 24 24 28M12 20Q18 16 24 20M12 12Q18 8 24 12"};
 A.icon=id=>{ const m=H.byId(id), im=A.IMG["icon_"+id]; if(im) return '<img class="mvicon" src="'+im+'" alt="">'; let d, flip=false;
   if(id==="s_s") d=ICON.straight.s; else if(id==="c_s") d=ICON.straight.c; else if(id==="f_s") d=ICON.straight.f;
