@@ -60,3 +60,11 @@ Until the real art arrives the game uses placeholder pictures drawn in code, so 
 - very long = 3 hexes straight ahead: out of range, no shots
 - The start position (3 apart) is very long, so turn 1 has no shots.
 - Normal vs Normal computer games tend to stall at equal damage (known, not a problem against people).
+
+## Four cockpit views (Dec 19, from the user)
+- The phone shows the view that holds the enemy: **forward**, **rear-left**, **rear-right**, or **tail** (looking back over the tail section). Not just an indicator any more.
+- Forward = hex ahead + the two beside it, and straight ahead to 3 hexes (as before). Rear-left / rear-right / tail = the three rear axes, 1 to 3 hexes. Anything else is still lost.
+- Backgrounds needed: 4 quiet views (forward, rear-left, rear-right, tail). One extra forward background for "enemy shooting at me" (head-on, guns blazing). The enemy can be shot at, and shoot, from any view, so the enemy sprites are the same set in all four views (6 facings per side, plus guns-blazing, scaled by distance).
+- Hit effects (tracers, holes in the wing) are one overlay reused in all four views.
+- File names to add in `packs/air/img/`: cockpit_rear_left, cockpit_rear_right, cockpit_tail (plus the existing cockpit_quiet = forward, cockpit_firing, cockpit_hit).
+- Code to do: `AirArt.cockpit` picks the view from the zone (`rear_left`, `rear_right`, `behind`), placeholder drawings for the three new views, page numbers get a view offset, and the scene list grows. Not built yet.
