@@ -15,3 +15,18 @@
 #fly{background:#51432e;color:#f4e8ce;border:1px solid #8d7041;letter-spacing:.08em;font-family:Georgia,serif}
 #fly:disabled{opacity:.45}
 .airlog{margin:.3em 0;padding-left:1.1em}
+
+/* pages: ornate frame, badge, banners, and the automatic middle-then-final page sequence */
+.pgstack{position:relative;margin:4px 0}
+.pgframe{position:relative;border:4px solid #b58a45;border-radius:6px;background:#e8ddc3;padding:26px 6px 22px;box-shadow:0 0 0 2px #28231c,inset 0 0 0 2px #e3d6b9}
+.pgframe .airview{border:2px solid #5e513b;margin:0;box-shadow:none}
+.pgban{position:absolute;left:50%;transform:translateX(-50%);background:#f1e8d3;border:2px solid #b58a45;border-radius:10px;padding:1px 10px;font:bold 10px/1.4 Georgia,serif;letter-spacing:.08em;color:#302719;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis}
+.pgtop{top:-2px}.pgbot{bottom:-2px;font-size:9.5px}
+.pgbadge{position:absolute;left:-6px;top:-8px;width:44px;height:44px;border-radius:50%;background:#26426e;border:3px solid #e8ddc3;box-shadow:0 0 0 2px #b58a45;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;z-index:2}
+.pgbadge small{font:bold 7px Georgia,serif;letter-spacing:.1em}.pgbadge b{font:bold 15px Georgia,serif}
+.pglayer{position:absolute;left:0;right:0;top:0;animation:pgout .35s forwards}
+@keyframes pgout{to{opacity:0;visibility:hidden}}
+.pgchose{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:84px;height:84px;background:#f1e8d3e6;border:3px solid #b58a45;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#302719}
+.pgchose .mvicon{width:56px;height:56px}
+.mvicon{width:34px;height:34px;display:block;margin:0 auto 2px}
+.pgn{font:normal 9px Georgia,serif;opacity:.7;display:block}

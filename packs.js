@@ -10,7 +10,7 @@ const list=[
    games:[{id:"seabattle",name:"Sea Battle"},{id:"yacht",name:"Yacht Sea Dice"},{id:"gofish",name:"Go Fish"},{id:"oldmaid",name:"Old Maid"},{id:"war",name:"War"},{id:"crazy8",name:"Crazy Eights"},{id:"checkers",name:"Checkers"},{id:"farkle",name:"Farkle"},{id:"canasta",name:"Canasta"},{id:"mystery",name:"Manor Mystery"},{id:"bluff",name:"Bluff"}]},
   {id:"dominoes",name:"Domino games",css:["pack.css"],js:["pack.js","forty2.js","forty2-table.js","moon.js","moon-table.js","domino.js","domino-table.js"],
    games:[{id:"forty2",name:"Dominoes 42"},{id:"moon",name:"Moon (3-player 42)"},{id:"domino",name:"Dominoes: draw or block"}]},
-  {id:"air",name:"Air games",css:["pack.css"],js:["pack.js","../roadtrip/theme.js","engine.js","aces.js"],
+  {id:"air",name:"Air games",css:["pack.css"],js:["pack.js","../roadtrip/theme.js","hex.js","pilot.js","art.js","aces.js"],
    games:[{id:"aces",name:"Aces Over Europe"}]},
   {id:"space",name:"Space games",css:["pack.css"],js:["pack.js","sfx.js","grid.js","grid-table.js","patrol.js","patrol-table.js"],
    games:[{id:"grid",name:"Grid Command"},{id:"patrol",name:"Star Patrol"}]},

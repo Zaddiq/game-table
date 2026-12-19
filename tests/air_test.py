@@ -15,20 +15,24 @@ with sync_playwright() as pw:
     a=page("phone.html",320,700); a.fill("#name","Ann"); a.fill("#code","ace"); a.click("#join")
     c=page("phone.html",320,700); c.fill("#name","Bo"); c.fill("#code","ace"); c.click("#join")
     a.wait_for_selector("#start",timeout=20000); a.click("#start"); a.wait_for_selector("#cockpit",timeout=20000); c.wait_for_selector("#cockpit",timeout=20000)
-    assert a.is_disabled("#fly") and a.locator(".mv").count()==9
+    assert a.is_disabled("#fly") and a.locator(".mv").count()==14
     assert a.evaluate(FIT) and c.evaluate(FIT)
     a.click("#m_c_s"); a.wait_for_timeout(100); assert not a.is_disabled("#fly"); a.screenshot(path=SHOTS+"air-phone.png"); a.click("#fly")
     a.wait_for_function("document.querySelector('#status').textContent.includes('Locked in')",timeout=5000)
     assert c.locator("#m_c_s:not([disabled])").count()==1, "the other pilot can still choose"
     c.click("#m_c_s"); c.click("#fly")
     a.wait_for_function("document.querySelector('#status').textContent.includes('Choose')||document.querySelector('#status').textContent.includes('TAIL')",timeout=8000)
+    assert a.locator(".pgmid").count()==1 and a.locator(".pgres").count()==1, "middle page and final page after the first turn"
+    a.locator(".pgstack").screenshot(path=SHOTS+"air-mid.png"); a.wait_for_timeout(1900); a.locator(".pgstack").screenshot(path=SHOTS+"air-final.png"); a.wait_for_timeout(2600); a.locator(".pgstack").screenshot(path=SHOTS+"air-quiet.png")
     t.screenshot(path=SHOTS+"air-table.png"); assert t.locator("#airmap").count()==1
     for _ in range(30):
         done=False
         for p in (a,c):
             if p.locator("#news").count(): done=True; break
             if p.locator(".mv:not([disabled])").count():
-                p.locator(".mv:not([disabled])").nth(4).click(); p.click("#fly"); p.wait_for_timeout(120)
+                p.locator(".mv:not([disabled])").nth(4).click(); p.click("#fly")
+                try: p.wait_for_function("document.querySelectorAll('.mv:not([disabled])').length==0||document.querySelector('#news')",timeout=4000)
+                except Exception: pass
         if done: break
     assert a.evaluate(FIT) and c.evaluate(FIT)
     # one phone against the computer
