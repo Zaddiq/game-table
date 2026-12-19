@@ -10,7 +10,7 @@ Public name stays generic (Aces Over Europe, sides Allied and Imperial). Our own
 - Each pilot sits in the centre hex, nose facing one of six neighbours.
 - Visible zone: the hex dead ahead plus the two beside it (front-left, front-right). At 2 and 3 hexes: only straight ahead in a line.
 - Enemy drawn in one of six facings relative to you (tail-on, head-on, rear 3/4 left or right, front 3/4 left or right).
-- Hidden hexes behind (rear-left, rear-right, directly behind): no plane drawn, an indicator says which. Directly behind with the same facing = tailing you.
+- Hidden hexes behind (rear-left, rear-right, directly behind, on those three straight lines up to 3 hexes away): no plane drawn, an indicator says which. Directly behind with the same facing = tailing you.
 - Beyond 3 hexes, or in an off-axis hex 2 or 3 away: you lose track. Nothing drawn, no indicator, nobody can fire at what cannot be seen.
 - Ranges and damage (HP is 6 for every plane at every level):
   - Point blank (same hex): 3
@@ -24,7 +24,7 @@ Public name stays generic (Aces Over Europe, sides Allied and Imperial). Our own
 - Planes may fly through each other's hex; only the hex where you stop counts. Ending in the same hex = point blank.
 - Fast moves close from just out of sight to close range, or overshoot so the enemy ends up behind you.
 - Tailing: the enemy is straight ahead in line and flying the same way. The tailed pilot picks first and the tailer is told the direction (left, straight, right) before choosing.
-- New maneuvers: torque turn (the rotary-engine hard U-turn, about 180 degrees, slow). Proposed extras, not yet confirmed: Immelmann, split-S, loop, barrel roll. Shown as plain arrows of our own.
+- New maneuvers (built in the engine, our own arrows): torque turn = rotary hard U-turn to the right, flies 1 after turning; Immelmann = fly 2 then reverse; split-S = reverse then fly 2; loop = stay in your hex; barrel roll = fly 2, takes half damage, cannot fire. Immelmann, split-S, loop and barrel roll are proposals the user has not confirmed; drop any in `H.MANEUVERS`.
 - Start: planes 3 hexes apart facing each other.
 
 ## Pages (decided: automatic, nobody turns pages)
@@ -39,7 +39,7 @@ Save files as `packs/air/img/`: cockpit_quiet, cockpit_firing, cockpit_hit, cock
 Until the real art arrives the game uses placeholder pictures drawn in code, so it stays playable.
 
 ## Steps
-- [ ] 1. Hex engine: hex coordinates, four ranges, visible zones, move with fly-through, point blank rule, tailing, torque turn, start 3 apart. Tests.
+- [x] 1. Hex engine (`packs/air/hex.js`, tests `tests/air_hex_test.js`, not wired into the screens yet): hex coordinates, four ranges, visible zones, move with fly-through, point blank rule, tailing, torque turn, start 3 apart. Tests.
 - [ ] 2. Retune the computer pilots for the new rules. Strong must beat Normal, Normal must beat Easy, games must end.
 - [ ] 3. Page layer: situation to page number, middle page and final page data per pilot.
 - [ ] 4. Phone screens: page frame, cockpit with enemy at the right hex and size, rear indicators, matrix of maneuver arrows, automatic middle then final page sequence (placeholders).
