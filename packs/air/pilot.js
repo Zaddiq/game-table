@@ -14,6 +14,7 @@ P.choose=(planes,seat,level,rnd,known)=>{ const all=H.MANEUVERS, ref=H.byId("c_s
     else if(level===2) v=P.value(planes,seat,m,ref)+rnd(300)/100;
     else { const vs=foes.map(e=>P.value(planes,seat,m,e)), avg=vs.reduce((a,c)=>a+c,0)/vs.length; v=tailed&&!known?Math.min(...vs)*.5+avg*.5:avg; }
     vals.push(v); }
+  if(level===2&&rnd(100)<30) return all[rnd(all.length)];   /* Normal slips up now and then */
   if(level<3){ let bi=0; vals.forEach((v,i)=>{ if(v>vals[bi]) bi=i; }); return all[bi]; }
   const mx=Math.max(...vals), w=vals.map(v=>Math.exp((v-mx)/.8)), tot=w.reduce((a,c)=>a+c,0); let r=rnd(100000)/100000*tot;
   for(let i=0;i<all.length;i++){ r-=w[i]; if(r<=0) return all[i]; } return all[all.length-1]; };

@@ -6,7 +6,7 @@
 const H=root.AirHex||require("./hex.js"), PL=root.AirPilot||require("./pilot.js"), SIDES=["Allied","Imperial"];
 const isCpu=id=>typeof id==="string"&&id.startsWith("cpu");
 const G={id:"aces",name:"Aces Over Europe",maxPlayers:2,SIDES,isCpu};
-G.newGame=()=>({v:2,n:0,phase:"waiting",opts:{level:"2",side:"0"},seats:[null,null],names:["",""],planes:H.start(),prev:null,turn:1,sel:[null,null],tailer:null,declared:null,log:[],last:null,kills:[0,0],killIds:null,winner:null,result:null});
+G.newGame=()=>({v:2,n:0,phase:"waiting",opts:{level:"1",side:"0"},seats:[null,null],names:["",""],planes:H.start(),prev:null,turn:1,sel:[null,null],tailer:null,declared:null,log:[],last:null,kills:[0,0],killIds:null,winner:null,result:null});
 G.start=(g,people)=>{ if(g.phase==="playing"||!people.length) return false; const h=people.slice(0,2), white=+g.opts.side===1;
   if(h.length===2){ g.seats=[h[0].id,h[1].id]; g.names=[h[0].name,h[1].name]; } else { g.seats=white?["cpu1",h[0].id]:[h[0].id,"cpu1"]; g.names=white?["Computer",h[0].name]:[h[0].name,"Computer"]; }
   const key=g.seats.join("|"); if(g.killIds!==key){ g.killIds=key; g.kills=[0,0]; }
@@ -88,7 +88,7 @@ T.phoneHtml=(v,id,ui)=>{ const here=v.seatsHere.some(s=>s.id===id), me=v.ids?v.i
 T.tap=(d,ui)=>{ if(d.mv) ui.mv=ui.mv===d.mv?null:d.mv; };
 T.hasHelp=true; T.autoLabel=null; T.next="game"; T.leave=()=>true; T.botsAlways=true; T.botDelay=()=>900; T.bot=t=>G.think(t.game,rnd);
 T.newGame=old=>old&&old.v===2&&old.planes&&old.kills?old:G.newGame();
-T.options=[{key:"level",label:"Computer pilot",choices:[["1","Easy"],["2","Normal"],["3","Strong"]]},{key:"side",label:"You fly (against the computer)",choices:[["0","Allied (blue)"],["1","Imperial (red)"]]}];
+T.options=[{key:"level",label:"Computer pilot",choices:[["1","Easy"],["2","Normal"],["3","Enemy ace"]]},{key:"side",label:"You fly (against the computer)",choices:[["0","Allied (blue)"],["1","Imperial (red)"]]}];
 G.table=T;
 (root.Games=root.Games||{}).aces=G;
 })(typeof window!=="undefined"?window:globalThis);
