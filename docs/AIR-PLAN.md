@@ -40,7 +40,7 @@ Until the real art arrives the game uses placeholder pictures drawn in code, so 
 
 ## Steps
 - [x] 1. Hex engine (`packs/air/hex.js`, tests `tests/air_hex_test.js`, not wired into the screens yet): hex coordinates, four ranges, visible zones, move with fly-through, point blank rule, tailing, torque turn, start 3 apart. Tests.
-- [ ] 2. Retune the computer pilots for the new rules. Strong must beat Normal, Normal must beat Easy, games must end.
+- [x] 2. (`packs/air/pilot.js`, `tests/air_pilot_test.js`; Strong 90% v Easy, Normal 67% v Easy, Strong 75% v Normal; games last about 5 turns, a damage-table knob if too short; pilots know the true enemy position) Retune the computer pilots for the new rules. Strong must beat Normal, Normal must beat Easy, games must end.
 - [ ] 3. Page layer: situation to page number, middle page and final page data per pilot.
 - [ ] 4. Phone screens: page frame, cockpit with enemy at the right hex and size, rear indicators, matrix of maneuver arrows, automatic middle then final page sequence (placeholders).
 - [ ] 5. Table screen: hex map.
