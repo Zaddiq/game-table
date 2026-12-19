@@ -1,0 +1,52 @@
+# Aces Over Europe: hex view, pages and art (plan and decisions)
+
+Public name stays generic (Aces Over Europe, sides Allied and Imperial). Our own page numbers, our own art: nothing copied from any printed book. Resume here when picking this up again.
+
+## Where things stand
+- The game already works with the older free-sky rules (`packs/air/engine.js`, `aces.js`, tests `air_*`), sepia art, 6 hits per plane at every level, kill tally, computer Easy/Normal/Strong, "Reset everything" lives under Settings in solo mode.
+- Next: rebuild on the hex view below. Nothing below is built yet unless ticked in the steps.
+
+## The hex view (decided)
+- Each pilot sits in the centre hex, nose facing one of six neighbours.
+- Visible zone: the hex dead ahead plus the two beside it (front-left, front-right). At 2 and 3 hexes: only straight ahead in a line.
+- Enemy drawn in one of six facings relative to you (tail-on, head-on, rear 3/4 left or right, front 3/4 left or right).
+- Hidden hexes behind (rear-left, rear-right, directly behind): no plane drawn, an indicator says which. Directly behind with the same facing = tailing you.
+- Beyond 3 hexes, or in an off-axis hex 2 or 3 away: you lose track. Nothing drawn, no indicator, nobody can fire at what cannot be seen.
+- Ranges and damage (HP is 6 for every plane at every level):
+  - Point blank (same hex): 3
+  - Short (the three front hexes next to you): 2
+  - Medium (2 hexes straight ahead): 1
+  - Long (3 hexes straight ahead): 1/2
+- Point blank firing rule: you may fire only if, at the START of the turn, the enemy was in your visible zone. If they came out of your blind spot you cannot shoot back. If neither could see the other at the start, nobody fires (a near miss, shown with the flash-past picture). Shots at the other ranges are judged at the END of the turn.
+
+## Movement (decided)
+- Each turn: turn first, then fly 1, 2 or 3 hexes along the new heading. Slow = 1, Cruise = 2, Fast straight = 3, sharp turns fly 2.
+- Planes may fly through each other's hex; only the hex where you stop counts. Ending in the same hex = point blank.
+- Fast moves close from just out of sight to close range, or overshoot so the enemy ends up behind you.
+- Tailing: the enemy is straight ahead in line and flying the same way. The tailed pilot picks first and the tailer is told the direction (left, straight, right) before choosing.
+- New maneuvers: torque turn (the rotary-engine hard U-turn, about 180 degrees, slow). Proposed extras, not yet confirmed: Immelmann, split-S, loop, barrel roll. Shown as plain arrows of our own.
+- Start: planes 3 hexes apart facing each other.
+
+## Pages (decided: automatic, nobody turns pages)
+- Book idea kept: each pilot has a "page" for the situation they see. Our numbering is generated from the rules (about 140 pages), it does not match any printed book.
+- After both pilots lock in, each phone shows that pilot's middle page for about a second (own cockpit, chosen maneuver as an arrow, a page number), then switches by itself to the final page (the result: enemy where it ended, guns firing if you fired, damage). A pilot never sees the other's middle page.
+- Page look: ornate frame, page badge top-left, banner at the top and bottom, maneuver matrix drawn by us in code with our arrows. Page numbers and text are added in code, not baked into the art.
+
+## Art to get from Gemini (prompts were given in chat; attach the sample as style reference)
+Required: 1 cockpit quiet, 2 cockpit guns firing, 5/6 enemy sheet Allied and Imperial (3x2 grid of six facings), 8 page frame (blank), 9 maneuver symbol sheet (5x3 grid, includes torque turn).
+Extras: 3 cockpit hit, 4 enemy going down, 7 enemy head-on guns blazing (per side), flash-past streak.
+Save files as `packs/air/img/`: cockpit_quiet, cockpit_firing, cockpit_hit, cockpit_kill, enemy_allied_sheet, enemy_imperial_sheet, enemy_allied_blazing, enemy_imperial_blazing, flashpast, page_frame, maneuver_icons (.webp or .png). Send the images in chat; I cut up the sheets and wire them in.
+Until the real art arrives the game uses placeholder pictures drawn in code, so it stays playable.
+
+## Steps
+- [ ] 1. Hex engine: hex coordinates, four ranges, visible zones, move with fly-through, point blank rule, tailing, torque turn, start 3 apart. Tests.
+- [ ] 2. Retune the computer pilots for the new rules. Strong must beat Normal, Normal must beat Easy, games must end.
+- [ ] 3. Page layer: situation to page number, middle page and final page data per pilot.
+- [ ] 4. Phone screens: page frame, cockpit with enemy at the right hex and size, rear indicators, matrix of maneuver arrows, automatic middle then final page sequence (placeholders).
+- [ ] 5. Table screen: hex map.
+- [ ] 6. Drop in the Gemini art: cut the sheets, wire in, check at 320 px.
+- [ ] 7. Update How to play, README, tests; commit and push.
+
+## Open
+- Final maneuver list (torque turn confirmed; the other four are proposals).
+- Whether off-axis hexes at 2 or 3 away stay "lost track" (assumed yes).
