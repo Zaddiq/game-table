@@ -11,7 +11,7 @@ P.value=(planes,seat,m,e)=>{ const pair=seat===0?[m,e]:[e,m], r=H.turn(planes,pa
 P.choose=(planes,seat,level,rnd,known)=>{ const all=H.MANEUVERS, ref=H.byId("c_s"), foes=known?all.filter(m=>m.dir===known):all, tailed=H.tailer(planes[0],planes[1])===1-seat, vals=[];
   for(const m of all){ let v;
     if(level===1) v=P.value(planes,seat,m,ref)*.5+rnd(1000)/100;
-    else if(level===2) v=P.value(planes,seat,m,ref)+rnd(100)/100;
+    else if(level===2) v=P.value(planes,seat,m,ref)+rnd(300)/100;
     else { const vs=foes.map(e=>P.value(planes,seat,m,e)), avg=vs.reduce((a,c)=>a+c,0)/vs.length; v=tailed&&!known?Math.min(...vs)*.5+avg*.5:avg; }
     vals.push(v); }
   if(level<3){ let bi=0; vals.forEach((v,i)=>{ if(v>vals[bi]) bi=i; }); return all[bi]; }

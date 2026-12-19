@@ -7,15 +7,15 @@ const PAL=[{body:"#d8c7a0",wing:"#ad8d5b",top:"#b49a69",ink:"#3b3327"},{body:"#6
 A.PAL=PAL; A.COL=["#a9863f","#8e3429"];
 /* ---- pages ---- */
 const SCENES=[]; const keyOf=z=>z.kind==="lost"?"lost":z.kind==="rear"?"rear:"+z.side:z.kind+":"+(z.slot!==undefined?z.slot:"")+":"+z.facing;
-for(const f of H.FACINGS) SCENES.push("point::"+f);
-for(const slot of [5,0,1]) for(const f of H.FACINGS) SCENES.push("short:"+slot+":"+f);
-for(const f of H.FACINGS) SCENES.push("medium:0:"+f);
+for(const f of H.FACINGS) SCENES.push("short::"+f);
+for(const slot of [5,0,1]) for(const f of H.FACINGS) SCENES.push("medium:"+slot+":"+f);
 for(const f of H.FACINGS) SCENES.push("long:0:"+f);
+for(const f of H.FACINGS) SCENES.push("verylong:0:"+f);
 SCENES.push("rear:rear-left","rear:rear-right","rear:behind","lost");
 A.sceneIndex=z=>SCENES.indexOf(keyOf(z));
 A.finalNo=(z,fire,hit)=>101+A.sceneIndex(z)*4+(fire?1:0)+(hit?2:0);   /* 101 to 260 */
 A.midNo=(z,mi)=>400+A.sceneIndex(z)*H.MANEUVERS.length+mi;            /* 400 to 959 */
-A.zoneText=(z,tailMe)=>z.kind==="point"?"POINT BLANK (3)":z.kind==="short"?"SHORT RANGE, "+(z.slot===0?"AHEAD":z.slot===1?"FRONT-RIGHT":"FRONT-LEFT")+" (2)":z.kind==="medium"?"MEDIUM RANGE, AHEAD (1)":z.kind==="long"?"LONG RANGE, AHEAD (1/2)":z.kind==="rear"?(z.side==="behind"?(tailMe?"ON YOUR TAIL!":"ENEMY BEHIND YOU"):"ENEMY "+z.side.toUpperCase().replace("-"," ")):"LOST SIGHT OF THE ENEMY";
+A.zoneText=(z,tailMe)=>z.kind==="short"?"SHORT RANGE (3)":z.kind==="medium"?"MEDIUM RANGE, "+(z.slot===0?"AHEAD":z.slot===1?"FRONT-RIGHT":"FRONT-LEFT")+" (2)":z.kind==="long"?"LONG RANGE, AHEAD (1)":z.kind==="verylong"?"VERY LONG RANGE: OUT OF RANGE":z.kind==="rear"?(z.side==="behind"?(tailMe?"ON YOUR TAIL!":"ENEMY BEHIND YOU"):"ENEMY "+z.side.toUpperCase().replace("-"," ")):"LOST SIGHT OF THE ENEMY";
 /* ---- placeholder planes (drawn in code) ---- */
 const INK=s=>' stroke="'+PAL[s].ink+'" stroke-width="2" stroke-linejoin="round"';
 function planeEnd(s){ const P=PAL[s], k=INK(s); return '<path d="M-70 2L-18 -3L-7 -13L8 -13L20 -3L72 2L72 8L18 7L8 17L-7 17L-17 7L-70 8Z" fill="'+P.body+'"'+k+'/><path d="M-40 -5L-32 -30L32 -30L40 -5Z" fill="'+P.wing+'"'+k+'/><path d="M-26 -29L-20 -48L20 -48L26 -29Z" fill="'+P.top+'"'+k+'/><path d="M-8 -12L-8 -45M8 -12L8 -45" stroke="'+P.ink+'" stroke-width="2"/><circle cx="0" cy="1" r="8" fill="#d2bd8e"'+k+'/>'; }
@@ -24,10 +24,10 @@ function planeSide(s,side){ const P=PAL[s], k=INK(s), L=44+58*side; return '<pat
 A.IMG={};
 function sprite(s,facing){ const im=A.IMG["enemy_"+(s?"imperial":"allied")+"_"+facing]; if(im) return '<image href="'+im+'" x="-100" y="-70" width="200" height="140"/>';
   if(facing==="tail"||facing==="head_on") return planeEnd(s); const dir=facing.endsWith("right")?1:-1, side=facing.startsWith("rear")?.7:.55; return '<g transform="scale('+dir+' 1)">'+planeSide(s,side)+'</g>'; }
-const PLACE={point:{x:160,y:96,sc:1.9},short0:{x:160,y:92,sc:1.1},short1:{x:252,y:98,sc:1.0},short5:{x:68,y:98,sc:1.0},medium:{x:160,y:88,sc:.62},long:{x:160,y:86,sc:.36}};
+const PLACE={short:{x:160,y:96,sc:1.9},medium0:{x:160,y:92,sc:1.1},medium1:{x:252,y:98,sc:1.0},medium5:{x:68,y:98,sc:1.0},long:{x:160,y:88,sc:.62},verylong:{x:160,y:86,sc:.36}};
 /* the cockpit as seen by `me` looking at `you`. opt: fire (my guns firing), hit (I took hits), tail (the enemy is on my tail), id */
 A.cockpit=(me,you,seat,opt)=>{ opt=opt||{}; const z=H.zone(me,you), es=1-seat, id=opt.id||"c", back=A.IMG.cockpit_quiet, firing=A.IMG.cockpit_firing; let enemy="", note="", pl=null;
-  if(z.visible){ pl=z.kind==="point"?PLACE.point:z.kind==="short"?PLACE["short"+z.slot]:PLACE[z.kind]; enemy='<g transform="translate('+pl.x+' '+pl.y+') scale('+(pl.sc*.62).toFixed(3)+')">'+sprite(es,z.facing)+'</g>'; }
+  if(z.visible){ pl=z.kind==="medium"?PLACE["medium"+z.slot]:PLACE[z.kind]; enemy='<g transform="translate('+pl.x+' '+pl.y+') scale('+(pl.sc*.62).toFixed(3)+')">'+sprite(es,z.facing)+'</g>'; }
   else if(z.kind==="rear"){ const left=z.side==="rear-left", mid=z.side==="behind", col=opt.tail?"#8e3429":"#b58a45";
     note=mid?'<path d="M140 168h40l-20 -14z" fill="'+col+'" stroke="#211d18" stroke-width="2"/><text x="160" y="150" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff0d4" stroke="#211d18" stroke-width=".6">'+(opt.tail?"ON YOUR TAIL!":"ENEMY BEHIND")+'</text>':
     '<path d="'+(left?"M10 150l24 -10v20z":"M310 150l-24 -10v20z")+'" fill="'+col+'" stroke="#211d18" stroke-width="2"/><text x="'+(left?40:280)+'" y="154" font-size="12" font-weight="bold" text-anchor="'+(left?"start":"end")+'" fill="#fff0d4" stroke="#211d18" stroke-width=".6">ENEMY '+(left?"REAR-LEFT":"REAR-RIGHT")+'</text>'; }

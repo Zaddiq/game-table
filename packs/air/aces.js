@@ -14,7 +14,7 @@ G.start=(g,people)=>{ if(g.phase==="playing"||!people.length) return false; cons
 G.canPick=(g,s)=>g.phase==="playing"&&g.sel[s]===null&&(g.tailer===null||s!==g.tailer||g.sel[1-g.tailer]!==null);
 G.pick=(g,s,id)=>{ const m=H.byId(id); if(!m||!G.canPick(g,s)) return false; g.sel[s]=id; if(g.tailer!==null&&s===1-g.tailer) g.declared=m.dir;
   if(g.sel[0]!==null&&g.sel[1]!==null) resolve(g); g.n++; return true; };
-const RN={point:"point blank",short:"short range",medium:"medium range",long:"long range"};
+const RN={short:"short range",medium:"medium range",long:"long range"};
 function resolve(g){ const ma=H.byId(g.sel[0]), mb=H.byId(g.sel[1]), prev=g.planes, r=H.turn(prev,ma,mb); g.prev=prev; g.planes=r.planes; const bits=[];
   [0,1].forEach(s=>{ if(r.hits[s]) bits.push(SIDES[s]+" hits "+SIDES[1-s]+" at "+RN[r.hits[s].range]+" ("+r.hits[s].damage+")."); });
   if(r.passed&&!bits.length) bits.push("The planes fly past each other.");
@@ -49,7 +49,7 @@ const kills=v=>[0,1].map(s=>esc(v.names[s]||SIDES[s])+": "+v.kills[s]+" kill"+(v
 const KEY='<details class="amkey"><summary>How to play</summary><ul class="dim">'+
   '<li>Each turn both pilots secretly pick a maneuver (the number under it is the page you turn to), then the planes move at once. You turn first, then fly 1, 2 or 3 hexes.</li>'+
   '<li>You see the hex ahead and the two beside it, and straight ahead at 2 and 3 hexes. Behind you only an indicator shows (rear-left, rear-right, on your tail). Beyond 3 hexes you lose sight.</li>'+
-  '<li>Anyone with the other in sight at the end of the turn fires: short range 2, medium 1, long ½. In the same hex (point blank) it is 3, but only for a pilot who had the other in sight at the start of the turn.</li>'+
+  '<li>Anyone with the other in sight at the end of the turn fires: medium range (next to you) 2, long range (2 hexes) 1. Very long range (3 hexes) is out of range, no shots. In the same hex (short range) it is 3, but only for a pilot who had the other in sight at the start of the turn.</li>'+
   '<li>Tailing: a plane close behind the other and flying the same way. The tailed pilot picks first and the tailer is told the direction.</li><li>Six hits knock a plane down. After 40 turns the plane with more hits left wins. Five kills makes you an ace.</li></ul></details>';
 const head=t=>'<h1 id="status" role="status" class="tight">'+t+'</h1>';
 const logHtml=(v,n)=>'<ul class="dim airlog" id="airlog">'+v.log.slice(0,n).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';

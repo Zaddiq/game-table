@@ -1,13 +1,13 @@
 "use strict";
 /* Aces Over Europe, hex rules. Planes sit on a hex grid (axial q,r) with a heading 0..5: 0 up, then clockwise in 60 degree steps (up, up-right, down-right, down, down-left, up-left).
-   What a pilot sees: the hex dead ahead and the two beside it (short range), then straight ahead only at 2 (medium) and 3 (long) hexes. The same hex is point blank.
+   What a pilot sees: the hex dead ahead and the two beside it (medium range), then straight ahead only at 2 (long) and 3 (very long, out of range) hexes. The same hex is short range.
    Hexes behind are never drawn, but an indicator says rear-left, rear-right or directly behind. Anything else is lost track.
    A turn: both pilots pick a maneuver; both planes turn then fly (a few maneuvers fly then turn), passing through each other freely; then shots are resolved. */
 (function(root){
 const H={};
 H.HP=6; H.TURN_LIMIT=40; H.ACE_KILLS=5;
 H.D=[[0,-1],[1,-1],[1,0],[0,1],[-1,1],[-1,0]];
-H.DAMAGE={point:3,short:2,medium:1,long:.5};
+H.DAMAGE={short:3,medium:2,long:1,verylong:0};   /* short = same hex, medium = next to you, long = 2 hexes, very long = 3 hexes (out of range: no shots) */
 H.FACINGS=["tail","rear_right","front_right","head_on","front_left","rear_left"];   /* the enemy's heading minus mine, 0..5 */
 const man=(id,band,label,dir,speed,turn,x)=>Object.assign({id,band,label,dir,speed,turn},x||{});
 H.MANEUVERS=[
@@ -25,10 +25,10 @@ H.dist=(a,b)=>{ const dq=a.q-b.q, dr=a.r-b.r; return (Math.abs(dq)+Math.abs(dr)+
 function axis(dq,dr){ for(let d=0;d<6;d++){ const [ux,uy]=H.D[d]; const k=ux!==0?dq/ux:dr/uy; if(k>0&&Number.isInteger(k)&&dq===k*ux&&dr===k*uy) return {d,k}; } return null; }
 /* where `you` appear to `me`: kind is point, short, medium, long, rear (with side), or lost */
 H.zone=(me,you)=>{ const dq=you.q-me.q, dr=you.r-me.r, facing=H.FACINGS[mod6(you.h-me.h)];
-  if(dq===0&&dr===0) return {kind:"point",dist:0,facing,visible:true};
+  if(dq===0&&dr===0) return {kind:"short",dist:0,facing,visible:true};
   const ax=axis(dq,dr); if(!ax||ax.k>3) return {kind:"lost",visible:false}; const rd=mod6(ax.d-me.h), k=ax.k;
-  if(rd===0) return {kind:k===1?"short":k===2?"medium":"long",slot:0,dist:k,facing,visible:true};
-  if(k===1&&(rd===1||rd===5)) return {kind:"short",slot:rd,dist:1,facing,visible:true};
+  if(rd===0) return {kind:k===1?"medium":k===2?"long":"verylong",slot:0,dist:k,facing,visible:true};
+  if(k===1&&(rd===1||rd===5)) return {kind:"medium",slot:rd,dist:1,facing,visible:true};
   if(rd===3) return {kind:"rear",side:"behind",dist:k,visible:false};
   if(rd===2) return {kind:"rear",side:"rear-right",dist:k,visible:false};
   if(rd===4) return {kind:"rear",side:"rear-left",dist:k,visible:false};
@@ -44,7 +44,7 @@ H.move=(p,m)=>{ const pre=m.after?p.h:mod6(p.h+m.turn), e=H.hexAt(p,pre,m.speed)
 H.turn=(planes,ma,mb)=>{ const ms=[ma,mb], start=planes, end=[H.move(planes[0],ma),H.move(planes[1],mb)];
   const hits=[null,null], saw=[H.zone(start[0],start[1]).visible, H.zone(start[1],start[0]).visible], out=end.map(p=>({...p}));
   [0,1].forEach(s=>{ const z=H.zone(end[s],end[1-s]), me=ms[s]; if(me.evade) return;
-    let fire=false; if(z.kind==="point") fire=saw[s]; else if(z.kind==="short"||z.kind==="medium"||z.kind==="long") fire=true;
+    let fire=false; if(z.kind==="short") fire=saw[s]; else if(z.kind==="medium"||z.kind==="long") fire=true;
     if(!fire) return; let dmg=H.DAMAGE[z.kind]; if(ms[1-s].evade) dmg=dmg/2; hits[s]={range:z.kind,damage:dmg}; });
   [0,1].forEach(s=>{ if(hits[s]) out[1-s].hp=Math.max(0,out[1-s].hp-hits[s].damage); });
   const paths=[H.path(start[0],ma),H.path(start[1],mb)].map(a=>a.map(key)), startsK=start.map(key), endsK=end.map(key);

@@ -51,3 +51,12 @@ Until the real art arrives the game uses placeholder pictures drawn in code, so 
 ## Open
 - Final maneuver list (torque turn confirmed; the other four are proposals).
 - Whether off-axis hexes at 2 or 3 away stay "lost track" (assumed yes).
+
+
+## Range names and damage (Dec 19)
+- short = same hex: 3 damage, only for a pilot who had the other in sight at the start of the turn
+- medium = next to you in the 3 front hexes: 2
+- long = 2 hexes straight ahead: 1
+- very long = 3 hexes straight ahead: out of range, no shots
+- The start position (3 apart) is very long, so turn 1 has no shots.
+- Normal vs Normal computer games tend to stall at equal damage (known, not a problem against people).
