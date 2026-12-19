@@ -29,9 +29,9 @@ H.zone=(me,you)=>{ const dq=you.q-me.q, dr=you.r-me.r, facing=H.FACINGS[mod6(you
   const ax=axis(dq,dr); if(!ax||ax.k>3) return {kind:"lost",visible:false}; const rd=mod6(ax.d-me.h), k=ax.k;
   if(rd===0) return {kind:k===1?"medium":k===2?"long":"verylong",slot:0,dist:k,facing,visible:true};
   if(k===1&&(rd===1||rd===5)) return {kind:"medium",slot:rd,dist:1,facing,visible:true};
-  if(rd===3) return {kind:"rear",side:"behind",dist:k,visible:false};
-  if(rd===2) return {kind:"rear",side:"rear-right",dist:k,visible:false};
-  if(rd===4) return {kind:"rear",side:"rear-left",dist:k,visible:false};
+  if(rd===3) return {kind:"rear",side:"behind",dist:k,facing,visible:false};
+  if(rd===2) return {kind:"rear",side:"rear-right",dist:k,facing,visible:false};
+  if(rd===4) return {kind:"rear",side:"rear-left",dist:k,facing,visible:false};
   return {kind:"lost",visible:false}; };
 /* 0 or 1: that plane is tailing the other (the other is straight ahead in line, 1 to 3 hexes, flying the same way), else null */
 H.tailer=(a,b)=>{ const ta=(x,y)=>{ const z=H.zone(x,y); return z.kind!=="lost"&&z.visible&&z.slot===0&&z.dist>=1&&y.h===x.h; }; return ta(a,b)?0:ta(b,a)?1:null; };
